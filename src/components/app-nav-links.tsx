@@ -1,7 +1,9 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useTransition } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { AppLogoMark } from "@/components/app-logo-mark";
+import { createClient } from "@/lib/supabase/client";
 import { AREAS_TRANCADAS } from "@/lib/acesso-areas";
 
 function PainelIcon() {
@@ -87,6 +89,15 @@ function CadeadoIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
   );
 }
 
+function SairIcon() {
+  return (
+    <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] shrink-0" aria-hidden>
+      <path d="M7 3H4.5A1.5 1.5 0 003 4.5v9A1.5 1.5 0 004.5 15H7" />
+      <path d="M11 6l3 3-3 3M14 9H7" />
+    </svg>
+  );
+}
+
 const NEGOCIOS_ITEM = { href: "/negocios", label: "Ideias de negócios", Icon: NegociosIcon };
 
 const BASE_ITEMS = [
@@ -133,6 +144,18 @@ export function AppNavLinks({
   variant: "sidebar" | "mobile";
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [saindo, startTransition] = useTransition();
+
+  // "Sair" fica no menu para existir em todas as telas (o botão do Painel some quando a chamada de
+  // presença ocupa o lugar dele).
+  function sair() {
+    startTransition(async () => {
+      await createClient().auth.signOut();
+      router.push("/login");
+      router.refresh();
+    });
+  }
 
   // Conta gratuita: Pequenos Negócios primeiro e liberado; as áreas do
   // produto continuam no menu, com cadeado, apontando pra página de compra.
@@ -179,6 +202,16 @@ export function AppNavLinks({
             </a>
           );
         })}
+        <button
+          type="button"
+          onClick={sair}
+          disabled={saindo}
+          aria-label="Sair"
+          className="flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-ink-muted disabled:opacity-60"
+        >
+          <SairIcon />
+          <span className="h-1 w-1 rounded-full bg-transparent" />
+        </button>
       </nav>
     );
   }
@@ -217,6 +250,16 @@ export function AppNavLinks({
           </a>
         );
       })}
+      <span className="my-1 h-px bg-line" aria-hidden />
+      <button
+        type="button"
+        onClick={sair}
+        disabled={saindo}
+        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13.5px] font-semibold text-ink-muted transition-colors hover:bg-gold-soft hover:text-petrol disabled:opacity-60"
+      >
+        <SairIcon />
+        {saindo ? "Saindo..." : "Sair"}
+      </button>
     </nav>
   );
 }
