@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { AbasDeNegocios } from "@/components/abas-de-negocios";
 import { AppHeader } from "@/components/app-header";
 import { FaixaDaJornada } from "@/components/faixa-da-jornada";
 import { db } from "@/lib/db";
@@ -45,16 +46,19 @@ export default async function DiagnosticoConcluidoPage({
         };
     return (
       <div className="mx-auto w-full max-w-[680px] flex-1 px-5 pb-20">
-        <AppHeader progressLabel="MEUS NEGÓCIOS" />
-        <div>
-          <span className="mb-[18px] inline-block rounded-full bg-badge-bg px-2.5 py-[5px] font-mono text-[11px] tracking-[0.12em] text-badge-text uppercase">
-            Ainda não geradas
+        <AppHeader progressLabel="NEGÓCIOS" />
+        <AbasDeNegocios atual="feitos" pago />
+        <section className="rounded-[var(--radius-app)] border border-gold bg-gold-soft p-6">
+          <span className="mb-3 inline-block rounded-full bg-badge-bg px-2.5 py-[5px] font-mono text-[11px] tracking-[0.12em] text-badge-text uppercase">
+            {anyDiagnostic ? "Diagnóstico em andamento" : "Falta só o diagnóstico"}
           </span>
-          <h1 className="mb-3.5 font-serif text-[clamp(26px,5vw,34px)] leading-[1.15] font-medium tracking-tight text-petrol">
-            Seus negócios personalizados aparecem aqui depois do diagnóstico.
+          <h1 className="mb-3 font-serif text-[clamp(24px,5vw,30px)] leading-[1.2] font-medium tracking-tight text-petrol">
+            Receba 5 negócios feitos para você.
           </h1>
-          <p className="mb-7 max-w-[46ch] text-[15.5px] text-ink-muted">
-            Termine seu diagnóstico pra gerar seus cinco negócios personalizados.
+          <p className="mb-5 max-w-[52ch] text-[15px] leading-[1.6] text-ink">
+            Você responde cerca de 25 perguntas sobre o que já fez, o que sabe e o que quer. Com isso, criamos cinco
+            negócios pensados para o seu caso, e de qualquer um deles você cria o seu plano de execução. Dá para parar e
+            continuar depois: tudo fica salvo.
           </p>
           <a
             href={cta.href}
@@ -62,7 +66,14 @@ export default async function DiagnosticoConcluidoPage({
           >
             {cta.label} →
           </a>
-        </div>
+        </section>
+        <p className="mt-5 text-[14px] leading-[1.55] text-ink-muted">
+          Prefere começar agora? Veja as{" "}
+          <a href="/negocios" className="font-semibold text-petrol hover:underline">
+            ideias prontas
+          </a>{" "}
+          e crie um plano de uma delas, sem esperar o diagnóstico.
+        </p>
       </div>
     );
   }

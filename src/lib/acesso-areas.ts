@@ -11,7 +11,7 @@ export const AREAS_TRANCADAS: Record<string, { titulo: string; descricao: string
     descricao: "As respostas do seu diagnóstico, para reler a qualquer momento o que você contou sobre você.",
   },
   "/diagnostico/concluido": {
-    titulo: "Meus negócios",
+    titulo: "Negócios feitos para você",
     descricao:
       "O questionário que identifica quais caminhos combinam melhor com o seu perfil, e os negócios personalizados pensados para o seu caso.",
   },

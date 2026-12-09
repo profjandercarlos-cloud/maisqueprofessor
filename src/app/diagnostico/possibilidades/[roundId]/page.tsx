@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { AbasDeNegocios } from "@/components/abas-de-negocios";
 import { AppHeader } from "@/components/app-header";
 import { FaixaDaJornada } from "@/components/faixa-da-jornada";
 import { db } from "@/lib/db";
@@ -40,7 +41,7 @@ export default async function PossibilitiesReviewPage({
   if (EM_ANDAMENTO.includes(round.status)) {
     return (
       <div className="mx-auto w-full max-w-[760px] flex-1 px-5 pb-20">
-        <AppHeader progressLabel="MEUS NEGÓCIOS" />
+        <AppHeader progressLabel="NEGÓCIOS" />
         <FaixaDaJornada atual="negocios" />
         <div className="mb-11">
           <span className="mb-[18px] inline-block rounded-full bg-badge-bg px-2.5 py-[5px] font-mono text-[11px] tracking-[0.12em] text-badge-text uppercase">
@@ -62,7 +63,7 @@ export default async function PossibilitiesReviewPage({
   if (round.status === "FALHOU") {
     return (
       <div className="mx-auto w-full max-w-[760px] flex-1 px-5 pb-20">
-        <AppHeader progressLabel="MEUS NEGÓCIOS" />
+        <AppHeader progressLabel="NEGÓCIOS" />
         <FaixaDaJornada atual="negocios" />
         <div className="mb-11">
           <h1 className="mb-3.5 font-serif text-[clamp(28px,5vw,38px)] leading-[1.15] font-medium tracking-tight text-petrol">
@@ -88,8 +89,9 @@ export default async function PossibilitiesReviewPage({
 
   return (
     <div className="mx-auto w-full max-w-[760px] flex-1 px-5 pb-20">
-      <AppHeader progressLabel="MEUS NEGÓCIOS" />
+      <AppHeader progressLabel="NEGÓCIOS" />
       <FaixaDaJornada atual="negocios" />
+      <AbasDeNegocios atual="feitos" pago />
 
       <div className="mb-11">
         <span className="mb-[18px] inline-block rounded-full bg-badge-bg px-2.5 py-[5px] font-mono text-[11px] tracking-[0.12em] text-badge-text uppercase">
@@ -102,18 +104,8 @@ export default async function PossibilitiesReviewPage({
         </h1>
         <p className="max-w-[46ch] text-[15.5px] text-ink-muted">
           Cada um nasce de um ângulo diferente do que você respondeu, não são cinco variações do
-          mesmo negócio. Abra e veja o que reconhece em você. Para executar um negócio, você cria o plano
-          de execução dele: pode ter até 5 planos, e só um fica ativo por vez.
+          mesmo negócio. Abra e veja o que reconhece em você. Quando um fizer sentido, é só criar o plano dele.
         </p>
-      </div>
-
-      <div className="mb-7 rounded-[var(--radius-app)] border border-gold bg-gold-soft px-4 py-3.5 text-[13.5px] leading-[1.55] text-ink">
-        <span className="font-semibold text-petrol">Meus negócios são personalizados.</span> Eles foram gerados a
-        partir das suas respostas, do seu histórico e das suas metas. Já as{" "}
-        <a href="/negocios" className="font-semibold text-petrol hover:underline">
-          ideias de negócios
-        </a>{" "}
-        são as mesmas para todos os professores.
       </div>
 
       {conflito ? (
@@ -182,8 +174,7 @@ export default async function PossibilitiesReviewPage({
         <footer className="mt-9 rounded-[var(--radius-app)] border border-line bg-paper-raised px-5 py-[18px]">
           <p className="text-[14px] font-semibold text-ink">Quer executar mais de um negócio?</p>
           <p className="mb-2 text-[12.5px] text-ink-muted">
-            Abra o negócio e use &quot;Criar o plano deste negócio&quot;. Você pode ter até 5 planos, e só um fica ativo por
-            vez.
+            Abra o negócio e use &quot;Criar plano&quot;. Você pode ter até 5 planos, e só um fica ativo por vez.
           </p>
           <Link href="/planos" className="text-[13.5px] font-semibold text-petrol hover:underline">
             Ver meus planos →

@@ -239,8 +239,8 @@ export default async function Home({
             {totalPlanos > 0
               ? "Você tem planos criados, mas nenhum está ativo agora. Escolha um para continuar de onde parou."
               : estados.planos === "atual"
-                ? "Você já tem negócios para escolher. Crie o plano de execução de um deles."
-                : "Responda o diagnóstico para receber negócios personalizados, ou explore as ideias de negócios e favorite as que combinam com você."}
+                ? "Você já tem negócios para escolher. Crie o plano de um deles, dos feitos para você ou das ideias prontas."
+                : "Responda o diagnóstico para receber 5 negócios feitos para você, ou escolha uma ideia pronta e crie o plano dela."}
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <a
@@ -254,9 +254,9 @@ export default async function Home({
                   : diagnosticCta.label}{" "}
               →
             </a>
-            {totalPlanos === 0 && estados.planos !== "atual" ? (
+            {totalPlanos === 0 ? (
               <a href="/negocios" className="text-[13px] font-semibold text-petrol hover:underline">
-                Explorar ideias de negócios
+                Ver ideias prontas
               </a>
             ) : null}
           </div>
@@ -295,25 +295,25 @@ export default async function Home({
             estados.diagnostico === "atual"
               ? {
                   texto:
-                    "Responda o diagnóstico para receber negócios sob medida para você. Se preferir, explore as ideias de negócios e favorite as que combinam com você.",
+                    "Responda o diagnóstico para receber 5 negócios feitos para você. Se preferir, escolha uma ideia pronta e crie o plano dela.",
                   links: [
                     { href: diagnosticCta.href, texto: diagnosticCta.label },
-                    { href: "/negocios", texto: "Explorar ideias de negócios" },
+                    { href: "/negocios", texto: "Ver ideias prontas" },
                   ],
                 }
               : estados.negocios === "atual"
                 ? {
                     texto:
-                      "Seu diagnóstico está pronto. Veja os negócios personalizados ou favorite ideias do catálogo para escolher de onde sai o seu plano.",
+                      "Seu diagnóstico está pronto. Escolha um dos negócios feitos para você, ou uma ideia pronta, e crie o seu plano.",
                     links: [
-                      { href: "/diagnostico/concluido", texto: "Meus negócios" },
-                      { href: "/negocios", texto: "Explorar ideias de negócios" },
+                      { href: "/diagnostico/concluido", texto: "Feitos para você" },
+                      { href: "/negocios", texto: "Ideias prontas" },
                     ],
                   }
                 : estados.planos === "atual"
                   ? {
                       texto:
-                        "Você já tem negócios para escolher. Crie o plano de execução de um deles: pode ser um dos personalizados ou um dos seus favoritos.",
+                        "Você já tem negócios para escolher. Crie o plano de um deles: pode ser um dos feitos para você ou uma ideia pronta.",
                       links: [{ href: "/planos", texto: "Criar meu plano" }],
                     }
                   : estados.execucao === "feito"

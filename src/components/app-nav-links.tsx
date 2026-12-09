@@ -98,11 +98,13 @@ function SairIcon() {
   );
 }
 
-const NEGOCIOS_ITEM = { href: "/negocios", label: "Ideias de negócios", Icon: NegociosIcon };
+// Um item só para as duas portas de entrada de um plano ("Feitos para você" e "Ideias prontas",
+// em abas dentro da página). Conta paga abre em "Feitos para você"; a gratuita, em "Ideias prontas".
+const NEGOCIOS_GRATUITO = { href: "/negocios", label: "Negócios", Icon: NegociosIcon };
+const NEGOCIOS_PAGO = { href: "/diagnostico/concluido", label: "Negócios", Icon: PossibilidadesIcon };
 
 const BASE_ITEMS = [
   { href: "/", label: "Painel", Icon: PainelIcon },
-  { href: "/diagnostico/concluido", label: "Meus negócios", Icon: PossibilidadesIcon },
   { href: "/planos", label: "Planos de execução", Icon: PlanosIcon },
   { href: "/lista-de-presenca", label: "Lista de presença", Icon: ListaDePresencaIcon },
   { href: "/configuracoes", label: "Configurações", Icon: ConfiguracoesIcon },
@@ -112,13 +114,16 @@ const ADMIN_ITEM = { href: "/admin", label: "Administração", Icon: Administrac
 
 function isActiveHref(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
-  // "Possibilidades" cobre toda a árvore /diagnostico (wizard, incremento,
-  // ajuste, tela das 5 possibilidades) — não só o /diagnostico/concluido
-  // exato pro qual o item aponta.
+  // "Negócios" cobre as duas abas: o catálogo (/negocios...) e toda a árvore /diagnostico
+  // (questionário, ajuste, tela dos 5 negócios).
   // As respostas do diagnóstico (/diagnostico/respostas) não têm item de menu: abrem pelo
-  // "Seu caminho" do Painel. Nessa tela nenhum item acende (e "Meus negócios" não deve acender).
-  if (href.startsWith("/diagnostico")) {
-    return pathname.startsWith("/diagnostico") && !pathname.startsWith("/diagnostico/respostas");
+  // "Seu caminho" do Painel. Nessa tela nenhum item acende.
+  if (href === "/negocios" || href.startsWith("/diagnostico")) {
+    return (
+      pathname === "/negocios" ||
+      pathname.startsWith("/negocios/") ||
+      (pathname.startsWith("/diagnostico") && !pathname.startsWith("/diagnostico/respostas"))
+    );
   }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -157,13 +162,13 @@ export function AppNavLinks({
     });
   }
 
-  // Conta gratuita: Pequenos Negócios primeiro e liberado; as áreas do
+  // Conta gratuita: Negócios (ideias prontas) primeiro e liberado; as áreas do
   // produto continuam no menu, com cadeado, apontando pra página de compra.
-  // Conta paga: tudo liberado, na ordem Painel, Meus negócios, Ideias de negócios, Planos de
-  // execução, Lista de presença, Configurações.
+  // Conta paga: tudo liberado, na ordem Painel, Negócios, Planos de execução, Lista de
+  // presença, Configurações.
   const base = pago
-    ? [...BASE_ITEMS.slice(0, 2), NEGOCIOS_ITEM, ...BASE_ITEMS.slice(2)]
-    : [NEGOCIOS_ITEM, ...BASE_ITEMS];
+    ? [BASE_ITEMS[0], NEGOCIOS_PAGO, ...BASE_ITEMS.slice(1)]
+    : [NEGOCIOS_GRATUITO, ...BASE_ITEMS];
   const items = (isAdmin ? [...base, ADMIN_ITEM] : base).map((item) => {
     const trancado = !pago && item.href in AREAS_TRANCADAS;
     return {

@@ -7,7 +7,7 @@ const PASSOS: { titulo: string; texto: string }[] = [
   {
     titulo: "Negócios",
     texto:
-      "Com as suas respostas, geramos 5 negócios feitos para você. Também há ideias de negócios prontas, iguais para todos os professores, que você pode favoritar.",
+      "Com as suas respostas, geramos 5 negócios feitos para você. Também há ideias prontas, iguais para todos os professores. De qualquer uma delas você cria o plano.",
   },
   {
     titulo: "Plano",

@@ -358,7 +358,7 @@ export function PossibilityCards({ possibilities }: { possibilities: Possibility
                         pendingText="Confirmando..."
                         className="mt-[18px] rounded-lg bg-gold px-[18px] py-[11px] text-[13.5px] font-semibold text-paper transition-colors hover:opacity-90"
                       >
-                        Criar o plano deste negócio →
+                        Criar plano →
                       </SubmitButton>
                     </form>
                   )}

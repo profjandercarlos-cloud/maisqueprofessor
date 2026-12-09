@@ -1,7 +1,12 @@
 import { AppHeader } from "@/components/app-header";
 import { FavoritoButton } from "@/components/favorito-button";
 import { db } from "@/lib/db";
-import { requireUser } from "@/lib/auth/require-active-access";
+import { AbasDeNegocios } from "@/components/abas-de-negocios";
+import { SubmitButton } from "@/components/submit-button";
+import { criarPlanoDaIdeia } from "@/app/planos/actions";
+import { getTipoAcesso, requireUser } from "@/lib/auth/require-active-access";
+import { PLANOS_DOS_FAVORITOS_DISPONIVEIS } from "@/lib/negocios/favoritos";
+import { cotaDePlanos } from "@/lib/planos/cota";
 import { CATEGORIAS_IDEIAS, categoriaDaIdeia, categoriaValida } from "@/lib/ideias/categorias";
 import { lerConteudo } from "@/lib/ideias/conteudo";
 import type { Prisma } from "@/generated/prisma/client";
@@ -19,7 +24,7 @@ export default async function IdeiasDeNegociosPage({
 
   const visiveis: Prisma.IdeiaNegocioWhereInput = { status: "APROVADO" };
 
-  const [ideias, porCategoria, favoritas] = await Promise.all([
+  const [ideias, porCategoria, favoritas, tipo, negociosDasIdeias, totalPlanos] = await Promise.all([
     db.ideiaNegocio.findMany({
       where: { ...visiveis, ...(categoriaAtiva ? { categoria: categoriaAtiva } : {}) },
       orderBy: [{ ordem: "asc" }],
@@ -27,7 +32,16 @@ export default async function IdeiasDeNegociosPage({
     }),
     db.ideiaNegocio.groupBy({ by: ["categoria"], where: visiveis, _count: true }),
     db.ideiaFavorita.findMany({ where: { userId: user.id }, select: { ideiaId: true } }),
+    getTipoAcesso(user.id),
+    db.possibility.findMany({
+      where: { userId: user.id, ideiaId: { not: null } },
+      select: { ideiaId: true, status: true, plan: { select: { id: true } } },
+    }),
+    db.plan.count({ where: { userId: user.id } }),
   ]);
+  const pago = tipo === "pago";
+  const cota = cotaDePlanos(totalPlanos);
+  const negocioDaIdeia = new Map(negociosDasIdeias.map((n) => [n.ideiaId, n]));
   const idsFavoritos = new Set(favoritas.map((f) => f.ideiaId));
   const contagem = Object.fromEntries(porCategoria.map((c) => [c.categoria, c._count])) as Record<string, number>;
   const totalVisiveis = Object.values(contagem).reduce((a, b) => a + b, 0);
@@ -44,12 +58,15 @@ export default async function IdeiasDeNegociosPage({
 
   return (
     <div className="mx-auto w-full max-w-[860px] flex-1 px-5 pb-20">
-      <AppHeader progressLabel="IDEIAS DE NEGÓCIOS" />
+      <AppHeader progressLabel="NEGÓCIOS" />
 
-      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="font-serif text-[clamp(28px,5.5vw,38px)] leading-[1.1] font-medium tracking-tight text-petrol">
-          Ideias de negócios <span className="text-gold">para professores</span>
-        </h1>
+      <h1 className="mb-5 font-serif text-[clamp(28px,5.5vw,38px)] leading-[1.1] font-medium tracking-tight text-petrol">
+        Negócios
+      </h1>
+
+      <AbasDeNegocios atual="ideias" pago={pago} />
+
+      <div className="mb-5 flex justify-end">
         <a
           href="/negocios/favoritos"
           className="inline-flex items-center gap-2 rounded-full border border-petrol px-3.5 py-1.5 text-[13px] font-semibold text-petrol transition-colors hover:bg-gold-soft"
@@ -60,16 +77,6 @@ export default async function IdeiasDeNegociosPage({
           Meus favoritos · {idsFavoritos.size}
         </a>
       </div>
-
-      <p className="mb-5 max-w-[66ch] text-[14.5px] leading-[1.6] text-ink-muted">
-        Estas ideias são as mesmas para todos os professores. Favorite as que combinam com você: cada ideia favorita
-        pode virar um plano de execução, com as ações em ordem e um checklist. Os negócios feitos só para você, a partir
-        do seu diagnóstico, ficam em{" "}
-        <a href="/diagnostico/concluido" className="font-semibold text-petrol hover:underline">
-          Meus negócios
-        </a>
-        .
-      </p>
 
       <nav aria-label="Categorias" className="mb-3 flex flex-wrap gap-2">
         <a href="/negocios" className={chip(!categoriaAtiva)} aria-current={!categoriaAtiva ? "page" : undefined}>
@@ -97,12 +104,36 @@ export default async function IdeiasDeNegociosPage({
             <div className="flex flex-col gap-2">
               {g.itens.map((i) => {
                 const oferta = lerConteudo(i.conteudo)?.primeiroServico.oferta;
+                const negocio = negocioDaIdeia.get(i.id);
+                const botaoPlano = "text-[13px] font-semibold text-petrol hover:underline";
+                let rodape: React.ReactNode = null;
+                if (pago && PLANOS_DOS_FAVORITOS_DISPONIVEIS) {
+                  if (negocio?.plan) {
+                    rodape = (
+                      <a href={`/planos/${negocio.plan.id}`} className={botaoPlano}>
+                        Ver o plano →
+                      </a>
+                    );
+                  } else if (negocio?.status === "REJEITADA") {
+                    rodape = <span className="text-[13px] text-ink-muted">Não coube nas suas condições</span>;
+                  } else if (cota.esgotada) {
+                    rodape = <span className="text-[13px] text-ink-muted">Sem planos disponíveis</span>;
+                  } else {
+                    rodape = (
+                      <form action={criarPlanoDaIdeia.bind(null, i.id)}>
+                        <SubmitButton pendingText="Abrindo..." className={botaoPlano}>
+                          {negocio ? "Continuar a criação do plano →" : "Criar plano →"}
+                        </SubmitButton>
+                      </form>
+                    );
+                  }
+                }
                 return (
-                  <div key={i.id} className="relative">
-                    <a
-                      href={`/negocios/${i.slug}`}
-                      className="flex flex-col gap-1.5 rounded-lg border border-line bg-paper-raised py-3.5 pr-14 pl-4 transition-colors hover:border-petrol"
-                    >
+                  <div
+                    key={i.id}
+                    className="relative rounded-lg border border-line bg-paper-raised transition-colors hover:border-petrol"
+                  >
+                    <a href={`/negocios/${i.slug}`} className="flex flex-col gap-1.5 py-3.5 pr-14 pl-4">
                       <span className="text-[15.5px] font-medium text-ink">{i.nome}</span>
                       <span className="line-clamp-2 text-[13.5px] leading-[1.5] text-ink-muted">{i.resumo}</span>
                       {oferta ? (
@@ -111,6 +142,7 @@ export default async function IdeiasDeNegociosPage({
                         </span>
                       ) : null}
                     </a>
+                    {rodape ? <div className="border-t border-line px-4 py-2.5">{rodape}</div> : null}
                     {/* Fora do <a>: botão dentro de link navegaria ao clicar. */}
                     <div className="absolute top-2.5 right-2.5">
                       <FavoritoButton slug={i.slug} favorito={idsFavoritos.has(i.id)} />

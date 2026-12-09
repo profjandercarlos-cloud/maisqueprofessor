@@ -2,7 +2,6 @@ import { AppHeader } from "@/components/app-header";
 import { PapelIcon, PAPEL_LABELS } from "@/components/papel-icon";
 import { db } from "@/lib/db";
 import { requireActiveAccess } from "@/lib/auth/require-active-access";
-import { categoriaDaIdeia } from "@/lib/ideias/categorias";
 import { PLANOS_DOS_FAVORITOS_DISPONIVEIS } from "@/lib/negocios/favoritos";
 import { resumoDasAcoes } from "@/lib/plano/acoes";
 import { LIMITE_PLANOS, cotaDePlanos } from "@/lib/planos/cota";
@@ -17,7 +16,6 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const tituloSecao = "mb-1 font-serif text-lg font-medium tracking-tight text-petrol";
-const subtitulo = "mb-2 flex items-baseline gap-2 font-mono text-[11px] tracking-[0.08em] text-gold uppercase";
 
 export default async function PlanosPage({ searchParams }: PageProps<"/planos">) {
   const user = await requireActiveAccess();
@@ -61,6 +59,71 @@ export default async function PlanosPage({ searchParams }: PageProps<"/planos">)
     }),
   ]);
   const negocioDaIdeia = new Map(negociosDeFavoritos.map((n) => [n.ideiaId, n]));
+
+  const botaoCriar = "shrink-0 text-[13px] font-semibold text-petrol hover:underline";
+  const semVaga = <span className="shrink-0 text-[13px] text-ink-muted">Sem planos disponíveis</span>;
+  const itensNovoPlano: { key: string; origem: "feito" | "ideia"; titulo: React.ReactNode; acao: React.ReactNode }[] = [
+    ...availablePossibilities.map((p) => ({
+      key: `p-${p.id}`,
+      origem: "feito" as const,
+      titulo: (
+        <span className="flex min-w-0 items-center gap-2">
+          <PapelIcon papel={p.papel} className="h-[16px] w-[16px] shrink-0 text-petrol" />
+          <span className="truncate" title={PAPEL_LABELS[p.papel]}>
+            {p.titulo}
+          </span>
+        </span>
+      ),
+      acao: cota.esgotada ? (
+        semVaga
+      ) : (
+        <a href={`/adequacao/${p.id}`} className={botaoCriar}>
+          Criar plano →
+        </a>
+      ),
+    })),
+    ...favoritas.map(({ id, ideia }) => {
+      const negocio = negocioDaIdeia.get(ideia.id);
+      let acao: React.ReactNode;
+      if (!PLANOS_DOS_FAVORITOS_DISPONIVEIS) {
+        acao = <span className="shrink-0 text-[13px] text-ink-muted">Em breve</span>;
+      } else if (negocio?.plan) {
+        acao = (
+          <a href={`/planos/${negocio.plan.id}`} className={botaoCriar}>
+            Ver plano →
+          </a>
+        );
+      } else if (negocio?.status === "REJEITADA") {
+        acao = <span className="shrink-0 text-[13px] text-ink-muted">Não coube nas suas condições</span>;
+      } else if (negocio) {
+        acao = (
+          <a href={`/adequacao/${negocio.id}`} className={botaoCriar}>
+            Continuar →
+          </a>
+        );
+      } else if (cota.esgotada) {
+        acao = semVaga;
+      } else {
+        acao = (
+          <form action={criarPlanoDeFavorito.bind(null, ideia.id)}>
+            <SubmitButton pendingText="Abrindo..." className={botaoCriar}>
+              Criar plano →
+            </SubmitButton>
+          </form>
+        );
+      }
+      return {
+        key: `f-${id}`,
+        origem: "ideia" as const,
+        titulo: (
+          <a href={`/negocios/${ideia.slug}`} className="block truncate font-medium hover:underline">
+            {ideia.nome}
+          </a>
+        ),
+        acao,
+      };
+    }),
+  ];
 
   return (
     <div className="mx-auto w-full max-w-[760px] flex-1 px-5 pb-20">
@@ -176,7 +239,7 @@ export default async function PlanosPage({ searchParams }: PageProps<"/planos">)
         </>
       ) : null}
 
-      {/* 3. Criar um novo plano: a cota e as duas origens possíveis, lado a lado na mesma seção. */}
+      {/* 3. Criar um novo plano: uma lista só. A origem do negócio (feito para você ou ideia pronta) é só uma etiqueta. */}
       <section className="rounded-[var(--radius-app)] border border-line bg-paper-raised p-5">
         <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3">
           <h2 className="font-serif text-lg font-medium tracking-tight text-petrol">Criar um novo plano</h2>
@@ -192,122 +255,49 @@ export default async function PlanosPage({ searchParams }: PageProps<"/planos">)
         <p className="mb-5 text-[13.5px] leading-[1.55] text-ink-muted">
           {cota.esgotada
             ? "Você usou todos os planos. Cada plano criado conta, mesmo que você ainda não o tenha executado."
-            : `${cota.restantes === 1 ? "Resta 1 plano" : `Restam ${cota.restantes} planos`} para criar. Cada plano criado conta, mesmo que você ainda não o tenha executado. Escolha de onde ele vem: de um negócio personalizado ou de uma ideia que você favoritou.`}
+            : `${cota.restantes === 1 ? "Resta 1 plano" : `Restam ${cota.restantes} planos`} para criar. Escolha qualquer negócio da lista: os feitos para você e as ideias prontas que você favoritou. Cada plano criado conta, mesmo que você ainda não o tenha executado.`}
         </p>
 
-        <h3 className={subtitulo}>
-          Dos seus negócios personalizados
-          <span className="text-ink-muted normal-case">{availablePossibilities.length > 0 ? `(${availablePossibilities.length} sem plano)` : ""}</span>
-        </h3>
-        {availablePossibilities.length === 0 ? (
-          <p className="mb-6 text-[13.5px] text-ink-muted">
-            Nenhum negócio personalizado sem plano.{" "}
-            <a href="/diagnostico/concluido" className="font-semibold text-petrol hover:underline">
-              Ver meus negócios
-            </a>
+        {itensNovoPlano.length === 0 ? (
+          <p className="text-[13.5px] leading-[1.55] text-ink-muted">
+            Nenhum negócio disponível para virar plano agora.
           </p>
         ) : (
-          <div className="mb-6 flex flex-col gap-2.5">
-            {availablePossibilities.map((p) => {
-              const conteudo = (
-                <>
-                  <span className="flex min-w-0 items-center gap-2">
-                    <PapelIcon papel={p.papel} className="h-[16px] w-[16px] shrink-0 text-petrol" />
-                    <span className="truncate" title={PAPEL_LABELS[p.papel]}>
-                      {p.titulo}
+          <div className="flex flex-col gap-2.5">
+            {itensNovoPlano.map((item) => (
+              <div
+                key={item.key}
+                className="flex items-center justify-between gap-3 rounded-lg border border-line bg-paper px-4 py-3 text-[14.5px] text-ink"
+              >
+                <span className="min-w-0">
+                  <span className="mb-1 block">
+                    <span
+                      className={`inline-block rounded-full px-2 py-0.5 font-mono text-[10px] tracking-wide uppercase ${
+                        item.origem === "feito" ? "bg-gold-soft text-petrol" : "bg-line text-ink-muted"
+                      }`}
+                    >
+                      {item.origem === "feito" ? "Feito para você" : "Ideia pronta"}
                     </span>
                   </span>
-                  <span className="shrink-0 text-[13px] font-semibold text-petrol">
-                    {cota.esgotada ? "Sem planos disponíveis" : "Criar plano →"}
-                  </span>
-                </>
-              );
-              const classe =
-                "flex items-center justify-between gap-3 rounded-lg border border-line bg-paper px-4 py-3 text-[14.5px] text-ink";
-              // Sem vaga na cota, o item deixa de ser link: não dá para criar mais um plano.
-              return cota.esgotada ? (
-                <div key={p.id} className={`${classe} opacity-70`}>
-                  {conteudo}
-                </div>
-              ) : (
-                <a key={p.id} href={`/adequacao/${p.id}`} className={`${classe} hover:border-petrol`}>
-                  {conteudo}
-                </a>
-              );
-            })}
+                  {item.titulo}
+                </span>
+                {item.acao}
+              </div>
+            ))}
           </div>
         )}
 
-        <h3 className={subtitulo}>
-          Dos seus favoritos
-          <span className="text-ink-muted normal-case">{favoritas.length > 0 ? `(${favoritas.length})` : ""}</span>
-        </h3>
-        {favoritas.length === 0 ? (
-          <p className="text-[13.5px] text-ink-muted">
-            Você ainda não favoritou nenhuma ideia de negócio.{" "}
-            <a href="/negocios" className="font-semibold text-petrol hover:underline">
-              Ver as ideias de negócios
-            </a>
-          </p>
-        ) : (
-          <>
-            {!PLANOS_DOS_FAVORITOS_DISPONIVEIS ? (
-              <p className="mb-3 rounded-lg bg-gold-soft px-3.5 py-2.5 text-[13px] text-ink">
-                Criar plano a partir de uma ideia favorita chega em breve. Seus favoritos já ficam guardados aqui.
-              </p>
-            ) : null}
-            <div className="flex flex-col gap-2.5">
-              {favoritas.map(({ id, ideia }) => {
-                const negocio = negocioDaIdeia.get(ideia.id);
-                const botao = "shrink-0 text-[13px] font-semibold text-petrol hover:underline";
-                let acao;
-                if (!PLANOS_DOS_FAVORITOS_DISPONIVEIS) {
-                  acao = <span className="shrink-0 text-[13px] text-ink-muted">Em breve</span>;
-                } else if (negocio?.plan) {
-                  acao = (
-                    <a href={`/planos/${negocio.plan.id}`} className={botao}>
-                      Ver plano →
-                    </a>
-                  );
-                } else if (negocio?.status === "REJEITADA") {
-                  acao = <span className="shrink-0 text-[13px] text-ink-muted">Não coube nas suas condições</span>;
-                } else if (negocio) {
-                  acao = (
-                    <a href={`/adequacao/${negocio.id}`} className={botao}>
-                      Continuar →
-                    </a>
-                  );
-                } else if (cota.esgotada) {
-                  acao = <span className="shrink-0 text-[13px] text-ink-muted">Sem planos disponíveis</span>;
-                } else {
-                  acao = (
-                    <form action={criarPlanoDeFavorito.bind(null, ideia.id)}>
-                      <SubmitButton pendingText="Abrindo..." className={botao}>
-                        Criar plano →
-                      </SubmitButton>
-                    </form>
-                  );
-                }
-                return (
-                  <div
-                    key={id}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-line bg-paper px-4 py-3 text-[14.5px] text-ink"
-                  >
-                    <span className="min-w-0">
-                      <a href={`/negocios/${ideia.slug}`} className="block truncate font-medium hover:underline">
-                        {ideia.nome}
-                      </a>
-                      <span className="block truncate text-[12px] text-ink-muted">
-                        {categoriaDaIdeia(ideia.categoria)?.curto}
-                      </span>
-                    </span>
-                    {acao}
-                  </div>
-                );
-              })}
-            </div>
-          </>
-        )}
+        <p className="mt-5 border-t border-line pt-4 text-[13.5px] leading-[1.55] text-ink-muted">
+          Quer ver mais opções? Veja os{" "}
+          <a href="/diagnostico/concluido" className="font-semibold text-petrol hover:underline">
+            negócios feitos para você
+          </a>{" "}
+          ou as{" "}
+          <a href="/negocios" className="font-semibold text-petrol hover:underline">
+            ideias prontas
+          </a>
+          . Em qualquer uma delas há o botão &quot;Criar plano&quot;.
+        </p>
       </section>
     </div>
   );

@@ -52,7 +52,7 @@ export default async function AreaBloqueadaPage({
           </a>
         ) : null}
         <a href="/negocios" className="text-sm font-semibold text-petrol hover:underline">
-          Continuar explorando ideias de negócios
+          Continuar vendo as ideias prontas
         </a>
       </div>
       {linkCompra ? (
