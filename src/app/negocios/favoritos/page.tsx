@@ -74,17 +74,17 @@ export default async function MeusFavoritosPage() {
           {PLANOS_DOS_FAVORITOS_DISPONIVEIS ? (
             <>
               <h2 className="mb-1.5 font-serif text-[19px] font-medium tracking-tight text-petrol">
-                Transforme seus favoritos em planos de execução
+                Comece um dos seus favoritos
               </h2>
               <p className="mb-4 text-[14.5px] leading-[1.6] text-ink">
-                Escolha até {PLANOS_POR_CONTA} dos seus favoritos. Cada um vira um plano com as ações essenciais, na ordem certa, cada uma com checklist e orientações. Você começa por um plano e abre os outros quando estiver pronto.
+                Escolha até {PLANOS_POR_CONTA} dos seus favoritos. Cada um vira uma lista de ações essenciais, na ordem certa, cada uma com checklist e orientações. Você começa por um negócio e abre os outros quando estiver pronto.
               </p>
               {!pago && linkCompra ? (
                 <a
                   href={linkCompra}
                   className="inline-block rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90"
                 >
-                  Quero meus planos de execução →
+                  Quero criar minha renda →
                 </a>
               ) : null}
               {pago ? (
@@ -92,7 +92,7 @@ export default async function MeusFavoritosPage() {
                   href="/planos"
                   className="inline-block rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90"
                 >
-                  Criar um plano dos meus favoritos →
+                  Começar um dos meus favoritos →
                 </a>
               ) : null}
             </>

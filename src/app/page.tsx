@@ -155,7 +155,7 @@ export default async function Home({
                 <PapelIcon papel={activePlan.possibility.papel} className="h-[20px] w-[20px] text-petrol" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-mono text-[10.5px] tracking-[0.06em] text-gold uppercase">Plano ativo</span>
+                <span className="block font-mono text-[10.5px] tracking-[0.06em] text-gold uppercase">Em execução</span>
                 <span className="block font-serif text-[20px] leading-tight font-medium tracking-tight text-petrol group-hover:underline">
                   {activePlan.possibility.titulo}
                 </span>
@@ -163,7 +163,7 @@ export default async function Home({
               <span className="shrink-0 text-[13px] font-semibold text-petrol">Abrir →</span>
             </a>
             <p className="-mt-1 mb-4 text-[12.5px] leading-[1.5] text-ink-muted">
-              É o plano que você está executando agora. Você pode criar até 5 e trocar o ativo em Planos de execução.
+              É o negócio que você está executando agora. Você pode começar até 5 e mudar quando quiser em Criar minha renda.
             </p>
             <ProgressoPlano acoes={acoes} />
             {acoes.some((a) => a.marco) ? (
@@ -194,9 +194,9 @@ export default async function Home({
             </section>
           ) : (
             <section className="mb-5 rounded-[var(--radius-app)] border border-line bg-paper-raised p-5">
-              <p className="mb-1 font-mono text-[10.5px] tracking-[0.06em] text-gold uppercase">Plano concluído</p>
+              <p className="mb-1 font-mono text-[10.5px] tracking-[0.06em] text-gold uppercase">Negócio concluído</p>
               <p className="text-[14.5px] leading-[1.55] text-ink">
-                Você concluiu todas as ações deste plano. Veja o resultado, avalie o que aprendeu e decida o próximo
+                Você concluiu todas as ações deste negócio. Veja o resultado, avalie o que aprendeu e decida o próximo
                 passo.
               </p>
             </section>
@@ -205,42 +205,42 @@ export default async function Home({
           {/* Visão geral: todas as ações do plano, com o estado de cada uma e a de agora em destaque. */}
           <section className="mb-5 rounded-[var(--radius-app)] border border-line bg-paper-raised p-5 shadow-[var(--shadow)]">
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-serif text-[18px] font-medium tracking-tight text-petrol">Todas as ações do plano</h2>
+              <h2 className="font-serif text-[18px] font-medium tracking-tight text-petrol">Ações para criar minha renda</h2>
               <a href={`/planos/${activePlan.id}`} className="text-[13px] font-semibold text-petrol hover:underline">
-                Abrir o plano completo →
+                Abrir todas as ações →
               </a>
             </div>
             <ListaDeAcoes planId={activePlan.id} acoes={acoes} atual={resumo.proxima} resumida />
           </section>
 
           <p className="text-[13px] text-ink-muted">
-            <a href="/planos" className="font-semibold text-petrol hover:underline">
-              Planos de execução ({cota.usados} de {cota.limite})
+            <a href="/planos?trocar=1" className="font-semibold text-petrol hover:underline">
+              Quero mudar de negócio ({cota.usados} de {cota.limite} começados)
             </a>
           </p>
         </>
       ) : activePlan ? (
         <div className="mb-8 rounded-[var(--radius-app)] border border-line bg-paper-raised p-5 shadow-[var(--shadow)]">
-          <span className="mb-1 block font-mono text-[10px] tracking-wide text-gold uppercase">Plano no formato antigo</span>
+          <span className="mb-1 block font-mono text-[10px] tracking-wide text-gold uppercase">Negócio no formato antigo</span>
           <p className="mb-2 font-serif text-lg font-medium text-ink">{activePlan.possibility.titulo}</p>
           <p className="text-[13.5px] text-ink-muted">
-            Este plano foi criado no formato por semanas, que foi substituído pelo plano de ações com checklist.
+            Este negócio foi criado no formato por semanas, que foi substituído pelas ações com checklist.
           </p>
           <a href="/planos" className="mt-3 inline-block text-[13px] font-semibold text-petrol hover:underline">
-            Ir para Planos de execução →
+            Ir para Criar minha renda →
           </a>
         </div>
       ) : (
         <section className="mb-5 rounded-[var(--radius-app)] border border-gold bg-gold-soft p-5">
           <p className="mb-1 font-mono text-[10.5px] tracking-[0.06em] text-gold uppercase">
-            {totalPlanos > 0 ? "Nenhum plano ativo" : "Seu próximo passo"}
+            {totalPlanos > 0 ? "Nenhum negócio em execução" : "Seu próximo passo"}
           </p>
           <p className="mb-3 text-[14.5px] leading-[1.55] text-ink">
             {totalPlanos > 0
-              ? "Você tem planos criados, mas nenhum está ativo agora. Escolha um para continuar de onde parou."
+              ? "Você já começou negócios, mas nenhum está em execução agora. Escolha um para continuar de onde parou."
               : estados.planos === "atual"
-                ? "Você já tem negócios para escolher. Crie o plano de um deles, dos feitos para você ou das ideias prontas."
-                : "Responda o diagnóstico para receber 5 negócios feitos para você, ou escolha uma ideia pronta e crie o plano dela."}
+                ? "Você já tem negócios para escolher. Comece um deles, dos feitos para você ou das ideias prontas."
+                : "Responda o diagnóstico para receber 5 negócios feitos para você, ou escolha uma ideia pronta e comece por ela."}
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <a
@@ -248,9 +248,9 @@ export default async function Home({
               className="inline-block rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90"
             >
               {totalPlanos > 0
-                ? "Ver meus planos"
+                ? "Escolher um negócio"
                 : estados.planos === "atual"
-                  ? "Criar meu primeiro plano"
+                  ? "Escolher meu primeiro negócio"
                   : diagnosticCta.label}{" "}
               →
             </a>
@@ -283,7 +283,7 @@ export default async function Home({
                     ...(favoritos > 0 ? [`${favoritos} ${favoritos === 1 ? "favorito" : "favoritos"}`] : []),
                   ]
                 : ["Nenhum ainda"],
-            planos: [`${cota.usados} de ${cota.limite} criados`],
+            planos: [`${cota.usados} de ${cota.limite} começados`],
             execucao:
               activePlan && planoNovo
                 ? [`${resumo.concluidas} de ${resumo.total} ações`]
@@ -295,7 +295,7 @@ export default async function Home({
             estados.diagnostico === "atual"
               ? {
                   texto:
-                    "Responda o diagnóstico para receber 5 negócios feitos para você. Se preferir, escolha uma ideia pronta e crie o plano dela.",
+                    "Responda o diagnóstico para receber 5 negócios feitos para você. Se preferir, escolha uma ideia pronta e comece por ela.",
                   links: [
                     { href: diagnosticCta.href, texto: diagnosticCta.label },
                     { href: "/negocios", texto: "Ver ideias prontas" },
@@ -304,7 +304,7 @@ export default async function Home({
               : estados.negocios === "atual"
                 ? {
                     texto:
-                      "Seu diagnóstico está pronto. Escolha um dos negócios feitos para você, ou uma ideia pronta, e crie o seu plano.",
+                      "Seu diagnóstico está pronto. Escolha um dos negócios feitos para você, ou uma ideia pronta, e comece a criar a sua renda.",
                     links: [
                       { href: "/diagnostico/concluido", texto: "Feitos para você" },
                       { href: "/negocios", texto: "Ideias prontas" },
@@ -313,15 +313,15 @@ export default async function Home({
                 : estados.planos === "atual"
                   ? {
                       texto:
-                        "Você já tem negócios para escolher. Crie o plano de um deles: pode ser um dos feitos para você ou uma ideia pronta.",
-                      links: [{ href: "/planos", texto: "Criar meu plano" }],
+                        "Você já tem negócios para escolher. Comece um deles: pode ser um dos feitos para você ou uma ideia pronta.",
+                      links: [{ href: "/planos", texto: "Escolher meu negócio" }],
                     }
                   : estados.execucao === "feito"
                     ? {
                         texto: cota.esgotada
-                          ? "Você concluiu todos os seus planos. Parabéns pela execução."
-                          : `Você concluiu seus planos. Ainda dá para criar mais ${cota.restantes} (${cota.usados} de ${cota.limite} usados), de um negócio personalizado ou favorito.`,
-                        links: cota.esgotada ? [] : [{ href: "/planos", texto: "Criar outro plano" }],
+                          ? "Você concluiu todos os seus negócios. Parabéns pela execução."
+                          : `Você concluiu seus negócios. Ainda dá para começar mais ${cota.restantes} (${cota.usados} de ${cota.limite} começados), de um negócio feito para você ou de uma ideia pronta.`,
+                        links: cota.esgotada ? [] : [{ href: "/planos", texto: "Começar outro negócio" }],
                       }
                     : null
           }

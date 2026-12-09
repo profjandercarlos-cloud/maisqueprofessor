@@ -40,7 +40,7 @@ export default async function ConfiguracoesPage({
         ? `${NOME_PLANO_PAGO} ativo até ${formatDate(dbUser.accessExpiresAt)}`
         : `${NOME_PLANO_PAGO} ativo`
       : tipoAcesso === "gratuito"
-        ? `Conta gratuita. Você pode explorar as ideias de negócios e favoritar as que gostar. O ${NOME_PLANO_PAGO} libera o questionário, os planos de execução e o acompanhamento do seu progresso.`
+        ? `Conta gratuita. Você pode explorar as ideias de negócios e favoritar as que gostar. O ${NOME_PLANO_PAGO} libera o questionário, o passo a passo para criar a sua renda e o acompanhamento do seu progresso.`
         : dbUser.accessRevokedAt
           ? "Seu acesso foi revogado."
           : `Seu ${NOME_PLANO_PAGO} expirou. Renove sua compra para continuar.`;
@@ -98,7 +98,7 @@ export default async function ConfiguracoesPage({
         <p className={fieldLabel}>Seus dados</p>
         <p className="mb-3 text-[13px] text-ink-muted">
           Pela LGPD, você pode pedir uma cópia de tudo que guardamos sobre você. Este botão gera um
-          PDF com seu diagnóstico, os negócios gerados, o relatório e o plano de execução,
+          PDF com seu diagnóstico, os negócios gerados, o relatório e as ações para criar a sua renda,
           incluindo o progresso de cada ação e o checklist.
         </p>
         <a

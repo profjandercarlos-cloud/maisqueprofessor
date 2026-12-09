@@ -16,8 +16,8 @@ export const AREAS_TRANCADAS: Record<string, { titulo: string; descricao: string
       "O questionário que identifica quais caminhos combinam melhor com o seu perfil, e os negócios personalizados pensados para o seu caso.",
   },
   "/planos": {
-    titulo: "Planos de execução",
-    descricao: "Até 5 planos de execução: as ações essenciais, na ordem certa e com checklist, para colocar em prática os negócios que você escolher.",
+    titulo: "Criar minha renda",
+    descricao: "O passo a passo para transformar o negócio que você escolher em renda: ações essenciais, na ordem certa e com checklist. Você pode começar até 5 negócios, um em execução por vez.",
   },
   "/lista-de-presenca": {
     titulo: "Lista de presença",

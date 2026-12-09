@@ -105,7 +105,7 @@ const NEGOCIOS_PAGO = { href: "/diagnostico/concluido", label: "Negócios", Icon
 
 const BASE_ITEMS = [
   { href: "/", label: "Painel", Icon: PainelIcon },
-  { href: "/planos", label: "Planos de execução", Icon: PlanosIcon },
+  { href: "/planos", label: "Criar minha renda", Icon: PlanosIcon },
   { href: "/lista-de-presenca", label: "Lista de presença", Icon: ListaDePresencaIcon },
   { href: "/configuracoes", label: "Configurações", Icon: ConfiguracoesIcon },
 ];
@@ -164,7 +164,7 @@ export function AppNavLinks({
 
   // Conta gratuita: Negócios (ideias prontas) primeiro e liberado; as áreas do
   // produto continuam no menu, com cadeado, apontando pra página de compra.
-  // Conta paga: tudo liberado, na ordem Painel, Negócios, Planos de execução, Lista de
+  // Conta paga: tudo liberado, na ordem Painel, Negócios, Criar minha renda, Lista de
   // presença, Configurações.
   const base = pago
     ? [BASE_ITEMS[0], NEGOCIOS_PAGO, ...BASE_ITEMS.slice(1)]

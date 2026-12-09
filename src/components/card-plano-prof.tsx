@@ -40,14 +40,14 @@ function entregaveis(): { titulo: string; texto: string }[] {
     PLANOS_DOS_FAVORITOS_DISPONIVEIS
       ? {
           titulo: `Teste até ${PLANOS_POR_CONTA} ideias de negócios`,
-          texto: "Escolha entre os seus favoritos e receba um plano de execução para cada um.",
+          texto: "Escolha entre os seus favoritos e receba as ações para começar cada um.",
         }
       : {
           titulo: "Questionário que indica o que combina com você",
           texto: "Em vez de adivinhar, você descobre quais caminhos fazem mais sentido para o seu momento.",
         },
     {
-      titulo: "Plano de execução com checklist",
+      titulo: "Passo a passo para criar sua renda, com checklist",
       texto: "As ações essenciais, na ordem certa, cada uma com checklist, orientações e os erros mais comuns.",
     },
     {

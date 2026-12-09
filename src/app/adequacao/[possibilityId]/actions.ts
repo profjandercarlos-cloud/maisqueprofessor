@@ -33,7 +33,7 @@ export async function criarPlano(possibilityId: string, formData: FormData) {
   if (possibility.plan) redirect(`/planos/${possibility.plan.id}`);
 
   const orcamento = formData.get("orcamento");
-  if (!orcamentoValido(orcamento)) fail(possibilityId, "Escolha uma das opções de orçamento para criar o plano.");
+  if (!orcamentoValido(orcamento)) fail(possibilityId, "Escolha uma das opções de orçamento para começar este negócio.");
 
   // A cota vem antes de qualquer chamada de IA: todo plano criado conta.
   const cota = cotaDePlanos(await db.plan.count({ where: { userId: user.id } }));

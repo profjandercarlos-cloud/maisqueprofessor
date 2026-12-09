@@ -345,7 +345,7 @@ export function PossibilityCards({ possibilities }: { possibilities: Possibility
                       href={`/planos/${p.planId}`}
                       className="mt-[18px] inline-block rounded-lg border border-petrol px-[18px] py-[10px] text-[13.5px] font-semibold text-petrol transition-colors hover:bg-gold-soft"
                     >
-                      Ver o plano deste negócio →
+                      Abrir este negócio →
                     </a>
                   ) : p.status === "REJEITADA" ? (
                     <p className="mt-[18px] text-[13px] text-ink-muted">
@@ -358,7 +358,7 @@ export function PossibilityCards({ possibilities }: { possibilities: Possibility
                         pendingText="Confirmando..."
                         className="mt-[18px] rounded-lg bg-gold px-[18px] py-[11px] text-[13.5px] font-semibold text-paper transition-colors hover:opacity-90"
                       >
-                        Criar plano →
+                        Começar este negócio →
                       </SubmitButton>
                     </form>
                   )}

@@ -34,8 +34,8 @@ const relatorioSchema = z.object({
 });
 
 const AVISO_ENCAIXE: Record<string, string> = {
-  cabe_com_adaptacao: "O plano precisou ser adaptado à sua realidade",
-  construcao_medio_prazo: "Este plano constrói a base antes do primeiro serviço",
+  cabe_com_adaptacao: "O caminho precisou ser adaptado à sua realidade",
+  construcao_medio_prazo: "Este caminho constrói a base antes do primeiro serviço",
 };
 
 export default async function PlanPage({
@@ -75,33 +75,40 @@ export default async function PlanPage({
 
   return (
     <div className="mx-auto w-full max-w-[760px] flex-1 px-5 pb-20">
-      <AppHeader progressLabel="PLANO DE EXECUÇÃO" />
+      <AppHeader progressLabel="CRIAR MINHA RENDA" />
       <FaixaDaJornada atual="execucao" />
 
-      <a href="/planos" className="mb-4 inline-block text-[13px] font-semibold text-petrol hover:underline">
-        ← Planos de execução
-      </a>
+      {plan.status !== "ATIVO" ? (
+        <a href="/planos?trocar=1" className="mb-4 inline-block text-[13px] font-semibold text-petrol hover:underline">
+          ← Quero mudar de negócio
+        </a>
+      ) : null}
 
       {planoNovo && plan.status === "ATIVO" ? (
         <p className="mb-5 rounded-lg bg-gold-soft px-4 py-3 text-[13.5px] leading-[1.55] text-ink">
-          <span className="font-semibold">Plano criado.</span> Ele agora é o seu plano ativo e aparece no Painel. Para
-          trocar o plano ativo, use Planos de execução.
+          <span className="font-semibold">Negócio começado.</span> Ele agora está em execução e aparece no Painel. Para
+          mudar de negócio, use o botão no fim desta página.
         </p>
       ) : null}
 
-      <h1 className="mb-5 font-serif text-[clamp(26px,5vw,34px)] leading-[1.15] font-medium tracking-tight text-petrol">
+      <p className="mb-1.5 font-mono text-[11px] tracking-[0.08em] text-gold uppercase">Criar minha renda</p>
+      <h1 className="mb-2 font-serif text-[clamp(26px,5vw,34px)] leading-[1.15] font-medium tracking-tight text-petrol">
         {plan.possibility.titulo}
       </h1>
+      <p className="mb-6 max-w-[60ch] text-[14.5px] leading-[1.55] text-ink-muted">
+        {plan.status === "ATIVO"
+          ? "Seu primeiro serviço no mercado, passo a passo."
+          : "Este negócio está pausado. Ele volta a ser o foco quando você escolher continuar."}
+      </p>
 
       {formatoAntigo ? (
         <div className="rounded-[var(--radius-app)] border border-line bg-paper-raised p-5 text-[14.5px] leading-[1.6] text-ink">
-          <p className="mb-2 font-semibold text-petrol">Este plano usa o formato antigo.</p>
+          <p className="mb-2 font-semibold text-petrol">Este negócio usa o formato antigo.</p>
           <p className="text-ink-muted">
-            Os planos agora são uma lista de ações com checklist, e não mais semanas e tarefas. Este plano continua
-            contando como um dos seus 5 planos. Para executar este negócio no formato novo, crie um novo plano a
-            partir de{" "}
-            <a href="/planos" className="font-semibold text-petrol hover:underline">
-              Planos de execução
+            Agora cada negócio é uma lista de ações com checklist, e não mais semanas e tarefas. Este negócio continua
+            contando como um dos seus 5. Para executá-lo no formato novo, comece-o de novo em{" "}
+            <a href="/planos?trocar=1" className="font-semibold text-petrol hover:underline">
+              Quero mudar de negócio
             </a>
             .
           </p>
@@ -145,19 +152,22 @@ export default async function PlanPage({
               </h2>
               <p className="mb-3 text-[14px] leading-[1.55] text-ink-muted">
                 Você colocou o primeiro serviço em prática e avaliou o que aconteceu. Agora é decidir o próximo passo:
-                avançar com este negócio, ajustar a oferta ou começar um novo plano.
+                avançar com este negócio, ajustar a oferta ou começar outro negócio.
               </p>
               <a
-                href="/planos"
+                href="/planos?trocar=1"
                 className="inline-block rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90"
               >
-                Ver meus planos e criar outro →
+                Quero mudar de negócio →
               </a>
             </section>
           )}
 
           <section className="mb-8" aria-label="Todas as ações do plano">
-            <h2 className="mb-3 font-serif text-lg font-medium tracking-tight text-petrol">Todas as suas ações, na ordem</h2>
+            <h2 className="mb-1 font-serif text-lg font-medium tracking-tight text-petrol">Ações para criar minha renda</h2>
+            <p className="mb-3 text-[13.5px] leading-[1.55] text-ink-muted">
+              Faça uma de cada vez, na ordem. Cada ação tem um checklist, e cada marco concluído vale uma medalha.
+            </p>
             <ListaDeAcoes planId={plan.id} acoes={plan.acoes} atual={resumo.proxima} />
           </section>
 
@@ -197,12 +207,12 @@ export default async function PlanPage({
 
           <details className="mt-8 rounded-[var(--radius-app)] border border-line bg-paper-raised p-5">
             <summary className="cursor-pointer font-serif text-[16px] font-medium tracking-tight text-petrol">
-              Sobre este plano
+              Sobre este negócio
             </summary>
             <div className="mt-4">
             <dl className="flex flex-col gap-3 text-[14.5px] leading-[1.6] text-ink">
               <div>
-                <dt className="font-semibold text-petrol">Por que este plano</dt>
+                <dt className="font-semibold text-petrol">Por que este caminho</dt>
                 <dd>{relatorio.data!.resumo.por_que_esse_plano}</dd>
               </div>
               <div>
@@ -221,7 +231,7 @@ export default async function PlanPage({
               </p>
             ) : null}
           <p className="mt-4 text-[13px] leading-[1.6] text-ink-muted">
-            <span className="font-semibold text-ink">Suas condições neste plano: </span>
+            <span className="font-semibold text-ink">Suas condições neste negócio: </span>
             {plan.tempoDisponivelHoras > 0
               ? `${ESTAGIO_CURTO[plan.estagioInicial] ?? plan.estagioInicial} · ${String(plan.tempoDisponivelHoras).replace(".", ",")} h por semana · `
               : ""}
@@ -230,6 +240,20 @@ export default async function PlanPage({
 
             </div>
           </details>
+
+          {plan.status === "ATIVO" ? (
+            <div className="mt-8 border-t border-line pt-6">
+              <a
+                href="/planos?trocar=1"
+                className="inline-block rounded-lg border border-petrol px-5 py-2.5 text-[13.5px] font-semibold text-petrol transition-colors hover:bg-gold-soft"
+              >
+                Quero mudar de negócio
+              </a>
+              <p className="mt-2 text-[12.5px] text-ink-muted">
+                O progresso deste negócio fica guardado, e você pode voltar a ele quando quiser.
+              </p>
+            </div>
+          ) : null}
         </>
       )}
     </div>

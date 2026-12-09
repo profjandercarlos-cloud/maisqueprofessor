@@ -104,7 +104,7 @@ export default async function PossibilitiesReviewPage({
         </h1>
         <p className="max-w-[46ch] text-[15.5px] text-ink-muted">
           Cada um nasce de um ângulo diferente do que você respondeu, não são cinco variações do
-          mesmo negócio. Abra e veja o que reconhece em você. Quando um fizer sentido, é só criar o plano dele.
+          mesmo negócio. Abra e veja o que reconhece em você. Quando um fizer sentido, é só começá-lo.
         </p>
       </div>
 
@@ -174,10 +174,10 @@ export default async function PossibilitiesReviewPage({
         <footer className="mt-9 rounded-[var(--radius-app)] border border-line bg-paper-raised px-5 py-[18px]">
           <p className="text-[14px] font-semibold text-ink">Quer executar mais de um negócio?</p>
           <p className="mb-2 text-[12.5px] text-ink-muted">
-            Abra o negócio e use &quot;Criar plano&quot;. Você pode ter até 5 planos, e só um fica ativo por vez.
+            Abra o negócio e use &quot;Começar este negócio&quot;. Você pode começar até 5 negócios, e só um fica em execução por vez.
           </p>
           <Link href="/planos" className="text-[13.5px] font-semibold text-petrol hover:underline">
-            Ver meus planos →
+            Ir para Criar minha renda →
           </Link>
         </footer>
       ) : canAdjust ? (

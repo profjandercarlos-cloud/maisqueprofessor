@@ -3,7 +3,7 @@ import { PASSOS_DA_JORNADA, type EstadoDoPasso, type PassoDaJornada } from "@/li
 const TITULOS: Record<PassoDaJornada, string> = {
   diagnostico: "Diagnóstico",
   negocios: "Negócios",
-  planos: "Plano",
+  planos: "Começar",
   execucao: "Execução",
 };
 

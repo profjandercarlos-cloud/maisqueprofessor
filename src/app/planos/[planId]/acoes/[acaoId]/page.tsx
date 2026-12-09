@@ -63,7 +63,7 @@ export default async function AcaoPage({ params }: { params: Promise<{ planId: s
       <FaixaDaJornada atual="execucao" />
 
       <a href={`/planos/${plan.id}`} className="mb-4 inline-block text-[13px] font-semibold text-petrol hover:underline">
-        ← Todas as ações do plano: {plan.possibility.titulo}
+        ← Ações para criar minha renda: {plan.possibility.titulo}
       </a>
 
       <div className="mb-5">
@@ -146,7 +146,7 @@ export default async function AcaoPage({ params }: { params: Promise<{ planId: s
           </a>
         ) : (
           <a href={`/planos/${plan.id}`} className="text-[13.5px] font-semibold text-petrol hover:underline">
-            Ver o plano completo →
+            Ver todas as ações →
           </a>
         )}
       </nav>

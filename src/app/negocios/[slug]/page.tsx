@@ -55,38 +55,37 @@ export default async function IdeiaDeNegocioPage({ params }: { params: Promise<{
 
       {pago && PLANOS_DOS_FAVORITOS_DISPONIVEIS ? (
         <section className="mt-6 rounded-[var(--radius-app)] border border-gold bg-gold-soft p-5">
-          <h2 className="mb-1 font-serif text-[18px] font-medium tracking-tight text-petrol">Criar um plano desta ideia</h2>
+          <h2 className="mb-1 font-serif text-[18px] font-medium tracking-tight text-petrol">Começar esta ideia</h2>
           {negocioDaIdeia?.plan ? (
             <>
-              <p className="mb-3 text-[14px] leading-[1.55] text-ink">Você já criou o plano desta ideia.</p>
+              <p className="mb-3 text-[14px] leading-[1.55] text-ink">Você já começou esta ideia.</p>
               <a
                 href={`/planos/${negocioDaIdeia.plan.id}`}
                 className="inline-block rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90"
               >
-                Ver o plano desta ideia →
+                Abrir este negócio →
               </a>
             </>
           ) : negocioDaIdeia?.status === "REJEITADA" ? (
             <p className="text-[14px] leading-[1.55] text-ink">
-              Esta ideia não coube nas suas condições quando você tentou criar o plano, então não dá para criar um plano
-              dela.
+              Esta ideia não coube nas suas condições quando você tentou começá-la, então não dá para seguir com ela.
             </p>
           ) : cota.esgotada ? (
             <p className="text-[14px] leading-[1.55] text-ink">
-              Você já usou os {cota.limite} planos de execução desta conta, então não dá para criar mais um.
+              Você já começou os {cota.limite} negócios possíveis, então não dá para começar mais um.
             </p>
           ) : (
             <>
               <p className="mb-3 text-[14px] leading-[1.55] text-ink">
-                Esta ideia vira um plano de execução: as ações em ordem, cada uma com checklist. Você pode ter até{" "}
-                {cota.limite} planos ({cota.usados} de {cota.limite} usados), e só um fica ativo por vez.
+                Esta ideia vira uma lista de ações em ordem, cada uma com checklist. Você pode começar até{" "}
+                {cota.limite} negócios ({cota.usados} de {cota.limite} começados), e só um fica em execução por vez.
               </p>
               <form action={criarPlanoDaIdeia.bind(null, ideia.id)}>
                 <SubmitButton
                   pendingText="Abrindo..."
                   className="rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90"
                 >
-                  {negocioDaIdeia ? "Continuar a criação do plano →" : "Criar plano →"}
+                  {negocioDaIdeia ? "Continuar este negócio →" : "Começar este negócio →"}
                 </SubmitButton>
               </form>
             </>

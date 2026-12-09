@@ -10,14 +10,14 @@ const PASSOS: { titulo: string; texto: string }[] = [
       "Com as suas respostas, geramos 5 negócios feitos para você. Também há ideias prontas, iguais para todos os professores. De qualquer uma delas você cria o plano.",
   },
   {
-    titulo: "Plano",
+    titulo: "Começar",
     texto:
-      "De cada negócio (ou ideia favorita) você cria um plano de execução: as ações em ordem, cada uma com checklist. Dá para ter até 5 planos, e só um fica ativo por vez.",
+      "De cada negócio (ou ideia pronta) você começa a criar a sua renda: as ações em ordem, cada uma com checklist. Dá para começar até 5 negócios, e só um fica em execução por vez.",
   },
   {
     titulo: "Execução",
     texto:
-      "Você executa o plano ativo ação por ação, marca presença nos dias em que se compromete e conquista medalhas a cada marco.",
+      "Você executa o negócio em andamento ação por ação, marca presença nos dias em que se compromete e conquista medalhas a cada marco.",
   },
 ];
 

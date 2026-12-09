@@ -111,7 +111,7 @@ export default async function IdeiasDeNegociosPage({
                   if (negocio?.plan) {
                     rodape = (
                       <a href={`/planos/${negocio.plan.id}`} className={botaoPlano}>
-                        Ver o plano →
+                        Abrir este negócio →
                       </a>
                     );
                   } else if (negocio?.status === "REJEITADA") {
@@ -122,7 +122,7 @@ export default async function IdeiasDeNegociosPage({
                     rodape = (
                       <form action={criarPlanoDaIdeia.bind(null, i.id)}>
                         <SubmitButton pendingText="Abrindo..." className={botaoPlano}>
-                          {negocio ? "Continuar a criação do plano →" : "Criar plano →"}
+                          {negocio ? "Continuar este negócio →" : "Começar este negócio →"}
                         </SubmitButton>
                       </form>
                     );

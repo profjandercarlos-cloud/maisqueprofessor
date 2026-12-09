@@ -3,11 +3,11 @@ import { PASSOS_DA_JORNADA, type PassoDaJornada } from "@/lib/plano/jornada";
 const TITULOS: Record<PassoDaJornada, string> = {
   diagnostico: "Diagnóstico",
   negocios: "Negócios",
-  planos: "Plano",
+  planos: "Começar",
   execucao: "Execução",
 };
 
-// "Passo 2 de 4": os mesmos quatro nomes do mapa do Painel (Diagnóstico, Negócios, Plano, Execução),
+// "Passo 2 de 4": os mesmos quatro nomes do mapa do Painel (Diagnóstico, Negócios, Começar, Execução),
 // no alto das telas da jornada, para a pessoa sempre saber onde está e o que vem depois.
 export function FaixaDaJornada({ atual }: { atual: PassoDaJornada }) {
   const posicao = PASSOS_DA_JORNADA.indexOf(atual);

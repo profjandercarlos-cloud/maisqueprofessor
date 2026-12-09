@@ -19,4 +19,4 @@ export function cotaDePlanos(usados: number): CotaDePlanos {
   };
 }
 
-export const MENSAGEM_COTA_ESGOTADA = `Você já usou os ${LIMITE_PLANOS} planos de execução. Cada plano criado conta, mesmo que ainda não tenha sido executado.`;
+export const MENSAGEM_COTA_ESGOTADA = `Você já começou os ${LIMITE_PLANOS} negócios possíveis. Cada negócio começado conta, mesmo que ainda não tenha sido executado.`;

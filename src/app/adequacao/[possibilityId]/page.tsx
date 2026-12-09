@@ -42,13 +42,13 @@ export default async function CriarPlanoPage({
   if (possibility.status === "REJEITADA") {
     return (
       <div className="mx-auto w-full max-w-[640px] flex-1 px-5 pb-20">
-        <AppHeader progressLabel="CRIAR PLANO" />
+        <AppHeader progressLabel="CRIAR MINHA RENDA" />
         <h1 className="mb-3 font-serif text-2xl font-medium tracking-tight text-petrol">{possibility.titulo}</h1>
         <p className="mb-5 text-[14.5px] text-ink-muted">
-          Este negócio não coube nas condições que você informou, então não é possível criar um plano para ele.
+          Este negócio não coube nas condições que você informou, então não é possível começá-lo.
         </p>
         <a href="/planos" className="text-[13px] font-semibold text-petrol hover:underline">
-          ← Planos de execução
+          ← Criar minha renda
         </a>
       </div>
     );
@@ -65,18 +65,18 @@ export default async function CriarPlanoPage({
       <FaixaDaJornada atual="planos" />
 
       <a href="/planos" className="mb-4 inline-block text-[13px] font-semibold text-petrol hover:underline">
-        ← Planos de execução
+        ← Criar minha renda
       </a>
 
       <span className="mb-3 inline-block rounded-full bg-badge-bg px-2.5 py-[5px] font-mono text-[11px] tracking-[0.12em] text-badge-text uppercase">
-        Plano de execução
+        Começar este negócio
       </span>
       <h1 className="mb-3 font-serif text-[clamp(25px,5vw,32px)] leading-[1.15] font-medium tracking-tight text-petrol">
         {possibility.titulo}
       </h1>
       <p className="mb-8 max-w-[52ch] text-[15px] leading-[1.6] text-ink-muted">
-        Vamos montar o passo a passo, com checklist, para você colocar o primeiro serviço deste negócio no mercado. Falta
-        só uma resposta.
+        Vamos montar as ações, com checklist, para você colocar o primeiro serviço deste negócio no mercado. Falta só uma
+        resposta.
       </p>
 
       <form action={criarPlano.bind(null, possibilityId)}>
@@ -107,26 +107,26 @@ export default async function CriarPlanoPage({
 
         {cota.esgotada ? (
           <p className="max-w-[52ch] text-[14px] text-ink-muted">
-            Você já usou todos os {cota.limite} planos desta conta, então não é possível criar mais um.
+            Você já começou os {cota.limite} negócios possíveis, então não é possível começar mais um.
           </p>
         ) : (
           <>
             {planoAtivo ? (
               <p className="mb-5 max-w-[52ch] rounded-lg bg-gold-soft px-4 py-3 text-[13.5px] leading-[1.55] text-ink">
-                <span className="font-semibold">Este plano vai ser o seu plano ativo.</span> O plano atual, &quot;
-                {planoAtivo.possibility.titulo}&quot;, fica pausado. O progresso dele fica guardado e você pode ativá-lo
-                de novo em Planos de execução.
+                <span className="font-semibold">Este negócio vai entrar em execução.</span> O negócio atual, &quot;
+                {planoAtivo.possibility.titulo}&quot;, fica pausado. O progresso dele fica guardado e você pode continuar
+                nele quando quiser, em Criar minha renda.
               </p>
             ) : null}
             <SubmitButton
-              pendingText="Criando seu plano... pode levar 1 a 2 minutos, não feche esta página"
+              pendingText="Montando suas ações... pode levar 1 a 2 minutos, não feche esta página"
               className="rounded-lg bg-gold px-6 py-3 text-sm font-semibold text-paper transition-colors hover:opacity-90"
             >
-              Criar meu plano
+              Começar este negócio
             </SubmitButton>
             <p className="mt-3 max-w-[52ch] text-[12.5px] text-ink-muted">
-              Este plano usa 1 dos seus {cota.limite} planos ({cota.usados} de {cota.limite} usados). Todo plano criado
-              conta, mesmo que você ainda não o tenha executado.
+              Este negócio usa 1 dos seus {cota.limite} negócios ({cota.usados} de {cota.limite} começados). Todo negócio
+              começado conta, mesmo que você ainda não o tenha executado.
             </p>
           </>
         )}

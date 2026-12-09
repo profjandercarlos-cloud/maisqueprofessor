@@ -57,7 +57,7 @@ export default async function DiagnosticoConcluidoPage({
           </h1>
           <p className="mb-5 max-w-[52ch] text-[15px] leading-[1.6] text-ink">
             Você responde cerca de 25 perguntas sobre o que já fez, o que sabe e o que quer. Com isso, criamos cinco
-            negócios pensados para o seu caso, e de qualquer um deles você cria o seu plano de execução. Dá para parar e
+            negócios pensados para o seu caso, e de qualquer um deles você começa a criar a sua renda. Dá para parar e
             continuar depois: tudo fica salvo.
           </p>
           <a
