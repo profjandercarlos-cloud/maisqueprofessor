@@ -1,9 +1,9 @@
 // Ficha de compatibilidade de uma ideia do catálogo: o que o seletor do diagnóstico usa para
 // casar a ideia com o perfil do professor. NUNCA é exibida ao professor; vive só no admin e na IA.
 //
-// Os valores de `capacidades` e `areasParaAprender` são os MESMOS das perguntas do diagnóstico
-// (src/lib/diagnostico/steps.ts), de propósito: assim a resposta da pessoa e a ficha da ideia
-// falam a mesma língua e o casamento não depende de interpretação de texto.
+// Os valores de `capacidades` são os MESMOS da pergunta do diagnóstico (src/lib/diagnostico/steps.ts),
+// de propósito. As `areasParaAprender` da ficha são mais detalhadas que as alternativas que a pessoa vê
+// (que são agrupadas em grandes áreas); quem casa as duas é a IA do seletor, lendo os rótulos.
 import { z } from "zod";
 
 export const FICHA_VERSAO = 1;
