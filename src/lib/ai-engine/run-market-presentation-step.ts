@@ -36,7 +36,7 @@ export async function runMarketPresentationStep(roundId: string): Promise<void> 
 
   try {
     const result = await generateMarketPresentationOpenAI({
-      diagnosticInput: formatDiagnosticInput(round.diagnostic),
+      diagnosticInput: formatDiagnosticInput(round.diagnostic, "AB"),
       possibilidades,
     });
 

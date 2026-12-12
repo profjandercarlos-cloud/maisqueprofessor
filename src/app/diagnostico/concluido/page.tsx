@@ -42,7 +42,7 @@ export default async function DiagnosticoConcluidoPage({
       ? { label: "Começar diagnóstico", href: `/diagnostico/${SHARED_STEPS[0].slug}` }
       : {
           label: "Continuar diagnóstico",
-          href: `/diagnostico/${getResumeSlug(anyDiagnostic.intention, anyDiagnostic.rotaProfissional, anyDiagnostic.answers as Record<string, unknown>)}`,
+          href: `/diagnostico/${getResumeSlug(anyDiagnostic.intention, anyDiagnostic.answers as Record<string, unknown>)}`,
         };
     return (
       <div className="mx-auto w-full max-w-[680px] flex-1 px-5 pb-20">

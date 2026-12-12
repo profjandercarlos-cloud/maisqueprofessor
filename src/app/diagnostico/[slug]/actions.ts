@@ -3,9 +3,13 @@
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireActiveAccess } from "@/lib/auth/require-active-access";
-import type { Intention, Prisma, RotaProfissional } from "@/generated/prisma/client";
-import { getStepBySlug, getNextSlug, ROTA_PROFISSIONAL_SLUG } from "@/lib/diagnostico/steps";
-import { getDiagnosticoParaRevisao, getOrCreateActiveDiagnostic } from "@/lib/diagnostico/get-active-diagnostic";
+import type { Intention, Prisma } from "@/generated/prisma/client";
+import { blocoDaPergunta, getNextSlug, getStepBySlug } from "@/lib/diagnostico/steps";
+import {
+  getDiagnosticoParaBlocoB,
+  getDiagnosticoParaRevisao,
+  getOrCreateActiveDiagnostic,
+} from "@/lib/diagnostico/get-active-diagnostic";
 import { acaoSemSubstancia, lerMetaFinanceira, problemaNoTexto } from "@/lib/diagnostico/qualidade";
 import { deepGet, deepSet } from "@/lib/wizard/deep-set";
 import { otherDetailPath } from "@/lib/wizard/step-types";
@@ -27,24 +31,29 @@ function normalize(text: string): string {
 export async function saveStep(slug: string, formData: FormData) {
   const user = await requireActiveAccess();
 
+  const bloco = blocoDaPergunta(slug);
+  if (!bloco) redirect("/diagnostico/intencao");
+
   // Modo conferência: a pessoa voltou de /diagnostico/concluido para corrigir uma resposta antes de
   // gerar os negócios. Ao salvar, volta para a conferência em vez de seguir para a próxima pergunta.
-  const revisao = formData.get("revisao") === "1";
-  const diagnostic = revisao
-    ? await getDiagnosticoParaRevisao(user.id)
-    : await getOrCreateActiveDiagnostic(user.id);
-  if (!diagnostic) redirect("/diagnostico/concluido");
-  const rota = diagnostic.rotaProfissional;
+  const revisao = bloco === "A" && formData.get("revisao") === "1";
+  // O Bloco B vem depois do diagnóstico concluído (criação livre); o A é o diagnóstico em si.
+  const diagnostic =
+    bloco === "B"
+      ? await getDiagnosticoParaBlocoB(user.id)
+      : revisao
+        ? await getDiagnosticoParaRevisao(user.id)
+        : await getOrCreateActiveDiagnostic(user.id);
+  if (!diagnostic) redirect(bloco === "B" ? "/" : "/diagnostico/concluido");
 
-  const step = getStepBySlug(slug, rota);
+  const step = getStepBySlug(slug);
   if (!step) redirect("/diagnostico/intencao");
-  // Trocar a intenção ou a rota mudaria o conjunto de perguntas: isso não se corrige por aqui.
-  if (revisao && (step.type === "intention" || slug === ROTA_PROFISSIONAL_SLUG)) redirect("/diagnostico/concluido");
+  // Trocar a intenção mudaria o sentido das respostas: isso não se corrige por aqui.
+  if (revisao && step.type === "intention") redirect("/diagnostico/concluido");
 
   const currentAnswers = diagnostic.answers as Record<string, unknown>;
 
   let intention: Intention | undefined;
-  let rotaProfissional: RotaProfissional | undefined;
   let answers: Record<string, unknown> = currentAnswers;
   // Sempre grava o que a pessoa digitou/selecionou nesta tentativa, mesmo
   // quando a validação falha — só decide se avança pra próxima pergunta ou
@@ -113,13 +122,6 @@ export async function saveStep(slug: string, formData: FormData) {
         break;
       }
       answers = deepSet(answers, step.path, value);
-      if (slug === ROTA_PROFISSIONAL_SLUG) {
-        if (!["CARREIRA", "CRIACAO_VALOR", "EXPLORACAO"].includes(value)) {
-          errorMessage = "Selecione uma opção.";
-          break;
-        }
-        rotaProfissional = value as RotaProfissional;
-      }
       if (step.allowOther) exigirDetalheDeOutro(value === "outro", detail);
       break;
     }
@@ -213,7 +215,6 @@ export async function saveStep(slug: string, formData: FormData) {
     where: { id: diagnostic.id },
     data: {
       ...(intention ? { intention } : {}),
-      ...(rotaProfissional ? { rotaProfissional } : {}),
       answers: answers as Prisma.InputJsonValue,
     },
   });
@@ -224,11 +225,13 @@ export async function saveStep(slug: string, formData: FormData) {
 
   if (revisao) redirect("/diagnostico/concluido");
 
-  const effectiveRota = rotaProfissional ?? rota;
-  const next = getNextSlug(slug, effectiveRota);
+  const next = getNextSlug(slug, bloco);
   if (next) {
     redirect(`/diagnostico/${next}`);
   }
+
+  // Terminou o Bloco B: segue para gerar as opções da criação livre.
+  if (bloco === "B") redirect("/diagnostico/aprofundado");
 
   await db.diagnostic.update({ where: { id: diagnostic.id }, data: { status: "CONCLUIDO" } });
   redirect("/diagnostico/concluido");

@@ -163,7 +163,7 @@ export async function GET() {
   for (const diagnostic of dbUser.diagnostics) {
     h2(`Respondido em ${formatDate(diagnostic.createdAt, { day: "2-digit", month: "long", year: "numeric" })}`);
     if (diagnostic.status !== "CONCLUIDO") meta("Diagnóstico incompleto (em andamento).");
-    body(formatDiagnosticInput(diagnostic));
+    body(formatDiagnosticInput(diagnostic, "AB"));
 
     for (const round of diagnostic.rounds) {
       h3(

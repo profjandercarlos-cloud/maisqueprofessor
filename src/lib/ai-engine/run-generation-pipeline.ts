@@ -229,7 +229,7 @@ export async function startSelectiveAdjustment(roundId: string, papeisTrocarEnum
 // das possibilidades mantidas/trocadas, se esta rodada veio de um ajuste
 // seletivo (ver possibilidades/[roundId]/ajustar). Usado pelas 3 fases.
 async function buildDiagnosticInputCompleto(diagnostic: Diagnostic): Promise<string> {
-  const baseDiagnosticInput = formatDiagnosticInput(diagnostic);
+  const baseDiagnosticInput = formatDiagnosticInput(diagnostic, "AB");
   if (!diagnostic.incrementAnswers) return baseDiagnosticInput;
 
   let q1Override: string | undefined;

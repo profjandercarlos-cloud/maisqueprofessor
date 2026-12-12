@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formatDiagnosticInput, listarRespostas } from "./format-diagnostic-input";
 
-const diagnostico = { intention: "SAIR", rotaProfissional: "CRIACAO_VALOR", answers: {} } as const;
+const diagnostico = { intention: "SAIR", answers: {} } as const;
 
 describe("respostas do diagnóstico na tela", () => {
   const blocos = listarRespostas(diagnostico);
@@ -13,12 +13,13 @@ describe("respostas do diagnóstico na tela", () => {
       "Suas experiências reais",
       "O que te interessa e mobiliza",
       "Seu futuro profissional",
-      "Sobre o caminho que você escolheu",
+      "Como você quer trabalhar",
       "Sua realidade financeira",
+      "Suas condições práticas",
     ]);
   });
 
-  it("a direção reúne intenção, rota e as perguntas do bloco 1, sem repetir a rota", () => {
+  it("a direção reúne a intenção e as perguntas do bloco 1, sem repetir nenhuma", () => {
     const perguntas = blocos[0].itens.map((i) => i.pergunta);
     expect(new Set(perguntas).size).toBe(perguntas.length);
     expect(perguntas.length).toBeGreaterThanOrEqual(3);

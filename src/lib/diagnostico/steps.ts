@@ -1,21 +1,16 @@
 // Conteúdo transcrito de Questionario_Descoberta_Unificado_MaisQueProfessor.docx
 // — não alterar a redação das perguntas/opções sem revisar o documento fonte.
 //
-// Estrutura: 20 perguntas comuns (Blocos A-D) + um bloco condicional de 2-3
-// perguntas que muda conforme a rota profissional escolhida na Pergunta 2
-// (rota_profissional). Como a rota é respondida bem no início do bloco
-// comum, ela sempre já é conhecida antes de chegar no bloco condicional —
-// por isso a navegação (getNextSlug/getPrevSlug/getResumeSlug) resolve a
-// lista efetiva de steps via getStepsForRoute(rota) em vez de depender de
-// um array fixo único.
+// Estrutura: duas partes do diagnóstico (ver o fim deste arquivo).
+// Bloco A (21 perguntas): o que todos respondem, para casar a pessoa com um negócio do catálogo.
+// Bloco B (11 perguntas): só se ela não encontrar o que procura e for para a criação livre.
+// O produto trata só de criação de negócio: não há mais pergunta de rota nem trilhas de carreira.
 
 import type { RotaProfissional } from "@/generated/prisma/client";
 import type { StepOption, WizardStep } from "@/lib/wizard/step-types";
 import { deepGet } from "@/lib/wizard/deep-set";
 
 export type { WizardStep as DiagnosticStep };
-
-export const ROTA_PROFISSIONAL_SLUG = "rota-profissional";
 
 export const CAPACIDADES: StepOption[] = [
   { value: "investigar", label: "Investigar, analisar e perceber padrões" },
@@ -55,29 +50,6 @@ export const SHARED_STEPS: WizardStep[] = [
       { value: "NAO_SEI", label: "Ainda não sei se quero sair." },
       { value: "JA_FORA_DA_SALA", label: "Já estou fora da sala de aula e quero encontrar uma nova direção." },
     ],
-  },
-  {
-    slug: ROTA_PROFISSIONAL_SLUG,
-    block: 1,
-    type: "single-select",
-    question: "Qual destas buscas representa melhor o que você deseja agora?",
-    options: [
-      {
-        value: "CARREIRA",
-        label:
-          "Quero construir uma nova carreira. Quero encontrar uma profissão, função, setor ou ambiente de trabalho para o qual eu possa migrar.",
-      },
-      {
-        value: "CRIACAO_VALOR",
-        label:
-          "Quero criar uma nova forma de atuação. Quero transformar minhas capacidades em serviços, produtos, ferramentas, conteúdo ou negócio.",
-      },
-      {
-        value: "EXPLORACAO",
-        label: "Ainda não sei. Quero conhecer possibilidades dos dois tipos antes de decidir.",
-      },
-    ],
-    path: ["blocoA", "rotaProfissional"],
   },
   {
     slug: "distancia-educacao",
@@ -306,9 +278,6 @@ export const SHARED_STEPS: WizardStep[] = [
     question: "Quais formas de trabalho você aceitaria considerar?",
     helper: "Escolha até seis.",
     options: [
-      { value: "empresa_privada", label: "Emprego em empresa privada." },
-      { value: "setor_publico", label: "Carreira ou emprego no setor público." },
-      { value: "organizacao_social", label: "Trabalho em organização social ou associação." },
       { value: "autonomo", label: "Trabalho autônomo." },
       { value: "projeto", label: "Prestação de serviços por projeto." },
       { value: "consultoria", label: "Consultoria ou serviço especializado." },
@@ -364,56 +333,10 @@ export const SHARED_STEPS: WizardStep[] = [
   },
 ];
 
-// ===== Bloco E — condicional pela rota profissional =====
-export const ROUTE_STEPS: Record<RotaProfissional, WizardStep[]> = {
-  CARREIRA: [
-    {
-      slug: "carreira-ambientes",
-      block: 5,
-      type: "multi-select",
-      question: "Em quais ambientes você se imagina trabalhando?",
-      options: [
-        { value: "empresa_privada", label: "Empresa privada" },
-        { value: "setor_publico", label: "Setor público" },
-        { value: "organizacao_social", label: "Organização social" },
-        { value: "consultoria", label: "Consultoria" },
-        { value: "startup_tech", label: "Startup ou empresa de tecnologia" },
-        { value: "industria_tecnica", label: "Indústria ou operação técnica" },
-        { value: "negocio_familiar", label: "Negócio pequeno ou familiar" },
-        { value: "ainda_nao_sei", label: "Ainda não sei" },
-        { value: "outro", label: "Outro" },
-      ],
-      maxSelect: 3,
-      allowOther: true,
-      path: ["blocoRota", "carreiraAmbientes"],
-    },
-    {
-      slug: "carreira-tipo-destino",
-      block: 5,
-      type: "single-select",
-      question: "Que tipo de destino profissional parece mais útil para você agora?",
-      options: [
-        { value: "cargo_conhecido", label: "Um cargo conhecido, com requisitos e processos seletivos mais claros." },
-        { value: "funcao_emergente", label: "Uma função emergente, mesmo que o caminho de entrada seja menos padronizado." },
-        { value: "aceito_ambos", label: "Aceito as duas possibilidades." },
-      ],
-      path: ["blocoRota", "carreiraTipoDestino"],
-    },
-    {
-      slug: "carreira-ponto-entrada",
-      block: 5,
-      type: "single-select",
-      question: "Como você se sente em relação ao ponto de entrada em uma nova carreira?",
-      options: [
-        { value: "aproveitar_experiencia", label: "Quero aproveitar minhas capacidades e experiência desde o início." },
-        { value: "aceito_recomecar", label: "Aceito recomeçar em uma posição de entrada." },
-        { value: "aceito_ambos_com_crescimento", label: "Aceito as duas, desde que exista perspectiva de crescimento." },
-        { value: "ainda_nao_sei", label: "Ainda não sei." },
-      ],
-      path: ["blocoRota", "carreiraPontoEntrada"],
-    },
-  ],
-  CRIACAO_VALOR: [
+// ===== Bloco E — formas de criar valor (antes condicional da rota "criação de valor") =====
+// O produto só trata de criação de negócio: não existe mais a pergunta de rota nem as trilhas de
+// carreira e de exploração.
+export const CRIACAO_STEPS: WizardStep[] = [
     {
       slug: "criacao-familias-preferidas",
       block: 5,
@@ -464,36 +387,7 @@ export const ROUTE_STEPS: Record<RotaProfissional, WizardStep[]> = {
       ],
       path: ["blocoRota", "criacaoFormaConstrucao"],
     },
-  ],
-  EXPLORACAO: [
-    {
-      slug: "exploracao-equilibrio",
-      block: 5,
-      type: "single-select",
-      question: "Como você gostaria que as cinco possibilidades fossem distribuídas?",
-      options: [
-        { value: "equilibrio", label: "Equilíbrio entre carreiras e formas de atuação" },
-        { value: "mais_carreira", label: "Mais possibilidades de carreira, mas sem excluir criação própria" },
-        { value: "mais_criacao", label: "Mais possibilidades de criação própria, mas sem excluir carreiras" },
-        { value: "evidencias_decidem", label: "Prefiro que as evidências decidam" },
-      ],
-      path: ["blocoRota", "exploracaoEquilibrio"],
-    },
-    {
-      slug: "exploracao-primeiro-teste",
-      block: 5,
-      type: "single-select",
-      question: "Se tivesse de experimentar uma direção por 30 dias, o que pareceria menos distante?",
-      options: [
-        { value: "testar_funcao_organizacao", label: "Conhecer e testar uma função profissional em uma organização" },
-        { value: "construir_oferta", label: "Construir uma pequena oferta, produto ou solução" },
-        { value: "experimentar_ambas", label: "Experimentar as duas coisas" },
-        { value: "nao_consigo_escolher", label: "Ainda não consigo escolher" },
-      ],
-      path: ["blocoRota", "exploracaoPrimeiroTeste"],
-    },
-  ],
-};
+];
 
 // ===== Bloco F — viabilidade econômica (Parte A5 do prompt V3) =====
 // Sem essas respostas, o gerador ainda funciona (Parte A5 já prevê isso),
@@ -534,45 +428,232 @@ export const ECONOMIC_STEPS: WizardStep[] = [
   },
 ];
 
-export function getStepsForRoute(rota: RotaProfissional | null | undefined): WizardStep[] {
-  return rota ? [...SHARED_STEPS, ...ROUTE_STEPS[rota], ...ECONOMIC_STEPS] : SHARED_STEPS;
+// ===== Bloco G — condições práticas (perguntas novas, usadas para casar o negócio com a pessoa) =====
+// Os valores de "investimento-inicial" são os mesmos de OrcamentoFaixa (e da ficha do catálogo).
+export const PRATICAS_STEPS: WizardStep[] = [
+  {
+    slug: "disciplina-etapa",
+    block: 7,
+    type: "textarea",
+    question: "Em qual disciplina e etapa de ensino você atua ou já atuou?",
+    helper: "Ex.: Matemática no ensino médio; alfabetização no fundamental I; inglês em curso livre.",
+    minChars: 5,
+    maxChars: 200,
+    path: ["blocoPraticas", "disciplinaEtapa"],
+  },
+  {
+    slug: "horas-por-semana",
+    block: 7,
+    type: "single-select",
+    question: "Quantas horas por semana você consegue dedicar a uma nova atividade, de forma realista?",
+    helper: "Pense na sua rotina de hoje, não na ideal.",
+    options: [
+      { value: "ate_3", label: "Até 3 horas" },
+      { value: "de_4_a_6", label: "De 4 a 6 horas" },
+      { value: "de_7_a_10", label: "De 7 a 10 horas" },
+      { value: "de_11_a_15", label: "De 11 a 15 horas" },
+      { value: "mais_de_15", label: "Mais de 15 horas" },
+    ],
+    path: ["blocoPraticas", "horasPorSemana"],
+  },
+  {
+    slug: "investimento-inicial",
+    block: 7,
+    type: "single-select",
+    question: "Quanto você tem disponível para investir para começar, se realmente for necessário?",
+    helper: "O plano não precisa gastar esse valor. Ele apenas não poderá ultrapassar o limite escolhido.",
+    options: [
+      { value: "SEM_INVESTIMENTO", label: "Prefiro não investir nada por enquanto." },
+      { value: "ATE_300", label: "Até R$300 no total." },
+      { value: "DE_300_A_1000", label: "Entre R$300 e R$1.000 no total." },
+      { value: "ACIMA_DE_1000", label: "Acima de R$1.000 no total." },
+    ],
+    path: ["blocoPraticas", "investimento"],
+  },
+  {
+    slug: "ferramentas-digitais",
+    block: 7,
+    type: "multi-select",
+    question: "Quais destas ferramentas digitais você já usa com segurança?",
+    helper: "Marque todas que se aplicam. Se nenhuma, marque a última opção.",
+    options: [
+      { value: "planilhas", label: "Planilhas e documentos" },
+      { value: "video_audio", label: "Edição de vídeo ou áudio" },
+      { value: "design", label: "Criação de peças visuais (ex.: Canva)" },
+      { value: "site_pagina", label: "Criação de site ou página" },
+      { value: "ia", label: "Ferramentas de inteligência artificial" },
+      { value: "redes_sociais", label: "Redes sociais para divulgar trabalho" },
+      { value: "nenhuma", label: "Nenhuma destas" },
+    ],
+    minSelect: 1,
+    allowOther: true,
+    path: ["blocoPraticas", "ferramentasDigitais"],
+  },
+  {
+    slug: "idiomas",
+    block: 7,
+    type: "single-select",
+    question: "Você usa outro idioma, além do português, com segurança no trabalho?",
+    options: [
+      { value: "so_portugues", label: "Só português" },
+      { value: "ingles", label: "Inglês" },
+      { value: "espanhol", label: "Espanhol" },
+      { value: "ingles_espanhol", label: "Inglês e espanhol" },
+      { value: "outro", label: "Outro idioma" },
+    ],
+    allowOther: true,
+    path: ["blocoPraticas", "idiomas"],
+  },
+  {
+    slug: "cidade-presencial",
+    block: 7,
+    type: "single-select",
+    question: "Onde você mora e como aceita atender os clientes?",
+    helper: "Isso evita indicar negócios que dependem de estar presente onde você não está.",
+    options: [
+      { value: "grande_presencial", label: "Capital ou região metropolitana, e aceito atender pessoalmente" },
+      { value: "grande_online", label: "Capital ou região metropolitana, mas prefiro atender só online" },
+      { value: "pequena_presencial", label: "Cidade média ou pequena, e aceito atender pessoalmente na região" },
+      { value: "pequena_online", label: "Cidade média ou pequena, e prefiro atender só online" },
+    ],
+    path: ["blocoPraticas", "cidadePresencial"],
+  },
+  {
+    slug: "ja-cobrou",
+    block: 7,
+    type: "single-select",
+    question: "Você já cobrou por algum serviço ou produto?",
+    helper: "Qualquer experiência vale: aula particular, trabalho como autônomo, venda de material.",
+    options: [
+      { value: "nunca", label: "Nunca cobrei" },
+      { value: "pouco_pessoas", label: "Cobrei uma ou outra vez, de pessoas" },
+      { value: "pouco_empresas", label: "Cobrei uma ou outra vez, de empresas ou escolas" },
+      { value: "regular_pessoas", label: "Cobro regularmente, de pessoas" },
+      { value: "regular_empresas", label: "Cobro regularmente, de empresas ou escolas" },
+    ],
+    path: ["blocoPraticas", "jaCobrou"],
+  },
+];
+
+// ===== Os dois blocos do diagnóstico =====
+// Bloco A: o que todos respondem (casa a pessoa com o catálogo de negócios e adapta o plano).
+// Bloco B: só pedido se a pessoa não encontrar o que procura no catálogo e for para a criação livre.
+const TODAS: WizardStep[] = [...SHARED_STEPS, ...CRIACAO_STEPS, ...PRATICAS_STEPS, ...ECONOMIC_STEPS];
+const PORSLUG = new Map(TODAS.map((st) => [st.slug, st]));
+
+export type BlocoDoDiagnostico = "A" | "B";
+
+const SLUGS_BLOCO_A = [
+  "intencao",
+  "disciplina-etapa",
+  "distancia-educacao",
+  "mudancas-prioritarias",
+  "ajuda-procurada",
+  "experiencias-alem-docencia",
+  "situacao-real-1",
+  "capacidades-selecionadas",
+  "areas-para-aprender",
+  "formatos-aceitos",
+  "preferencias-estruturais",
+  "criacao-modelos-receita",
+  "horas-por-semana",
+  "investimento-inicial",
+  "ferramentas-digitais",
+  "idiomas",
+  "cidade-presencial",
+  "ja-cobrou",
+  "meta-financeira-mensal",
+  "prazo-meta-financeira",
+  "publicos-acessiveis",
+];
+
+const SLUGS_BLOCO_B = [
+  "situacao-real-2",
+  "contribuicao-diferenciada",
+  "curiosidade-espontanea",
+  "problemas-mobilizadores",
+  "resultados-satisfacao",
+  "aprendizado-desejado",
+  "referencia-inspiradora",
+  "vida-profissional-desejada",
+  "hipotese-imaginada",
+  "criacao-familias-preferidas",
+  "criacao-forma-construcao",
+];
+
+function resolver(slugs: string[]): WizardStep[] {
+  return slugs.map((slug) => {
+    const st = PORSLUG.get(slug);
+    if (!st) throw new Error(`Pergunta do diagnóstico inexistente: ${slug}`);
+    return st;
+  });
 }
 
-export function getStepBySlug(slug: string, rota: RotaProfissional | null | undefined) {
-  return getStepsForRoute(rota).find((s) => s.slug === slug);
+const PERGUNTAS_A = resolver(SLUGS_BLOCO_A);
+const PERGUNTAS_B = resolver(SLUGS_BLOCO_B);
+
+// Garante que toda pergunta definida acima pertence a exatamente um bloco.
+{
+  const usadas = new Set([...SLUGS_BLOCO_A, ...SLUGS_BLOCO_B]);
+  const orfas = TODAS.filter((st) => !usadas.has(st.slug)).map((st) => st.slug);
+  if (orfas.length > 0 || usadas.size !== SLUGS_BLOCO_A.length + SLUGS_BLOCO_B.length) {
+    throw new Error(`Perguntas fora dos blocos A/B (ou repetidas): ${orfas.join(", ")}`);
+  }
 }
 
-export function getStepIndex(slug: string, rota: RotaProfissional | null | undefined) {
-  return getStepsForRoute(rota).findIndex((s) => s.slug === slug);
+export function getStepsDoBloco(bloco: BlocoDoDiagnostico): WizardStep[] {
+  return bloco === "A" ? PERGUNTAS_A : PERGUNTAS_B;
 }
 
-export function getNextSlug(slug: string, rota: RotaProfissional | null | undefined): string | null {
-  const steps = getStepsForRoute(rota);
-  const idx = steps.findIndex((s) => s.slug === slug);
+// Todas as perguntas, A e depois B (para o texto que a IA lê e para localizar uma pergunta por slug).
+// O parâmetro da rota ficou só por compatibilidade: não existe mais escolha de rota.
+export function getStepsForRoute(_rota?: RotaProfissional | null): WizardStep[] {
+  void _rota;
+  return [...PERGUNTAS_A, ...PERGUNTAS_B];
+}
+
+export function getStepBySlug(slug: string, _rota?: RotaProfissional | null) {
+  void _rota;
+  return PORSLUG.get(slug);
+}
+
+export function getStepIndex(slug: string, bloco: BlocoDoDiagnostico = "A") {
+  return getStepsDoBloco(bloco).findIndex((st) => st.slug === slug);
+}
+
+export function getNextSlug(slug: string, bloco: BlocoDoDiagnostico = "A"): string | null {
+  const steps = getStepsDoBloco(bloco);
+  const idx = steps.findIndex((st) => st.slug === slug);
   if (idx === -1 || idx === steps.length - 1) return null;
   return steps[idx + 1].slug;
 }
 
-export function getPrevSlug(slug: string, rota: RotaProfissional | null | undefined): string | null {
-  const steps = getStepsForRoute(rota);
-  const idx = steps.findIndex((s) => s.slug === slug);
+export function getPrevSlug(slug: string, bloco: BlocoDoDiagnostico = "A"): string | null {
+  const steps = getStepsDoBloco(bloco);
+  const idx = steps.findIndex((st) => st.slug === slug);
   if (idx <= 0) return null;
   return steps[idx - 1].slug;
 }
 
-export function getTotalSteps(rota: RotaProfissional | null | undefined): number {
-  return getStepsForRoute(rota).length;
+export function getTotalSteps(bloco: BlocoDoDiagnostico = "A"): number {
+  return getStepsDoBloco(bloco).length;
 }
 
-// Acha a primeira etapa ainda não respondida, para retomar de onde parou.
-// A intenção (Bloco A) nasce com um valor padrão ("NAO_SEI"), então só a
-// consideramos "não respondida" se nada depois dela também foi preenchido.
+export function blocoDaPergunta(slug: string): BlocoDoDiagnostico | null {
+  if (SLUGS_BLOCO_A.includes(slug)) return "A";
+  if (SLUGS_BLOCO_B.includes(slug)) return "B";
+  return null;
+}
+
+// Acha a primeira pergunta ainda não respondida do bloco, para retomar de onde parou. A intenção
+// (Bloco A) nasce com um valor padrão ("NAO_SEI"), então só a consideramos "não respondida" se nada
+// depois dela também foi preenchido. Devolve "concluido" quando o bloco inteiro está respondido.
 export function getResumeSlug(
   intention: string,
-  rota: RotaProfissional | null | undefined,
   answers: Record<string, unknown> | null | undefined,
+  bloco: BlocoDoDiagnostico = "A",
 ): string {
-  const steps = getStepsForRoute(rota);
+  const steps = getStepsDoBloco(bloco);
   for (const step of steps) {
     if (step.type === "intention") {
       const nextStep = steps[1];

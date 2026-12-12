@@ -45,7 +45,7 @@ export async function criarPlano(possibilityId: string, formData: FormData) {
     data: { answers: { ...(response.answers as Record<string, unknown>), orcamentoTotal12Semanas: orcamento } },
   });
 
-  const diagnosticInput = possibility.round ? formatDiagnosticInput(possibility.round.diagnostic) : null;
+  const diagnosticInput = possibility.round ? formatDiagnosticInput(possibility.round.diagnostic, "AB") : null;
 
   // O Mapa de Execução (invisível para a pessoa) só é gerado agora, na primeira vez
   // que ela chega até aqui com este negócio escolhido. Os que não escolheu nunca

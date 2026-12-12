@@ -35,11 +35,23 @@ export async function getOrCreateActiveDiagnostic(userId: string): Promise<Diagn
   if (mostRecent?.status === "EM_ANDAMENTO") return mostRecent;
   if (mostRecent?.status === "CONCLUIDO") return null;
 
+  // O produto só trata de criação de negócio: a rota é sempre "criação de valor".
   return db.diagnostic.create({
     data: {
       userId,
       intention: "NAO_SEI",
+      rotaProfissional: "CRIACAO_VALOR",
       answers: {},
     },
   });
+}
+
+// As perguntas do Bloco B (criação livre) são respondidas DEPOIS do diagnóstico concluído e das
+// primeiras rodadas de negócios. Devolve o diagnóstico mais recente já concluído, ou null.
+export async function getDiagnosticoParaBlocoB(userId: string): Promise<Diagnostic | null> {
+  const mostRecent = await db.diagnostic.findFirst({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+  });
+  return mostRecent?.status === "CONCLUIDO" ? mostRecent : null;
 }

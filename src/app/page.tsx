@@ -102,7 +102,7 @@ export default async function Home({
     : diagnostic.status === "EM_ANDAMENTO"
       ? {
           label: "Continuar diagnóstico",
-          href: `/diagnostico/${getResumeSlug(diagnostic.intention, diagnostic.rotaProfissional, diagnostic.answers as Record<string, unknown>)}`,
+          href: `/diagnostico/${getResumeSlug(diagnostic.intention, diagnostic.answers as Record<string, unknown>)}`,
         }
       : { label: "Ver meus negócios", href: "/diagnostico/concluido" };
 

@@ -2,7 +2,7 @@ import type { Diagnostic } from "@/generated/prisma/client";
 import { SubmitButton } from "@/components/submit-button";
 import { avisosDeQualidade, type AvisoDeQualidade } from "@/lib/diagnostico/qualidade";
 import { obterRevisao } from "@/lib/diagnostico/revisao";
-import { getStepBySlug, getStepsForRoute, ROTA_PROFISSIONAL_SLUG } from "@/lib/diagnostico/steps";
+import { getStepBySlug, getStepsDoBloco } from "@/lib/diagnostico/steps";
 import { generateForActiveDiagnostic } from "./actions";
 
 export function CarregandoRevisao() {
@@ -30,9 +30,7 @@ export async function RevisaoDoDiagnostico({ diagnostic }: { diagnostic: Diagnos
     ...(resumo?.pontosFracos ?? []).filter((p) => !jaApontados.has(p.slug)),
   ].slice(0, 5);
 
-  const perguntasCorrigiveis = getStepsForRoute(rota).filter(
-    (s) => s.type !== "intention" && s.slug !== ROTA_PROFISSIONAL_SLUG,
-  );
+  const perguntasCorrigiveis = getStepsDoBloco("A").filter((s) => s.type !== "intention");
 
   return (
     <div className="flex flex-col gap-5">
@@ -69,7 +67,7 @@ export async function RevisaoDoDiagnostico({ diagnostic }: { diagnostic: Diagnos
           <ul className="flex flex-col gap-4">
             {avisos.map((aviso, i) => (
               <li key={`${aviso.slug}-${i}`}>
-                <p className="mb-0.5 text-[12px] text-ink-muted">{getStepBySlug(aviso.slug, rota)?.question}</p>
+                <p className="mb-0.5 text-[12px] text-ink-muted">{getStepBySlug(aviso.slug)?.question}</p>
                 <p className="text-[14px] leading-[1.55] text-ink">{aviso.motivo}</p>
                 <a
                   href={`/diagnostico/${aviso.slug}?revisao=1`}

@@ -1,15 +1,16 @@
 import type { Diagnostic } from "@/generated/prisma/client";
 import { deepGet } from "@/lib/wizard/deep-set";
 import { otherDetailPath, type WizardStep } from "@/lib/wizard/step-types";
-import { getStepsForRoute, ROTA_PROFISSIONAL_SLUG } from "@/lib/diagnostico/steps";
+import { getStepsDoBloco, getStepsForRoute } from "@/lib/diagnostico/steps";
 
 const BLOCK_TITLES: Record<number, string> = {
   1: "DIREÇÃO DA BUSCA",
   2: "EVIDÊNCIAS REAIS",
   3: "INTERESSES E MOBILIZAÇÃO",
   4: "FUTURO PROFISSIONAL",
-  5: "BLOCO CONDICIONAL DA ROTA ESCOLHIDA",
+  5: "FORMAS DE CRIAR VALOR",
   6: "VIABILIDADE ECONÔMICA",
+  7: "CONDIÇÕES PRÁTICAS",
 };
 
 const INTENTION_LABELS: Record<string, string> = {
@@ -19,11 +20,13 @@ const INTENTION_LABELS: Record<string, string> = {
   JA_FORA_DA_SALA: "Já estou fora da sala de aula e quero encontrar uma nova direção.",
 };
 
-const ROTA_LABELS: Record<string, string> = {
-  CARREIRA: "Nova carreira — profissão, função, setor ou ambiente de trabalho reconhecível.",
-  CRIACAO_VALOR: "Nova forma de atuação — serviços, produtos, ferramentas, conteúdo ou negócio.",
-  EXPLORACAO: "Exploração equilibrada — ainda não decidiu entre carreira e criação de valor.",
-};
+// Perguntas na ordem dos blocos (o diagnóstico é dividido em A e B, que misturam blocos).
+function emOrdemDeBloco(steps: WizardStep[]): WizardStep[] {
+  return [...steps].sort((a, b) => a.block - b.block);
+}
+
+// "A" = só o Bloco A (o que todos respondem); "AB" = também o Bloco B (criação livre).
+export type PerguntasLidas = "A" | "AB";
 
 const SEM_RESPOSTA = "não informado";
 const SKIP_SENTINEL = "__SEM_RESPOSTA__";
@@ -82,18 +85,17 @@ function formatAnswer(step: WizardStep, answers: Record<string, unknown>): strin
 // Monta a mensagem de usuário legível que o motor de IA recebe — formato
 // sugerido em Questionario_Descoberta_Unificado_MaisQueProfessor.docx.
 export function formatDiagnosticInput(
-  diagnostic: Pick<Diagnostic, "intention" | "rotaProfissional" | "answers">,
+  diagnostic: Pick<Diagnostic, "intention" | "answers">,
+  perguntas: PerguntasLidas = "A",
 ) {
   const answers = diagnostic.answers as Record<string, unknown>;
-  const rota = diagnostic.rotaProfissional;
   const lines: string[] = [`INTENÇÃO DECLARADA: ${INTENTION_LABELS[diagnostic.intention]}`];
-
-  if (rota) {
-    lines.push(`ROTA PROFISSIONAL ESCOLHIDA: ${ROTA_LABELS[rota]}`);
-  }
+  // O produto só trata de criação de negócio: a IA sabe disso pelas instruções, não por uma resposta.
+  lines.push("FOCO: criação de negócio (serviços, produtos, ferramentas, conteúdo ou negócio próprio).");
 
   let currentBlock = 0;
-  for (const step of getStepsForRoute(rota)) {
+  const steps = emOrdemDeBloco(perguntas === "A" ? getStepsDoBloco("A") : getStepsForRoute());
+  for (const step of steps) {
     if (step.type === "intention") continue;
 
     if (step.block !== currentBlock) {
@@ -118,8 +120,9 @@ const TITULO_DO_BLOCO_NA_TELA: Record<number, string> = {
   2: "Suas experiências reais",
   3: "O que te interessa e mobiliza",
   4: "Seu futuro profissional",
-  5: "Sobre o caminho que você escolheu",
+  5: "Como você quer trabalhar",
   6: "Sua realidade financeira",
+  7: "Suas condições práticas",
 };
 
 export type BlocoDeRespostas = {
@@ -129,26 +132,26 @@ export type BlocoDeRespostas = {
 
 // As mesmas respostas que o motor de IA recebe, mas separadas por bloco e por
 // pergunta, para a pessoa reler o que respondeu (tela "Minhas respostas").
-export function listarRespostas(
-  diagnostic: Pick<Diagnostic, "intention" | "rotaProfissional" | "answers">,
-): BlocoDeRespostas[] {
+export function listarRespostas(diagnostic: Pick<Diagnostic, "intention" | "answers">): BlocoDeRespostas[] {
   const answers = diagnostic.answers as Record<string, unknown>;
-  const rota = diagnostic.rotaProfissional;
   const blocos: BlocoDeRespostas[] = [
     {
       titulo: "Sua direção",
       itens: [
         { pergunta: "O que você deseja em relação à sala de aula neste momento?", resposta: INTENTION_LABELS[diagnostic.intention] },
-        ...(rota ? [{ pergunta: "Qual destas buscas representa melhor o que você deseja agora?", resposta: ROTA_LABELS[rota] }] : []),
       ],
     },
   ];
 
+  // As perguntas extras (Bloco B) só entram se a pessoa chegou a respondê-las.
+  const respondeuB = getStepsDoBloco("B").some((s) => s.type !== "intention" && deepGet(answers, s.path) !== undefined);
+  const lidas = emOrdemDeBloco(respondeuB ? getStepsForRoute() : getStepsDoBloco("A"));
+
   let atual: BlocoDeRespostas | null = null;
   let blocoAtual = 0;
-  for (const step of getStepsForRoute(rota)) {
-    // A intenção e a rota já estão em "Sua direção".
-    if (step.type === "intention" || step.slug === ROTA_PROFISSIONAL_SLUG) continue;
+  for (const step of lidas) {
+    // A intenção já está em "Sua direção".
+    if (step.type === "intention") continue;
     // O bloco 1 (direção da busca) se junta a "Sua direção", que já abre a lista.
     if (step.block === 1) {
       blocos[0].itens.push({ pergunta: step.question, resposta: formatAnswer(step, answers) });

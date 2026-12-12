@@ -2,7 +2,7 @@ const PASSOS: { titulo: string; texto: string }[] = [
   {
     titulo: "Diagnóstico",
     texto:
-      "Você responde cerca de 25 perguntas sobre o que já fez, o que sabe e o que quer. Leva em média de 20 a 30 minutos, e dá para parar e continuar depois: tudo fica salvo.",
+      "Você responde 21 perguntas sobre o que já fez, o que sabe, o que quer e as suas condições no dia a dia. A maioria é de marcar. Leva uns 20 minutos, e dá para parar e continuar depois: tudo fica salvo.",
   },
   {
     titulo: "Negócios",
