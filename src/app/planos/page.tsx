@@ -9,8 +9,8 @@ import { requireActiveAccess } from "@/lib/auth/require-active-access";
 import { getResumeSlug } from "@/lib/diagnostico/steps";
 import { resumoDasAcoes } from "@/lib/plano/acoes";
 import { carregarFluxo } from "@/lib/rodadas/fluxo";
-import { LIMITE_DE_VAGAS } from "@/lib/rodadas/vagas";
-import { buscarOutrasOpcoes, repetirRodadaQueFalhou } from "./rodadas-actions";
+import { LIMITE_DE_VAGAS, RODADA_FINAL } from "@/lib/rodadas/vagas";
+import { buscarOutrasOpcoes, enviarMensagemAdmin, repetirRodadaQueFalhou } from "./rodadas-actions";
 
 // A escolha dos negócios do catálogo roda aqui mesmo, depois da resposta (after), e pode levar um tempo.
 export const maxDuration = 300;
@@ -18,9 +18,34 @@ export const maxDuration = 300;
 const botaoPrincipal =
   "inline-block rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90";
 
+function MensagemParaAdministracao() {
+  return (
+    <form action={enviarMensagemAdmin} className="flex flex-col gap-2.5">
+      <label className="text-[13.5px] font-semibold text-ink" htmlFor="mensagem-admin">
+        Mensagem para a administração (opcional)
+      </label>
+      <textarea
+        id="mensagem-admin"
+        name="texto"
+        rows={3}
+        maxLength={1500}
+        placeholder="Ex.: o que faltou nas opções, o que você esperava encontrar..."
+        className="rounded-md border border-line bg-paper px-3 py-2 text-[14px] text-ink"
+      />
+      <p className="text-[12px] text-ink-muted">Isso serve para melhorarmos o produto. Não é um pedido de atendimento e não terá resposta individual.</p>
+      <SubmitButton
+        pendingText="Enviando..."
+        className="self-start rounded-lg border border-petrol px-4 py-2 text-[13px] font-semibold text-petrol transition-colors hover:bg-gold-soft"
+      >
+        Enviar mensagem
+      </SubmitButton>
+    </form>
+  );
+}
+
 export default async function CriarMinhaRendaPage({ searchParams }: PageProps<"/planos">) {
   const user = await requireActiveAccess();
-  const { erro } = await searchParams;
+  const { erro, msg } = await searchParams;
   const fluxo = await carregarFluxo(user.id);
 
   // O negócio em execução agora: progresso e próxima ação, sempre no alto.
@@ -39,6 +64,16 @@ export default async function CriarMinhaRendaPage({ searchParams }: PageProps<"/
   const houveDispensa = fluxo.todos.some((n) => n.status === "REJEITADA");
   const ultimaFalhou = fluxo.ultimaRodadaFalhou ? fluxo.rodadas.at(-1) : undefined;
 
+  // Última busca: os 3 novos (criação livre) aparecem completos; o que a pessoa já guardou, em resumo.
+  const novosDaFinal = fluxo.visiveis.filter((n) => n.roundNumber === RODADA_FINAL && n.status === "PENDENTE" && !n.plan);
+  const modoFinal = novosDaFinal.length > 0;
+  const idsDosNovos = new Set(novosDaFinal.map((n) => n.id));
+  const doDia = fluxo.visiveis.filter((n) => !idsDosNovos.has(n.id));
+  const guardadosSemPlano = fluxo.visiveis.filter((n) => n.status === "APROVADA" && !n.plan && !idsDosNovos.has(n.id));
+  const jaTem = fluxo.visiveis.filter((n) => !idsDosNovos.has(n.id) && (n.status === "APROVADA" || n.plan)).length;
+  const reabertos = fluxo.visiveis.filter((n) => n.reabertaEm !== null && n.status === "PENDENTE");
+  const semNenhum = fluxo.diagnosticoConcluido && fluxo.rodadas.length > 0 && !tem && !fluxo.rodadaEmGeracao && !ultimaFalhou && !fluxo.proxima;
+
   return (
     <div className="mx-auto w-full max-w-[760px] flex-1 px-5 pb-20">
       <AppHeader progressLabel="CRIAR MINHA RENDA" />
@@ -49,6 +84,12 @@ export default async function CriarMinhaRendaPage({ searchParams }: PageProps<"/
           ? "Estes são os negócios escolhidos para você. Comece o que fizer mais sentido: o plano de ações é montado para o seu caso."
           : "Responda o diagnóstico e receba negócios escolhidos para você, com o passo a passo para começar o que escolher."}
       </p>
+
+      {msg === "enviada" ? (
+        <p className="mb-5 rounded-lg bg-gold-soft px-4 py-3 text-[13.5px] leading-[1.55] text-ink">
+          Mensagem enviada. Obrigado: ela ajuda a melhorar o produto.
+        </p>
+      ) : null}
 
       {erro === "motivo" ? (
         <p className="mb-5 rounded-lg bg-gold-soft px-4 py-3 text-[13.5px] leading-[1.55] text-ink">
@@ -149,12 +190,65 @@ export default async function CriarMinhaRendaPage({ searchParams }: PageProps<"/
         </section>
       ) : null}
 
-      {/* 5. Os negócios da pessoa. */}
-      {tem ? (
+      {/* Devolvemos os melhores que a pessoa dispensou, depois de ela ficar sem nenhum negócio. */}
+      {reabertos.length > 0 ? (
+        <section className="mb-6 rounded-[var(--radius-app)] border border-gold bg-gold-soft p-5">
+          <p className="mb-1 font-serif text-[18px] font-medium tracking-tight text-petrol">Vamos rever os que mais combinaram com você.</p>
+          <p className="mb-4 text-[14px] leading-[1.55] text-ink">
+            Estes foram os que mais combinaram com você entre os que já vimos. Escolha um para começar. Se quiser, conte
+            abaixo as dificuldades que teve para encontrar um negócio, para melhorarmos o produto.
+          </p>
+          <MensagemParaAdministracao />
+        </section>
+      ) : null}
+
+      {/* 5. Os negócios da pessoa. Na última busca: o que já tem em resumo, e os 3 novos completos. */}
+      {modoFinal ? (
+        <>
+          {doDia.length > 0 ? (
+            <section className="mb-6 rounded-[var(--radius-app)] border border-line bg-paper-raised p-4" aria-label="Suas escolhas até agora">
+              <p className="mb-2 font-mono text-[10.5px] tracking-[0.06em] text-gold uppercase">Suas escolhas até agora</p>
+              <ul className="flex flex-col gap-1.5">
+                {doDia.map((n) => (
+                  <li key={n.id} className="flex flex-wrap items-center justify-between gap-2 text-[14px] text-ink">
+                    <span className="font-medium">{n.titulo}</span>
+                    <span className="text-[12.5px] text-ink-muted">
+                      {n.plan ? (n.plan.status === "ATIVO" ? "Em execução" : "Plano criado") : n.status === "APROVADA" ? "Guardado" : "Para decidir"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          <p className="mb-3 font-serif text-[18px] font-medium tracking-tight text-petrol">Novas opções, só para você</p>
+          <section className="flex flex-col gap-5" aria-label="Novas opções">
+            {novosDaFinal.map((n) => (
+              <CartaoDoNegocio
+                key={n.id}
+                negocio={n}
+                trocarPor={guardadosSemPlano.map((g) => ({ id: g.id, titulo: g.titulo }))}
+                permitirGuardar={jaTem < LIMITE_DE_VAGAS}
+              />
+            ))}
+          </section>
+        </>
+      ) : tem ? (
         <section className="flex flex-col gap-5" aria-label="Seus negócios">
           {fluxo.visiveis.map((n) => (
             <CartaoDoNegocio key={n.id} negocio={n} />
           ))}
+        </section>
+      ) : null}
+
+      {/* Depois de tudo, sem nenhum negócio: o que fazer. */}
+      {semNenhum ? (
+        <section className="rounded-[var(--radius-app)] border border-gold bg-gold-soft p-5">
+          <p className="mb-1 font-serif text-[18px] font-medium tracking-tight text-petrol">Ainda não encontramos o negócio certo para você.</p>
+          <p className="mb-4 text-[14px] leading-[1.55] text-ink">
+            Conte abaixo as dificuldades que você teve. Sua mensagem chega à administração e nos ajuda a melhorar as
+            opções que oferecemos.
+          </p>
+          <MensagemParaAdministracao />
         </section>
       ) : null}
 

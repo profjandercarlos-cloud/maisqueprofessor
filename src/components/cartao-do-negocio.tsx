@@ -1,7 +1,7 @@
-import { PapelIcon, PAPEL_LABELS } from "@/components/papel-icon";
+import { PapelIcon } from "@/components/papel-icon";
 import { SubmitButton } from "@/components/submit-button";
 import { activatePlan } from "@/app/planos/actions";
-import { dispensarNegocio, guardarNegocio } from "@/app/planos/rodadas-actions";
+import { dispensarNegocio, guardarNegocio, trocarPorNovo } from "@/app/planos/rodadas-actions";
 import type { NegocioDaPessoa } from "@/lib/rodadas/fluxo";
 import { MOTIVOS_DE_DISPENSA } from "@/lib/rodadas/vagas";
 
@@ -10,7 +10,17 @@ const texto = "text-[14px] leading-[1.6] text-ink";
 
 // Um dos (no máximo 3) negócios da pessoa: o que é, por que combina com ela, o ponto de atenção e
 // como começar no caso dela. Os botões dependem do estado: oferecido, guardado ou com plano.
-export function CartaoDoNegocio({ negocio: n }: { negocio: NegocioDaPessoa }) {
+// `trocarPor`: na última busca, os negócios guardados (sem plano) que este novo pode substituir.
+// `permitirGuardar`: false quando a pessoa já tem 3 negócios (só resta trocar).
+export function CartaoDoNegocio({
+  negocio: n,
+  trocarPor = [],
+  permitirGuardar = true,
+}: {
+  negocio: NegocioDaPessoa;
+  trocarPor?: { id: string; titulo: string }[];
+  permitirGuardar?: boolean;
+}) {
   const plano = n.plan;
   const guardado = n.status === "APROVADA";
 
@@ -39,7 +49,7 @@ export function CartaoDoNegocio({ negocio: n }: { negocio: NegocioDaPessoa }) {
 
       <h3 className="mb-1.5 flex items-center gap-2.5 font-serif text-[21px] leading-tight font-medium tracking-tight text-petrol">
         <PapelIcon papel={n.papel} className="h-[19px] w-[19px] shrink-0 text-petrol" />
-        <span title={PAPEL_LABELS[n.papel]}>{n.titulo}</span>
+        <span>{n.titulo}</span>
       </h3>
       <p className="mb-4 text-[14.5px] leading-[1.55] text-ink-muted">{n.subtitulo}</p>
 
@@ -91,7 +101,7 @@ export function CartaoDoNegocio({ negocio: n }: { negocio: NegocioDaPessoa }) {
             >
               Começar este negócio →
             </a>
-            {!guardado ? (
+            {!guardado && permitirGuardar ? (
               <form action={guardarNegocio.bind(null, n.id)}>
                 <SubmitButton
                   pendingText="Guardando..."
@@ -100,6 +110,26 @@ export function CartaoDoNegocio({ negocio: n }: { negocio: NegocioDaPessoa }) {
                   Gostei, guardar
                 </SubmitButton>
               </form>
+            ) : null}
+            {trocarPor.length > 0 && !guardado ? (
+              <details>
+                <summary className="cursor-pointer text-[13px] font-semibold text-petrol hover:underline">Trocar por um que guardei</summary>
+                <form action={trocarPorNovo.bind(null, n.id)} className="mt-3 flex flex-col gap-2.5 rounded-lg border border-line bg-paper p-4">
+                  <p className="text-[13.5px] font-semibold text-ink">Este novo negócio entra no lugar de qual?</p>
+                  {trocarPor.map((t, i) => (
+                    <label key={t.id} className="flex items-start gap-2.5 text-[13.5px] text-ink">
+                      <input type="radio" name="antigo" value={t.id} required={i === 0} className="mt-[3px] accent-[var(--petrol)]" />
+                      <span>{t.titulo}</span>
+                    </label>
+                  ))}
+                  <SubmitButton
+                    pendingText="Trocando..."
+                    className="mt-1 self-start rounded-lg border border-petrol px-4 py-2 text-[13px] font-semibold text-petrol transition-colors hover:bg-gold-soft"
+                  >
+                    Trocar
+                  </SubmitButton>
+                </form>
+              </details>
             ) : null}
             <details className="group">
               <summary className="cursor-pointer text-[13px] font-semibold text-ink-muted hover:text-ink">Não é para mim</summary>

@@ -5,13 +5,17 @@ import { after } from "next/server";
 import { db } from "@/lib/db";
 import { requireActiveAccess } from "@/lib/auth/require-active-access";
 import { getResumeSlug } from "@/lib/diagnostico/steps";
+import { triggerGenerationStep } from "@/lib/ai-engine/trigger-generation-step";
 import { executarRodadaDoCatalogo } from "@/lib/rodadas/executar-catalogo";
 import { carregarFluxo } from "@/lib/rodadas/fluxo";
+import { criarRodadaLivre, fecharSobrasSeCompleto, reabrirSeNecessario } from "@/lib/rodadas/livre";
 import {
+  MOTIVO_TROCADO_NA_RODADA_FINAL,
   motivoValido,
   motivosParaProximaRodada,
   podeDispensar,
   podeGuardar,
+  podeTrocarPor,
   type NegocioDoFluxo,
 } from "@/lib/rodadas/vagas";
 
@@ -60,6 +64,7 @@ export async function guardarNegocio(possibilityId: string) {
   const p = await negocioDaPessoa(user.id, possibilityId);
   if (p && podeGuardar(p.fluxo)) {
     await db.possibility.update({ where: { id: possibilityId }, data: { status: "APROVADA" } });
+    await fecharSobrasSeCompleto(user.id);
   }
   redirect(VOLTAR);
 }
@@ -76,6 +81,8 @@ export async function dispensarNegocio(possibilityId: string, formData: FormData
       where: { id: possibilityId },
       data: { status: "REJEITADA", motivoDispensa: motivo, dispensadaEm: new Date() },
     });
+    // Se a pessoa ficou sem nenhum negócio depois da última rodada, devolvemos os melhores que ela dispensou.
+    await reabrirSeNecessario(user.id);
   }
   redirect(VOLTAR);
 }
@@ -118,5 +125,46 @@ export async function repetirRodadaQueFalhou(roundId: string) {
   if (!round || round.diagnostic.userId !== user.id || round.status !== "FALHOU" || round.tipo !== "CATALOGO") redirect(VOLTAR);
   await db.generationRound.update({ where: { id: roundId }, data: { status: "PENDENTE", claimedAt: null } });
   after(() => executarRodadaDoCatalogo(roundId));
+  redirect(VOLTAR);
+}
+
+// A última busca (criação livre): só depois das perguntas extras (Bloco B).
+export async function iniciarRodadaLivre() {
+  const user = await requireActiveAccess();
+  const roundId = await criarRodadaLivre(user.id);
+  if (!roundId) redirect(VOLTAR);
+  after(() => triggerGenerationStep(roundId));
+  redirect(VOLTAR);
+}
+
+// Na última busca, a pessoa pode trocar um negócio que guardou (sem plano) por um dos novos.
+export async function trocarPorNovo(novoId: string, formData: FormData) {
+  const user = await requireActiveAccess();
+  const antigoId = String(formData.get("antigo") ?? "");
+  const [novo, antigo] = await Promise.all([negocioDaPessoa(user.id, novoId), negocioDaPessoa(user.id, antigoId)]);
+  if (!novo || !antigo) redirect(VOLTAR);
+
+  if (podeTrocarPor({ guardado: antigo.fluxo, novo: novo.fluxo, rodadaDoNovo: novo.fluxo.roundNumber })) {
+    await db.$transaction([
+      db.possibility.update({
+        where: { id: antigoId },
+        data: { status: "REJEITADA", motivoDispensa: MOTIVO_TROCADO_NA_RODADA_FINAL, dispensadaEm: new Date() },
+      }),
+      db.possibility.update({ where: { id: novoId }, data: { status: "APROVADA" } }),
+    ]);
+    await fecharSobrasSeCompleto(user.id);
+  }
+  redirect(VOLTAR);
+}
+
+// Mensagem opcional para a administração, sobre as dificuldades que a pessoa teve (melhora o produto).
+export async function enviarMensagemAdmin(formData: FormData) {
+  const user = await requireActiveAccess();
+  const texto = String(formData.get("texto") ?? "").trim().slice(0, 1500);
+  if (texto.length >= 3) {
+    const diagnostic = await db.diagnostic.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, select: { id: true } });
+    await db.mensagemAdmin.create({ data: { userId: user.id, diagnosticId: diagnostic?.id ?? null, texto } });
+    redirect(`${VOLTAR}?msg=enviada`);
+  }
   redirect(VOLTAR);
 }

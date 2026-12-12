@@ -22,9 +22,9 @@ const STALE_AFTER_MS = 320 * 1000;
 
 const STATUS_TEXT: Record<string, string> = {
   PENDENTE: "Gerando seus negócios…",
-  GERANDO: "Gerando os cinco negócios…",
-  VALIDANDO: "Revisando a seleção…",
-  CORRIGINDO: "Ajustando os negócios marcados…",
+  GERANDO: "Criando as opções para você…",
+  VALIDANDO: "Revisando as opções…",
+  CORRIGINDO: "Ajustando as opções…",
   PROCESSANDO: "Gerando seus negócios…",
 };
 
@@ -87,7 +87,7 @@ export function PollingWait({
       <div className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-petrol" />
       <p className="text-[14px] font-semibold text-ink">{STATUS_TEXT[status] ?? "Gerando seus negócios…"}</p>
       <p className="max-w-[38ch] text-[13px] text-ink-muted">
-        Isso pode levar alguns minutos. Estamos construindo e revisando cada negócio com
+        Isso pode levar alguns minutos. Estamos escolhendo e revisando cada negócio com
         cuidado antes de mostrar a você.
       </p>
     </div>

@@ -29,6 +29,7 @@ import { auditPossibilitiesOpenAI, type AuditResult } from "./audit-possibilitie
 import { correctPossibilitiesOpenAI } from "./correct-possibilities-openai";
 import { triggerGenerationStep } from "./trigger-generation-step";
 import { logDebugError } from "@/lib/debug-error-log";
+import { ajustarRodadaLivre } from "@/lib/rodadas/livre";
 import type { z } from "zod";
 
 type PossibilityDraft = z.infer<typeof possibilitySchema>;
@@ -602,14 +603,10 @@ async function persistApproved(roundId: string, diagnosticId: string, draft: Gen
     });
   }
 
-  // Sucesso desta rodada — fecha as possibilidades ainda PENDENTE de
-  // qualquer OUTRA rodada do mesmo diagnóstico (substitui o antigo
-  // previousRoundId/markRoundPossibilitiesRejeitadas: agora deriva tudo do
-  // diagnosticId, sem precisar de opção externa passada entre fases).
-  await db.possibility.updateMany({
-    where: { round: { diagnosticId, id: { not: roundId } }, status: "PENDENTE" },
-    data: { status: "REJEITADA" },
-  });
+  // Rodada livre (a última do fluxo): o motor gera 5, a pessoa vê 3. As possibilidades das rodadas
+  // anteriores NÃO são mexidas aqui: quem decide o que fica ou sai é a própria pessoa (guardar,
+  // dispensar ou trocar). Ver src/lib/rodadas/livre.ts.
+  await ajustarRodadaLivre(roundId);
 
   // O disparo da camada de apresentação de mercado NÃO acontece aqui de
   // propósito — testado em produção e descartado: quando esta mesma fase já

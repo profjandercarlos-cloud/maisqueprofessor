@@ -24,6 +24,7 @@ export type MotivoDeDispensa = (typeof MOTIVOS_DE_DISPENSA)[number]["value"];
 // Motivos internos (nunca escolhidos pela pessoa).
 export const MOTIVO_NAO_CABE = "NAO_CABE_NAS_CONDICOES"; // a geração do plano concluiu que o negócio não cabe nas condições dela
 export const MOTIVO_TROCADO_NA_RODADA_FINAL = "TROCADO_NA_RODADA_FINAL";
+export const MOTIVO_SOBRA_DA_RODADA = "SOBRA_DA_RODADA"; // a criação livre gera 5 e mostra 3: as outras 2 nunca foram vistas
 
 export function motivoValido(valor: string): valor is MotivoDeDispensa {
   return MOTIVOS_DE_DISPENSA.some((m) => m.value === valor);
@@ -106,11 +107,23 @@ export function proximaRodada(args: {
   };
 }
 
+// Negócios que a pessoa "tem": guardados ou com plano criado (e não dispensados).
+export const guardados = (negocios: NegocioDoFluxo[]) =>
+  negocios.filter((n) => !estaDispensado(n) && (n.status === "APROVADA" || n.temPlano));
+
+// Na rodada final, assim que a pessoa já tem 3 negócios, os novos que ela ainda não decidiu deixam de
+// ser necessários: somem (como dispensados internos), para a tela voltar a mostrar só 3.
+export function sobrasParaFechar(negocios: NegocioDoFluxo[]): NegocioDoFluxo[] {
+  if (guardados(negocios).length < LIMITE_DE_VAGAS) return [];
+  return negocios.filter((n) => n.roundNumber === RODADA_FINAL && n.status === "PENDENTE" && !n.temPlano);
+}
+
 // Depois da rodada final, se a pessoa não ficou com nenhum negócio (dispensou tudo), o sistema
-// devolve os melhores dos que ela dispensou, para ela reavaliar. Nunca se reabre com plano criado
-// (esses nunca foram dispensados) nem os que não cabem nas condições dela.
-export function deveReabrir(args: { rodadas: RodadaDoFluxo[]; negocios: NegocioDoFluxo[] }): boolean {
-  const { rodadas, negocios } = args;
+// devolve os melhores dos que ela dispensou, para ela reavaliar. Só uma vez. Nunca se reabre com
+// plano criado (esses nunca foram dispensados) nem os que não cabem nas condições dela.
+export function deveReabrir(args: { rodadas: RodadaDoFluxo[]; negocios: NegocioDoFluxo[]; jaReabriu?: boolean }): boolean {
+  const { rodadas, negocios, jaReabriu = false } = args;
+  if (jaReabriu) return false;
   const finalConcluida = rodadas.some((r) => r.roundNumber === RODADA_FINAL && ["CONCLUIDO", "PRONTO"].includes(r.status));
   return finalConcluida && vagasOcupadas(negocios) === 0;
 }

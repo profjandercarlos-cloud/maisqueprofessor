@@ -90,8 +90,8 @@ export function formatDiagnosticInput(
 ) {
   const answers = diagnostic.answers as Record<string, unknown>;
   const lines: string[] = [`INTENÇÃO DECLARADA: ${INTENTION_LABELS[diagnostic.intention]}`];
-  // O produto só trata de criação de negócio: a IA sabe disso pelas instruções, não por uma resposta.
-  lines.push("FOCO: criação de negócio (serviços, produtos, ferramentas, conteúdo ou negócio próprio).");
+  // O produto só trata de criação de negócio. As instruções do motor livre ainda leem esta linha da rota.
+  lines.push("ROTA PROFISSIONAL ESCOLHIDA: Nova forma de atuação — serviços, produtos, ferramentas, conteúdo ou negócio.");
 
   let currentBlock = 0;
   const steps = emOrdemDeBloco(perguntas === "A" ? getStepsDoBloco("A") : getStepsForRoute());

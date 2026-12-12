@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   deveReabrir,
+  guardados,
+  sobrasParaFechar,
   melhoresParaReabrir,
   motivosParaProximaRodada,
   podeDispensar,
@@ -97,6 +99,10 @@ describe("reabrir quando a rodada final falha", () => {
     expect(deveReabrir({ rodadas, negocios: [n("a", "REJEITADA"), n("b", "PENDENTE")] })).toBe(false);
   });
 
+  it("reabre uma vez só", () => {
+    expect(deveReabrir({ rodadas, negocios: [n("a", "REJEITADA")], jaReabriu: true })).toBe(false);
+  });
+
   it("devolve os melhores: melhor combinação primeiro, depois a rodada e a posição", () => {
     const dispensados = [
       n("r2-0", "REJEITADA", { roundNumber: 2, ordemNaRodada: 0 }),
@@ -110,6 +116,25 @@ describe("reabrir quando a rodada final falha", () => {
   it("nunca devolve os que não cabem nas condições da pessoa", () => {
     const dispensados = [n("a", "REJEITADA"), n("b", "REJEITADA", { ordemNaRodada: 1 })];
     expect(melhoresParaReabrir(dispensados, new Set(["a"])).map((x) => x.id)).toEqual(["b"]);
+  });
+});
+
+describe("fim da rodada final", () => {
+  it("quem já tem 3 negócios (guardados ou com plano) não precisa dos novos que não decidiu", () => {
+    const negocios = [
+      n("a", "APROVADA"),
+      n("b", "APROVADA", { temPlano: true }),
+      n("c", "APROVADA"),
+      n("novo1", "PENDENTE", { roundNumber: 3 }),
+      n("novo2", "PENDENTE", { roundNumber: 3 }),
+    ];
+    expect(guardados(negocios)).toHaveLength(3);
+    expect(sobrasParaFechar(negocios).map((x) => x.id)).toEqual(["novo1", "novo2"]);
+  });
+
+  it("com menos de 3 não fecha nada", () => {
+    const negocios = [n("a", "APROVADA"), n("novo1", "PENDENTE", { roundNumber: 3 })];
+    expect(sobrasParaFechar(negocios)).toEqual([]);
   });
 });
 
