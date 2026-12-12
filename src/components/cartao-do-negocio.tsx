@@ -3,6 +3,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { activatePlan } from "@/app/planos/actions";
 import { comecarNegocio, dispensarNegocio, guardarNegocio, trocarPorNovo } from "@/app/planos/rodadas-actions";
 import type { NegocioDaPessoa } from "@/lib/rodadas/fluxo";
+import { numerosDoCartao } from "@/lib/rodadas/numeros-do-cartao";
 import { GRUPOS_DE_MOTIVOS, MOTIVOS_DE_DISPENSA } from "@/lib/rodadas/vagas";
 
 const bloco = "mb-1 font-mono text-[10.5px] tracking-[0.06em] text-gold uppercase";
@@ -22,6 +23,7 @@ export function CartaoDoNegocio({
   permitirGuardar?: boolean;
 }) {
   const plano = n.plan;
+  const numeros = numerosDoCartao(n.ideia);
   const guardado = n.status === "APROVADA";
 
   const selo = plano
@@ -47,31 +49,66 @@ export function CartaoDoNegocio({
         ) : null}
       </div>
 
-      <h3 className="mb-1.5 flex items-center gap-2.5 font-serif text-[21px] leading-tight font-medium tracking-tight text-petrol">
+      <h3 className="mb-2 flex items-center gap-2.5 font-serif text-[21px] leading-tight font-medium tracking-tight text-petrol">
         <PapelIcon papel={n.papel} className="h-[19px] w-[19px] shrink-0 text-petrol" />
         <span>{n.titulo}</span>
       </h3>
-      <p className="mb-4 text-[14.5px] leading-[1.55] text-ink-muted">{n.subtitulo}</p>
+      <p className={`mb-4 ${texto}`}>{n.comoFunciona}</p>
 
       <div className="flex flex-col gap-3.5">
+        {n.porQueCombinaComVoce ? (
+          <div>
+            <p className={bloco}>{n.ideiaId ? "O que você já tem a favor" : "Por que combina com você"}</p>
+            <p className={texto}>{n.porQueCombinaComVoce}</p>
+          </div>
+        ) : null}
         <div>
-          <p className={bloco}>Por que combina com você</p>
-          <p className={texto}>{n.porQueCombinaComVoce}</p>
+          <p className={bloco}>Como esse negócio ganha dinheiro</p>
+          <p className={texto}>{n.comoGerarReceita}</p>
         </div>
+
+        <div className="rounded-lg border border-line bg-paper p-4">
+          <p className={bloco}>Seu começo: um teste, ainda não é a empresa</p>
+          <p className={texto}>
+            {n.primeiraValidacao} <strong className="font-semibold">Meta: o primeiro cliente pagante.</strong>
+          </p>
+          {numeros ? (
+            <>
+              <table className="mt-3 w-full table-fixed border-collapse text-[13px]">
+                <thead>
+                  <tr className="text-left">
+                    <th className="w-[38%] py-1 font-normal" />
+                    <th className="w-[28%] py-1 font-semibold text-ink">Seu começo</th>
+                    <th className="w-[34%] py-1 font-normal text-ink-muted">Se virar empresa, em 5 anos*</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    ["Horas por semana", numeros.comeco.horas, numeros.cincoAnos.horas],
+                    ["Faturamento por mês", "o 1º cliente", numeros.cincoAnos.faturamento],
+                    ["Sobra para você", "a descobrir", numeros.cincoAnos.sobra],
+                  ].map(([rotulo, comeco, depois]) => (
+                    <tr key={rotulo} className="border-t border-line align-top">
+                      <td className="py-1.5 pr-2 text-ink-muted">{rotulo}</td>
+                      <td className="py-1.5 pr-2 font-semibold text-ink">{comeco}</td>
+                      <td className="py-1.5 text-ink-muted">{depois}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="mt-2 text-[12.5px] text-ink-muted">Investimento para começar: {numeros.comeco.investimento}.</p>
+              <p className="mt-1 text-[12px] leading-[1.5] text-ink-muted">
+                * Expectativa caso o negócio cresça e vire empresa. É uma simulação, não uma promessa de ganho.
+              </p>
+            </>
+          ) : null}
+        </div>
+
         <div>
-          <p className={bloco}>Ponto de atenção</p>
+          <p className={bloco}>Seus desafios neste negócio</p>
           <p className={texto}>{n.pontoDeAtencao}</p>
         </div>
-        <div>
-          <p className={bloco}>Como começar no seu caso</p>
-          <p className={texto}>{n.primeiraValidacao}</p>
-        </div>
       </div>
-
-      <details className="mt-3.5">
-        <summary className="cursor-pointer text-[13px] font-semibold text-petrol">Ver como esse negócio funciona</summary>
-        <p className="mt-2 text-[13.5px] leading-[1.6] text-ink-muted">{n.comoFunciona}</p>
-      </details>
 
       <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-4">
         {plano ? (

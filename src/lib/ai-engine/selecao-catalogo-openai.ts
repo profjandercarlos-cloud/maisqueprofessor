@@ -42,9 +42,6 @@ const escolhaSchema = z.object({
   id: z.string(),
   melhorCombinacao: z.boolean(),
   baseNoHistorico: z.enum(BASES),
-  porQueCombina: z.string().min(20),
-  pontoDeAtencao: z.string().min(10),
-  comoComecar: z.string().min(20),
 });
 const respostaSchema = z.object({ escolhas: z.array(escolhaSchema) });
 
@@ -62,11 +59,8 @@ const JSON_SCHEMA = {
           id: str,
           melhorCombinacao: { type: "boolean" },
           baseNoHistorico: { type: "string", enum: [...BASES] },
-          porQueCombina: str,
-          pontoDeAtencao: str,
-          comoComecar: str,
         },
-        required: ["id", "melhorCombinacao", "baseNoHistorico", "porQueCombina", "pontoDeAtencao", "comoComecar"],
+        required: ["id", "melhorCombinacao", "baseNoHistorico"],
         additionalProperties: false,
       },
     },
@@ -112,7 +106,7 @@ export async function escolherNoCatalogoOpenAI(entrada: EntradaDaSelecao): Promi
 
   const completion = await openai.chat.completions.create({
     model: MODELO_DA_SELECAO,
-    max_completion_tokens: 12000,
+    max_completion_tokens: 8000,
     messages: [
       { role: "system", content: SELECAO_SYSTEM_PROMPT },
       { role: "user", content: partes.join("\n\n") },

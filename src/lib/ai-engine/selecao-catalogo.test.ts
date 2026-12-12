@@ -7,9 +7,6 @@ const esc = (id: string, melhor = false): EscolhaDoCatalogo => ({
   id,
   melhorCombinacao: melhor,
   baseNoHistorico: "MODERADO",
-  porQueCombina: "Você contou uma situação real em que organizou um evento escolar.",
-  pontoDeAtencao: "Exige vender para empresas, o que você prefere evitar.",
-  comoComecar: "Comece com um piloto pequeno para uma escola que você já conhece.",
 });
 
 describe("validarEscolhas", () => {

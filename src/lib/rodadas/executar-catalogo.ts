@@ -11,6 +11,12 @@ import {
   validarEscolhas,
   type EscolhaDoCatalogo,
 } from "@/lib/ai-engine/selecao-catalogo-openai";
+import {
+  colunasDoCartao,
+  escreverCartoesOpenAI,
+  textosDoCatalogo,
+  type TextosDoCartao,
+} from "@/lib/ai-engine/cartoes-openai";
 import { logDebugError } from "@/lib/debug-error-log";
 import { lerConteudo } from "@/lib/ideias/conteudo";
 import { lerFicha } from "@/lib/ideias/ficha";
@@ -56,9 +62,6 @@ function completarPorCapacidades(
       id: c.origemId,
       melhorCombinacao: false,
       baseNoHistorico: "EXPLORATORIO" as const,
-      porQueCombina: `Este negócio usa capacidades que você reconheceu em você: ${c.ficha.capacidades.join(", ")}.`,
-      pontoDeAtencao: "Confira se o formato, o investimento e o tempo cabem na sua rotina antes de começar.",
-      comoComecar: c.ficha.perfilCompacto,
     }));
 }
 
@@ -129,6 +132,20 @@ export async function executarRodadaDoCatalogo(roundId: string): Promise<void> {
     }
 
     const porOrigem = new Map(catalogo.map((c) => [c.origemId, c]));
+
+    // Segunda etapa: os textos dos cartões, lendo a ficha completa só dos escolhidos.
+    const paraEscrever = escolhas.flatMap((e) => {
+      const item = porOrigem.get(e.id);
+      return item ? [{ id: e.id, nome: item.nome, conteudo: item.conteudo, ficha: item.ficha }] : [];
+    });
+    let textos: TextosDoCartao[] = [];
+    try {
+      textos = await escreverCartoesOpenAI({ perfilDaPessoa: formatDiagnosticInput(diagnostic, "A"), negocios: paraEscrever });
+    } catch (err) {
+      // A escolha já foi feita: sem os textos pessoais, os cartões saem com o texto do catálogo.
+      await logDebugError("executar-catalogo:cartoes", err);
+    }
+    const textoPorId = new Map(textos.map((t) => [t.id, t]));
     await db.$transaction(async (tx) => {
       // Garante que só quem ainda está PENDENTE grava (outra execução concorrente encontra count 0).
       const marcou = await tx.generationRound.updateMany({
@@ -147,9 +164,7 @@ export async function executarRodadaDoCatalogo(roundId: string): Promise<void> {
             ordemNaRodada: i,
             destaque: e.melhorCombinacao,
             baseNoHistorico: e.baseNoHistorico,
-            porQueCombinaComVoce: e.porQueCombina,
-            pontoDeAtencao: e.pontoDeAtencao,
-            primeiraValidacao: e.comoComecar,
+            ...colunasDoCartao(textoPorId.get(e.id) ?? textosDoCatalogo({ id: e.id, nome: item.nome, conteudo: item.conteudo, ficha: item.ficha })),
           },
         });
       }

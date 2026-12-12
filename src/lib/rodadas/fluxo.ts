@@ -13,6 +13,7 @@ import {
 
 const incluirPlano = {
   plan: { select: { id: true, status: true, acoes: { select: { status: true } } } },
+  ideia: { select: { ficha: true, conteudo: true } },
 } satisfies Prisma.PossibilityInclude;
 
 export type NegocioDaPessoa = Prisma.PossibilityGetPayload<{ include: typeof incluirPlano }> & { roundNumber: number };
