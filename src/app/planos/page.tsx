@@ -1,5 +1,6 @@
 import { AppHeader } from "@/components/app-header";
 import { CartaoDoNegocio } from "@/components/cartao-do-negocio";
+import { IntroDoDiagnostico } from "@/components/intro-do-diagnostico";
 import { PapelIcon } from "@/components/papel-icon";
 import { ProgressoPlano } from "@/components/progresso-plano";
 import { SubmitButton } from "@/components/submit-button";
@@ -76,15 +77,40 @@ export default async function CriarMinhaRendaPage({ searchParams }: PageProps<"/
   const reabertos = fluxo.visiveis.filter((n) => n.reabertaEm !== null && n.status === "PENDENTE");
   const semNenhum = fluxo.diagnosticoConcluido && fluxo.rodadas.length > 0 && !tem && !fluxo.rodadaEmGeracao && !ultimaFalhou && !fluxo.proxima;
 
+  // Antes do diagnóstico concluído, a tela de entrada é uma só: "Como o app funciona", com o botão para
+  // começar (ou continuar de onde parou).
+  if ((!diagnostic || emAndamento) && !planoAtivo) {
+    const respostas = (diagnostic?.answers ?? {}) as Record<string, unknown>;
+    const comecou = diagnostic !== null && (diagnostic.intention !== "NAO_SEI" || Object.keys(respostas).length > 0);
+    const retomar = diagnostic ? getResumeSlug(diagnostic.intention, respostas) : "intencao";
+    return (
+      <div className="mx-auto w-full max-w-[680px] flex-1 px-5 pb-20">
+        <AppHeader progressLabel="CRIAR MINHA RENDA" />
+        <IntroDoDiagnostico
+          comecarHref={
+            retomar === "intencao"
+              ? "/diagnostico/intencao?comecar=1"
+              : `/diagnostico/${retomar === "concluido" ? "publicos-acessiveis" : retomar}`
+          }
+          rotuloDoBotao={comecou ? "Continuar o diagnóstico" : "Começar o diagnóstico"}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto w-full max-w-[760px] flex-1 px-5 pb-20">
       <AppHeader progressLabel="CRIAR MINHA RENDA" />
+
+      <a href="/" className="mb-4 inline-block text-[13px] font-semibold text-petrol hover:underline">
+        ← Voltar ao Painel
+      </a>
 
       <h1 className="mb-2 font-serif text-2xl font-medium tracking-tight text-petrol">Criar minha renda</h1>
       <p className="mb-6 max-w-[60ch] text-[14.5px] leading-[1.6] text-ink-muted">
         {tem
           ? "Com base nas suas respostas, estes são os negócios mais adequados para você neste momento. Comece o que fizer mais sentido: o plano de ações é montado para o seu caso."
-          : "Responda o diagnóstico para descobrir quais negócios combinam com a sua experiência, as suas habilidades e o seu momento de vida, com o passo a passo para começar."}
+          : "Aqui ficam os negócios mais adequados para você e o passo a passo para começar o que escolher."}
       </p>
 
       {msg === "enviada" ? (
@@ -136,31 +162,6 @@ export default async function CriarMinhaRendaPage({ searchParams }: PageProps<"/
           ) : null}
           <a href={`/planos/${planoAtivo.id}`} className={botaoPrincipal}>
             Continuar →
-          </a>
-        </section>
-      ) : null}
-
-      {/* 1. Ainda sem diagnóstico, ou ele está em andamento. */}
-      {!diagnostic || emAndamento ? (
-        <section className="rounded-[var(--radius-app)] border border-gold bg-gold-soft p-6">
-          <h2 className="mb-2 font-serif text-[22px] leading-[1.2] font-medium tracking-tight text-petrol">
-            Descubra os negócios mais adequados para você.
-          </h2>
-          <p className="mb-5 max-w-[52ch] text-[15px] leading-[1.6] text-ink">
-            Você responde 21 perguntas sobre o que já viveu: a sua experiência, as habilidades e competências que
-            desenvolveu, o que quer e o momento de vida em que está. São essas respostas que norteiam a escolha: o
-            diagnóstico mostra os {LIMITE_DE_VAGAS} negócios mais adequados para você agora, e explica por quê. Do que
-            você escolher, montamos o passo a passo. Dá para parar e continuar depois: tudo fica salvo.
-          </p>
-          <a
-            href={
-              diagnostic
-                ? `/diagnostico/${getResumeSlug(diagnostic.intention, diagnostic.answers as Record<string, unknown>)}`
-                : "/diagnostico/intencao"
-            }
-            className={botaoPrincipal}
-          >
-            {diagnostic ? "Continuar o diagnóstico" : "Começar o diagnóstico"} →
           </a>
         </section>
       ) : null}

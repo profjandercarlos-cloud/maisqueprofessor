@@ -2,7 +2,7 @@ const PASSOS: { titulo: string; texto: string }[] = [
   {
     titulo: "Diagnóstico",
     texto:
-      "Você responde 21 perguntas sobre o que já fez, o que sabe, o que quer e as suas condições no dia a dia. A maioria é de marcar. Leva uns 20 minutos, e dá para parar e continuar depois: tudo fica salvo.",
+      "São 21 perguntas sobre a sua experiência, as suas habilidades e competências, o que você quer e o seu momento de vida. A maioria é objetiva, de marcar, e dá para parar e continuar depois: tudo fica salvo. São essas respostas que norteiam a escolha dos negócios.",
   },
   {
     titulo: "Negócios",
@@ -23,9 +23,19 @@ const PASSOS: { titulo: string; texto: string }[] = [
 
 // Primeira tela do diagnóstico: o que vem pela frente, antes da primeira pergunta. Os quatro nomes são
 // os mesmos do mapa do Painel e da faixa "Passo X de 4".
-export function IntroDoDiagnostico({ comecarHref }: { comecarHref: string }) {
+export function IntroDoDiagnostico({
+  comecarHref,
+  rotuloDoBotao = "Começar o diagnóstico",
+}: {
+  comecarHref: string;
+  rotuloDoBotao?: string;
+}) {
   return (
     <div>
+      <a href="/" className="mb-5 inline-block text-[13px] font-semibold text-petrol hover:underline">
+        ← Voltar ao Painel
+      </a>
+      <br />
       <span className="mb-[18px] inline-block rounded-full bg-badge-bg px-2.5 py-[5px] font-mono text-[11px] tracking-[0.12em] text-badge-text uppercase">
         Antes de começar
       </span>
@@ -59,7 +69,7 @@ export function IntroDoDiagnostico({ comecarHref }: { comecarHref: string }) {
         href={comecarHref}
         className="inline-block rounded-lg bg-gold px-6 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90"
       >
-        Começar o diagnóstico →
+        {rotuloDoBotao} →
       </a>
     </div>
   );

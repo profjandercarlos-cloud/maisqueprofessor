@@ -42,6 +42,12 @@ export default async function DiagnosticoConcluidoPage({
     <div className="mx-auto w-full max-w-[680px] flex-1 px-5 pb-20">
       <AppHeader progressLabel="DIAGNÓSTICO CONCLUÍDO" />
       <FaixaDaJornada atual="diagnostico" />
+      <a
+        href="/diagnostico/publicos-acessiveis?revisao=1"
+        className="mb-5 inline-block text-[13px] font-semibold text-petrol hover:underline"
+      >
+        ← Voltar à última pergunta
+      </a>
       <div>
         <span className="mb-[18px] inline-block rounded-full bg-badge-bg px-2.5 py-[5px] font-mono text-[11px] tracking-[0.12em] text-badge-text uppercase">
           Diagnóstico concluído
