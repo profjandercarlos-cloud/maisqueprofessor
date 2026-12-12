@@ -7,12 +7,12 @@ const PASSOS: { titulo: string; texto: string }[] = [
   {
     titulo: "Negócios",
     texto:
-      "Com as suas respostas, geramos 5 negócios feitos para você. Também há ideias prontas, iguais para todos os professores. De qualquer uma delas você cria o plano.",
+      "Com as suas respostas, escolhemos 3 negócios para você, com o motivo de cada escolha. Se algum não servir, é só dizer por quê, que buscamos outras opções.",
   },
   {
     titulo: "Começar",
     texto:
-      "De cada negócio (ou ideia pronta) você começa a criar a sua renda: as ações em ordem, cada uma com checklist. Dá para começar até 5 negócios, e só um fica em execução por vez.",
+      "De cada negócio que você escolher, montamos o passo a passo para criar a sua renda: as ações em ordem, cada uma com checklist. Você pode começar até 3 negócios, e só um fica em execução por vez.",
   },
   {
     titulo: "Execução",

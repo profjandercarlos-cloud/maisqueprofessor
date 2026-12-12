@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth/require-active-access";
 const NAV_ITEMS = [
   { href: "/admin", label: "Visão geral" },
   { href: "/admin/usuarios", label: "Usuários" },
+  { href: "/admin/fluxo", label: "Fluxo dos professores" },
   { href: "/admin/hotmart", label: "Transações Hotmart" },
   { href: "/admin/caminhos-de-renda", label: "Caminhos de Renda" },
   { href: "/admin/pequenos-negocios", label: "Ideias de Negócios" },

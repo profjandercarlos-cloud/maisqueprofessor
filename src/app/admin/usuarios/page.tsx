@@ -3,7 +3,7 @@ import { formatDate } from "@/lib/format-date";
 
 function statusOf(user: { accessRevokedAt: Date | null; accessExpiresAt: Date | null; isAdmin: boolean }) {
   if (!user.isAdmin && !user.accessRevokedAt && !user.accessExpiresAt) {
-    return { label: "Gratuito", tone: "active" as const };
+    return { label: "Sem acesso", tone: "revoked" as const };
   }
   if (user.accessRevokedAt) return { label: "Revogado", tone: "revoked" as const };
   if (user.accessExpiresAt && user.accessExpiresAt < new Date()) {
