@@ -2,8 +2,8 @@ import { BotaoConfirmar } from "@/components/botao-confirmar";
 import { SubmitButton } from "@/components/submit-button";
 import { db } from "@/lib/db";
 import { CATEGORIAS_IDEIAS, categoriaValida } from "@/lib/ideias/categorias";
-import type { CaminhoRendaStatus } from "@/generated/prisma/client";
-import { importarRepositorio } from "./actions";
+import { Prisma, type CaminhoRendaStatus } from "@/generated/prisma/client";
+import { gerarFichasFaltantes, importarRepositorio } from "./actions";
 
 // Importar cria 105 registros e pode apagar o repositório antigo.
 export const maxDuration = 300;
@@ -53,15 +53,17 @@ export default async function IdeiasAdminPage({
   const msg = typeof query.msg === "string" ? query.msg : undefined;
   const error = typeof query.error === "string" ? query.error : undefined;
 
-  const [ideias, porStatus, porCategoria, antigos] = await Promise.all([
+  const [ideias, porStatus, porCategoria, antigos, comFicha, fichasRevisadas] = await Promise.all([
     db.ideiaNegocio.findMany({
       where: { ...(status ? { status } : {}), ...(categoria ? { categoria } : {}) },
       orderBy: [{ ordem: "asc" }],
-      select: { id: true, nome: true, resumo: true, categoria: true, status: true, conteudoEditadoEm: true },
+      select: { id: true, nome: true, resumo: true, categoria: true, status: true, conteudoEditadoEm: true, ficha: true, fichaRevisadaEm: true },
     }),
     db.ideiaNegocio.groupBy({ by: ["status"], _count: true }),
     db.ideiaNegocio.groupBy({ by: ["categoria"], _count: true }),
     db.pequenoNegocio.count(),
+    db.ideiaNegocio.count({ where: { ficha: { not: Prisma.DbNull } } }),
+    db.ideiaNegocio.count({ where: { fichaRevisadaEm: { not: null } } }),
   ]);
 
   const countStatus = Object.fromEntries(porStatus.map((c) => [c.status, c._count])) as Record<string, number>;
@@ -115,6 +117,23 @@ export default async function IdeiasAdminPage({
           >
             Importar as 105 e apagar os antigos
           </BotaoConfirmar>
+        </form>
+      </section>
+
+      <section className="mb-6 rounded-lg border border-line bg-paper-raised p-4">
+        <p className="mb-1 font-serif text-[17px] font-medium text-petrol">Fichas de compatibilidade</p>
+        <p className="mb-3 text-[13px] text-ink-muted">
+          {comFicha} de {total} ideia(s) têm ficha · {fichasRevisadas} revisada(s). A ficha diz à IA do diagnóstico para quem cada
+          ideia serve; o professor nunca a vê. Fichas já existentes nunca são sobrescritas.
+        </p>
+        <form>
+          <SubmitButton
+            pendingText="Gerando fichas (pode levar alguns minutos)..."
+            formAction={gerarFichasFaltantes.bind(null, returnTo)}
+            className="rounded-lg border border-petrol px-4 py-2 text-[13.5px] font-semibold text-petrol hover:bg-gold-soft"
+          >
+            Gerar as fichas que faltam
+          </SubmitButton>
         </form>
       </section>
 

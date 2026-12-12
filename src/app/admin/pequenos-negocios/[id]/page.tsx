@@ -1,12 +1,14 @@
 import { notFound } from "next/navigation";
 import { BotaoConfirmar } from "@/components/botao-confirmar";
+import { FichaDaIdeiaForm } from "@/components/ficha-da-ideia-form";
 import { IdeiaView } from "@/components/ideia-view";
 import { SubmitButton } from "@/components/submit-button";
 import { db } from "@/lib/db";
 import { categoriaDaIdeia } from "@/lib/ideias/categorias";
 import { fonteOriginalSchema, lerConteudo } from "@/lib/ideias/conteudo";
+import { lerFicha } from "@/lib/ideias/ficha";
 import { z } from "zod";
-import { ajustarIdeia, regenerarIdeia, revisarIdeia, reverterIdeia } from "../actions";
+import { ajustarIdeia, gerarFichaIdeia, regenerarIdeia, revisarIdeia, reverterIdeia, salvarFichaIdeia } from "../actions";
 
 // Ajustar e regenerar chamam a IA (dezenas de segundos até ~1 min).
 export const maxDuration = 300;
@@ -41,6 +43,7 @@ export default async function IdeiaAdminPage({
 
   const returnTo = `/admin/pequenos-negocios/${id}`;
   const conteudo = lerConteudo(ideia.conteudo);
+  const ficha = lerFicha(ideia.ficha);
   const fontes = z
     .array(fonteOriginalSchema)
     .catch([])
@@ -158,6 +161,34 @@ export default async function IdeiaAdminPage({
               alterados pela IA.
             </p>
           </div>
+        </form>
+      </section>
+
+      <section className="rounded-[var(--radius-app)] border border-line bg-paper-raised p-5">
+        <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+          <p className="font-serif text-lg font-medium tracking-tight text-petrol">Ficha de compatibilidade</p>
+          <span
+            className={`rounded-full px-2.5 py-[3px] font-mono text-[10.5px] tracking-wide uppercase ${
+              !ficha ? "bg-red-200 text-red-900" : ideia.fichaRevisadaEm ? "bg-green-200 text-green-900" : "bg-yellow-200 text-yellow-900"
+            }`}
+          >
+            {!ficha ? "Sem ficha" : ideia.fichaRevisadaEm ? "Revisada" : "Gerada pela IA, falta revisar"}
+          </span>
+        </div>
+        <p className="mb-4 text-[12.5px] text-ink-muted">
+          Só o sistema vê esta ficha. Ela diz à IA do diagnóstico para quem esta ideia serve: o professor nunca a lê.
+        </p>
+        {ficha ? (
+          <FichaDaIdeiaForm ficha={ficha} acaoSalvar={salvarFichaIdeia.bind(null, returnTo, id)} />
+        ) : null}
+        <form className={ficha ? "mt-3" : ""}>
+          <SubmitButton
+            pendingText="Gerando ficha (até 1 minuto)..."
+            formAction={gerarFichaIdeia.bind(null, returnTo, id)}
+            className={`${botaoClass} border border-petrol text-petrol hover:bg-gold-soft`}
+          >
+            {ficha ? "Gerar de novo com IA" : "Gerar ficha com IA"}
+          </SubmitButton>
         </form>
       </section>
 

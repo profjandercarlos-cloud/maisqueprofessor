@@ -6,6 +6,9 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/require-active-access";
 import { logDebugError } from "@/lib/debug-error-log";
 import { reescreverIdeiaOpenAI } from "@/lib/ai-engine/ideias-openai";
+import { gerarFichaOpenAI } from "@/lib/ai-engine/ficha-openai";
+import { categoriaDaIdeia } from "@/lib/ideias/categorias";
+import { FICHA_VERSAO, fichaSchema } from "@/lib/ideias/ficha";
 import {
   conteudoDoOriginal,
   lerConteudo,
@@ -13,7 +16,7 @@ import {
   type ConteudoIdeia,
 } from "@/lib/ideias/conteudo";
 import { ORDENS_DO_TESTE, prepararImportacao } from "@/lib/ideias/importar";
-import type { CaminhoRendaStatus, Prisma } from "@/generated/prisma/client";
+import { Prisma, type CaminhoRendaStatus } from "@/generated/prisma/client";
 
 const comErro = (returnTo: string, msg: string): never =>
   redirect(`${returnTo}?error=${encodeURIComponent(msg)}`);
@@ -154,4 +157,99 @@ export async function importarRepositorio(returnTo: string, modo: "teste" | "tod
 
   atualizarTelas(returnTo);
   comMsg(returnTo, msg);
+}
+
+// ---------------------------------------------------------------------------
+// Ficha de compatibilidade (usada pelo seletor do diagnóstico; nunca vista pelo professor)
+// ---------------------------------------------------------------------------
+
+async function gerarEGravarFicha(id: string): Promise<void> {
+  const ideia = await db.ideiaNegocio.findUnique({ where: { id }, select: { categoria: true, conteudo: true } });
+  if (!ideia) throw new Error("Ideia não encontrada.");
+  const conteudo = lerConteudo(ideia.conteudo);
+  if (!conteudo) throw new Error("O conteúdo desta ideia está inválido.");
+  const ficha = await gerarFichaOpenAI({ categoria: categoriaDaIdeia(ideia.categoria)?.nome ?? ideia.categoria, conteudo });
+  // Ficha nova da IA: ainda não revisada.
+  await db.ideiaNegocio.update({ where: { id }, data: { ficha: json(ficha), fichaRevisadaEm: null } });
+}
+
+export async function gerarFichaIdeia(returnTo: string, id: string) {
+  await requireAdmin();
+  try {
+    await gerarEGravarFicha(id);
+  } catch (err) {
+    await logDebugError("admin:gerarFichaIdeia", err);
+    comErro(returnTo, "Não foi possível gerar a ficha agora. Tente de novo em instantes.");
+  }
+  atualizarTelas(returnTo);
+  comMsg(returnTo, "Ficha gerada pela IA. Revise os campos e confirme.");
+}
+
+// Gera as fichas de todas as ideias que ainda não têm (as que já têm nunca são sobrescritas).
+// Em lotes pequenos em paralelo; se o tempo da função acabar, basta clicar de novo.
+export async function gerarFichasFaltantes(returnTo: string) {
+  await requireAdmin();
+  const faltantes = await db.ideiaNegocio.findMany({ where: { ficha: { equals: Prisma.DbNull } }, select: { id: true }, orderBy: { ordem: "asc" } });
+  let ok = 0;
+  let falhas = 0;
+  const LOTE = 6;
+  const inicio = Date.now();
+  for (let i = 0; i < faltantes.length; i += LOTE) {
+    if (Date.now() - inicio > 240_000) break; // deixa folga antes do limite da função (300s)
+    const resultados = await Promise.allSettled(faltantes.slice(i, i + LOTE).map((f) => gerarEGravarFicha(f.id)));
+    for (const r of resultados) {
+      if (r.status === "fulfilled") ok++;
+      else {
+        falhas++;
+        await logDebugError("admin:gerarFichasFaltantes", r.reason);
+      }
+    }
+  }
+  const restam = Math.max(faltantes.length - ok, 0);
+  atualizarTelas(returnTo);
+  comMsg(
+    returnTo,
+    `${ok} ficha(s) gerada(s)${falhas ? `, ${falhas} falharam` : ""}.${restam > 0 ? ` Ainda faltam ${restam}: clique de novo para continuar.` : " Todas as ideias têm ficha."}`,
+  );
+}
+
+const lista = (fd: FormData, nome: string) => fd.getAll(nome).map(String);
+
+// Confirma (ou corrige) a ficha: grava o que o admin viu no formulário e marca como revisada.
+export async function salvarFichaIdeia(returnTo: string, id: string, formData: FormData) {
+  await requireAdmin();
+  const num = (n: string) => Number(String(formData.get(n) ?? "").replace(",", "."));
+  const candidata = {
+    versao: FICHA_VERSAO,
+    familia: String(formData.get("familia") ?? ""),
+    clienteTipico: String(formData.get("clienteTipico") ?? ""),
+    formatoEntrega: String(formData.get("formatoEntrega") ?? ""),
+    capacidades: lista(formData, "capacidades"),
+    areasParaAprender: lista(formData, "areasParaAprender"),
+    exigeVender: String(formData.get("exigeVender") ?? ""),
+    exigeAparecer: String(formData.get("exigeAparecer") ?? ""),
+    barreiraTecnica: String(formData.get("barreiraTecnica") ?? ""),
+    investimentoInicial: String(formData.get("investimentoInicial") ?? ""),
+    horasSemanaInicio: { minimo: num("horasMin"), maximo: num("horasMax") },
+    exigeOutroIdioma: formData.get("exigeOutroIdioma") === "on",
+    distanciaDaEducacao: String(formData.get("distanciaDaEducacao") ?? ""),
+    dificuldadeParaIniciante: String(formData.get("dificuldadeParaIniciante") ?? ""),
+    especialidadesRelacionadas: String(formData.get("especialidadesRelacionadas") ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+    perfilCompacto: String(formData.get("perfilCompacto") ?? "").trim(),
+  };
+  const r = fichaSchema.safeParse(candidata);
+  if (!r.success) {
+    comErro(returnTo, `A ficha tem campo inválido: ${r.error.issues.slice(0, 2).map((i) => i.path.join(".")).join(", ")}.`);
+    return;
+  }
+  if (r.data.horasSemanaInicio.minimo > r.data.horasSemanaInicio.maximo) {
+    comErro(returnTo, "Nas horas por semana, o mínimo não pode ser maior que o máximo.");
+    return;
+  }
+  await db.ideiaNegocio.update({ where: { id }, data: { ficha: json(r.data), fichaRevisadaEm: new Date() } });
+  atualizarTelas(returnTo);
+  comMsg(returnTo, "Ficha confirmada como revisada.");
 }

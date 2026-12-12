@@ -999,6 +999,8 @@ model IdeiaNegocio {
   status            CaminhoRendaStatus @default(PENDENTE_REVISAO)
   notaRevisao       String?
   conteudoEditadoEm DateTime?
+  ficha             Json? // ficha de compatibilidade (ver src/lib/ideias/ficha.ts): o que o seletor do diagnóstico usa para casar a ideia com o professor. Nunca exibida ao professor.
+  fichaRevisadaEm   DateTime? // quando o admin revisou/confirmou a ficha (null = gerada pela IA e ainda não revisada, ou inexistente)
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 

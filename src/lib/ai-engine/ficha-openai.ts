@@ -1,0 +1,93 @@
+import { openai } from "./openai-client";
+import { FICHA_SYSTEM_PROMPT } from "./ficha-prompt";
+import { logAiUsage } from "./log-ai-usage";
+import {
+  AREAS_VALORES,
+  CAPACIDADES_VALORES,
+  CLIENTES,
+  DIFICULDADES,
+  DISTANCIAS,
+  FAMILIAS,
+  FICHA_VERSAO,
+  FORMATOS,
+  INVESTIMENTOS,
+  NIVEIS,
+  fichaSchema,
+  type FichaIdeia,
+} from "@/lib/ideias/ficha";
+import type { ConteudoIdeia } from "@/lib/ideias/conteudo";
+
+// Tarefa de classificação, sem criatividade: o modelo leve basta (mesmo usado no resumo de conferência).
+const MODELO_DA_FICHA = "gpt-5.6-luna";
+
+const enumDe = (l: readonly { value: string }[]) => ({ type: "string", enum: l.map((x) => x.value) });
+
+const JSON_SCHEMA = {
+  type: "object",
+  properties: {
+    familia: enumDe(FAMILIAS),
+    clienteTipico: enumDe(CLIENTES),
+    formatoEntrega: enumDe(FORMATOS),
+    capacidades: { type: "array", items: { type: "string", enum: [...CAPACIDADES_VALORES] } },
+    areasParaAprender: { type: "array", items: { type: "string", enum: [...AREAS_VALORES] } },
+    exigeVender: enumDe(NIVEIS),
+    exigeAparecer: enumDe(NIVEIS),
+    barreiraTecnica: enumDe(NIVEIS),
+    investimentoInicial: enumDe(INVESTIMENTOS),
+    horasSemanaInicio: {
+      type: "object",
+      properties: { minimo: { type: "number" }, maximo: { type: "number" } },
+      required: ["minimo", "maximo"],
+      additionalProperties: false,
+    },
+    exigeOutroIdioma: { type: "boolean" },
+    distanciaDaEducacao: enumDe(DISTANCIAS),
+    dificuldadeParaIniciante: enumDe(DIFICULDADES),
+    especialidadesRelacionadas: { type: "array", items: { type: "string" } },
+    perfilCompacto: { type: "string" },
+  },
+  required: [
+    "familia", "clienteTipico", "formatoEntrega", "capacidades", "areasParaAprender", "exigeVender",
+    "exigeAparecer", "barreiraTecnica", "investimentoInicial", "horasSemanaInicio", "exigeOutroIdioma",
+    "distanciaDaEducacao", "dificuldadeParaIniciante", "especialidadesRelacionadas", "perfilCompacto",
+  ],
+  additionalProperties: false,
+} as const;
+
+export async function gerarFichaOpenAI(args: { categoria: string; conteudo: ConteudoIdeia }): Promise<FichaIdeia> {
+  const { categoria, conteudo: c } = args;
+  const dados = {
+    nome: c.nome,
+    categoria,
+    resumo: c.resumo,
+    oQueAEmpresaFaz: c.empresaFaz.descricao,
+    exemploPratico: c.empresaFaz.exemplo,
+    focoDeLucratividade: c.empresaFaz.focoLucratividade,
+    primeiroServico: { oferta: c.primeiroServico.oferta, plano: c.primeiroServico.plano, escopo: c.primeiroServico.observacaoEscopo },
+    cenarioDeCincoAnos: {
+      estrutura: c.cincoAnos.estrutura,
+      horasSemanaDoDono: c.cincoAnos.horasSemana,
+      custos: c.cincoAnos.simulacao.custos.map((x) => x.descricao),
+      receitas: c.cincoAnos.simulacao.receitas.map((x) => x.descricao),
+    },
+  };
+
+  const completion = await openai.chat.completions.create({
+    model: MODELO_DA_FICHA,
+    max_completion_tokens: 5000,
+    messages: [
+      { role: "system", content: FICHA_SYSTEM_PROMPT },
+      { role: "user", content: `IDEIA\n${JSON.stringify(dados, null, 1)}` },
+    ],
+    response_format: { type: "json_schema", json_schema: { name: "ficha_ideia", strict: true, schema: JSON_SCHEMA } },
+  });
+  await logAiUsage("ficha-ideia-negocio", MODELO_DA_FICHA, completion.usage);
+
+  const content = completion.choices[0]?.message?.content;
+  if (!content) throw new Error("Resposta da OpenAI (ficha da ideia) não contém texto.");
+  const ficha = fichaSchema.parse({ versao: FICHA_VERSAO, ...JSON.parse(content) });
+  if (ficha.horasSemanaInicio.minimo > ficha.horasSemanaInicio.maximo) {
+    ficha.horasSemanaInicio = { minimo: ficha.horasSemanaInicio.maximo, maximo: ficha.horasSemanaInicio.minimo };
+  }
+  return ficha;
+}

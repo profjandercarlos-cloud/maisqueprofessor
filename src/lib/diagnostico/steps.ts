@@ -17,7 +17,7 @@ export type { WizardStep as DiagnosticStep };
 
 export const ROTA_PROFISSIONAL_SLUG = "rota-profissional";
 
-const CAPACIDADES: StepOption[] = [
+export const CAPACIDADES: StepOption[] = [
   { value: "investigar", label: "Investigar, analisar e perceber padrões" },
   { value: "organizar", label: "Organizar informações, rotinas e conhecimento" },
   { value: "explicar", label: "Explicar ideias com clareza" },
