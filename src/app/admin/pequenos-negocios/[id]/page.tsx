@@ -37,6 +37,7 @@ export default async function IdeiaAdminPage({
   const { id } = await params;
   const query = await searchParams;
   const error = typeof query.error === "string" ? query.error : undefined;
+  const msg = typeof query.msg === "string" ? query.msg : undefined;
 
   const ideia = await db.ideiaNegocio.findUnique({ where: { id } });
   if (!ideia) notFound();
@@ -57,6 +58,9 @@ export default async function IdeiaAdminPage({
 
       {error ? (
         <p className="rounded-lg border border-role-3 bg-paper px-4 py-2.5 text-[13.5px] text-role-3">{error}</p>
+      ) : null}
+      {msg ? (
+        <p className="rounded-lg border border-gold bg-gold-soft px-4 py-2.5 text-[13.5px] text-ink">{msg}</p>
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2.5">
