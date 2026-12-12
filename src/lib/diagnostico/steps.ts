@@ -58,7 +58,8 @@ export const SHARED_STEPS: WizardStep[] = [
     question: "Quão perto ou longe da educação você quer que as possibilidades estejam?",
     options: [
       { value: "completamente_fora", label: "Quero possibilidades completamente fora da educação." },
-      { value: "proximas_fora_sala", label: "Aceito áreas próximas da educação, mas fora da sala de aula." },
+      { value: "ensinar_outro_ambiente", label: "Quero continuar ensinando, mas fora da escola: em empresas, oficinas, mentorias ou aulas particulares." },
+      { value: "proximas_fora_sala", label: "Aceito áreas próximas da educação, mas sem ser eu a ensinar." },
       { value: "dentro_e_fora", label: "Aceito possibilidades dentro e fora da educação." },
       { value: "evidencias_decidem", label: "Ainda não sei; prefiro deixar as evidências decidirem." },
     ],
