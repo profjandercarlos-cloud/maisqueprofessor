@@ -24,10 +24,9 @@ const comMsg = (returnTo: string, msg: string): never =>
   redirect(`${returnTo}?msg=${encodeURIComponent(msg)}`);
 
 function atualizarTelas(returnTo: string, slug?: string) {
+  void slug;
   revalidatePath("/admin/pequenos-negocios");
   revalidatePath(returnTo);
-  revalidatePath("/negocios");
-  if (slug) revalidatePath(`/negocios/${slug}`);
 }
 
 const json = (v: unknown) => v as Prisma.InputJsonValue;

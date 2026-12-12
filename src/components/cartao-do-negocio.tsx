@@ -1,7 +1,7 @@
 import { PapelIcon } from "@/components/papel-icon";
 import { SubmitButton } from "@/components/submit-button";
 import { activatePlan } from "@/app/planos/actions";
-import { dispensarNegocio, guardarNegocio, trocarPorNovo } from "@/app/planos/rodadas-actions";
+import { comecarNegocio, dispensarNegocio, guardarNegocio, trocarPorNovo } from "@/app/planos/rodadas-actions";
 import type { NegocioDaPessoa } from "@/lib/rodadas/fluxo";
 import { MOTIVOS_DE_DISPENSA } from "@/lib/rodadas/vagas";
 
@@ -95,12 +95,14 @@ export function CartaoDoNegocio({
           </>
         ) : (
           <>
-            <a
-              href={`/adequacao/${n.id}`}
-              className="rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90"
-            >
-              Começar este negócio →
-            </a>
+            <form action={comecarNegocio.bind(null, n.id)}>
+              <SubmitButton
+                pendingText="Montando o seu plano... leva de 1 a 2 minutos, não feche esta página"
+                className="rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90"
+              >
+                Começar este negócio →
+              </SubmitButton>
+            </form>
             {!guardado && permitirGuardar ? (
               <form action={guardarNegocio.bind(null, n.id)}>
                 <SubmitButton

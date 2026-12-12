@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { requireActiveAccess } from "@/lib/auth/require-active-access";
 import { getResumeSlug } from "@/lib/diagnostico/steps";
 import { triggerGenerationStep } from "@/lib/ai-engine/trigger-generation-step";
+import { criarPlanoDoNegocio } from "@/lib/plano/criar-plano";
 import { executarRodadaDoCatalogo } from "@/lib/rodadas/executar-catalogo";
 import { carregarFluxo } from "@/lib/rodadas/fluxo";
 import { criarRodadaLivre, fecharSobrasSeCompleto, reabrirSeNecessario } from "@/lib/rodadas/livre";
@@ -167,4 +168,20 @@ export async function enviarMensagemAdmin(formData: FormData) {
     redirect(`${VOLTAR}?msg=enviada`);
   }
   redirect(VOLTAR);
+}
+
+// "Começar este negócio": monta o plano de ações (1 a 2 minutos) e abre o plano. Trava o negócio na vaga.
+export async function comecarNegocio(possibilityId: string) {
+  const user = await requireActiveAccess();
+  const r = await criarPlanoDoNegocio(user.id, possibilityId);
+  if (r.tipo === "criado") {
+    await fecharSobrasSeCompleto(user.id);
+    redirect(`/planos/${r.planId}?novo=1`);
+  }
+  if (r.tipo === "ja_existe") redirect(`/planos/${r.planId}`);
+  if (r.tipo === "conflito") {
+    await reabrirSeNecessario(user.id);
+    redirect(`${VOLTAR}?conflito=${encodeURIComponent(r.aviso)}`);
+  }
+  redirect(`${VOLTAR}?erro=${encodeURIComponent(r.mensagem)}`);
 }

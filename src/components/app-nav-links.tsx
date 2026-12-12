@@ -14,18 +14,6 @@ function PainelIcon() {
   );
 }
 
-function PossibilidadesIcon() {
-  return (
-    <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] shrink-0">
-      <circle cx="9" cy="3.3" r="1.4" />
-      <circle cx="3.3" cy="14.7" r="1.4" />
-      <circle cx="9" cy="14.7" r="1.4" />
-      <circle cx="14.7" cy="14.7" r="1.4" />
-      <path d="M9 4.7 V9 M9 9 L3.3 13.3 M9 9 V13.3 M9 9 L14.7 13.3" />
-    </svg>
-  );
-}
-
 function PlanosIcon() {
   return (
     <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] shrink-0">
@@ -78,8 +66,6 @@ function SairIcon() {
   );
 }
 
-const NEGOCIOS_ITEM = { href: "/diagnostico/concluido", label: "Negócios", Icon: PossibilidadesIcon };
-
 const BASE_ITEMS = [
   { href: "/", label: "Painel", Icon: PainelIcon },
   { href: "/planos", label: "Criar minha renda", Icon: PlanosIcon },
@@ -91,16 +77,10 @@ const ADMIN_ITEM = { href: "/admin", label: "Administração", Icon: Administrac
 
 function isActiveHref(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
-  // "Negócios" cobre as duas abas: o catálogo (/negocios...) e toda a árvore /diagnostico
-  // (questionário, ajuste, tela dos 5 negócios).
-  // As respostas do diagnóstico (/diagnostico/respostas) não têm item de menu: abrem pelo
-  // "Seu caminho" do Painel. Nessa tela nenhum item acende.
-  if (href === "/negocios" || href.startsWith("/diagnostico")) {
-    return (
-      pathname === "/negocios" ||
-      pathname.startsWith("/negocios/") ||
-      (pathname.startsWith("/diagnostico") && !pathname.startsWith("/diagnostico/respostas"))
-    );
+  // "Criar minha renda" cobre também o diagnóstico (questionário e conferência), que faz parte dela.
+  // As respostas do diagnóstico (/diagnostico/respostas) não têm item de menu.
+  if (href === "/planos") {
+    return pathname.startsWith("/planos") || (pathname.startsWith("/diagnostico") && !pathname.startsWith("/diagnostico/respostas"));
   }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -137,10 +117,9 @@ export function AppNavLinks({
     });
   }
 
-  // O menu só aparece para quem tem acesso ativo (ver getNavContext). Ordem: Painel, Negócios,
-  // Criar minha renda, Lista de presença, Configurações.
-  const base = [BASE_ITEMS[0], NEGOCIOS_ITEM, ...BASE_ITEMS.slice(1)];
-  const items = isAdmin ? [...base, ADMIN_ITEM] : base;
+  // O menu só aparece para quem tem acesso ativo (ver getNavContext). Ordem: Painel, Criar minha
+  // renda, Lista de presença, Configurações.
+  const items = isAdmin ? [...BASE_ITEMS, ADMIN_ITEM] : BASE_ITEMS;
 
   if (variant === "mobile") {
     return (

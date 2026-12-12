@@ -45,7 +45,9 @@ function MensagemParaAdministracao() {
 
 export default async function CriarMinhaRendaPage({ searchParams }: PageProps<"/planos">) {
   const user = await requireActiveAccess();
-  const { erro, msg } = await searchParams;
+  const { erro, msg, conflito } = await searchParams;
+  const avisoConflito = typeof conflito === "string" && conflito ? conflito : null;
+  const mensagemDeErro = typeof erro === "string" && erro && erro !== "motivo" ? erro : null;
   const fluxo = await carregarFluxo(user.id);
 
   // O negócio em execução agora: progresso e próxima ação, sempre no alto.
@@ -89,6 +91,17 @@ export default async function CriarMinhaRendaPage({ searchParams }: PageProps<"/
         <p className="mb-5 rounded-lg bg-gold-soft px-4 py-3 text-[13.5px] leading-[1.55] text-ink">
           Mensagem enviada. Obrigado: ela ajuda a melhorar o produto.
         </p>
+      ) : null}
+
+      {avisoConflito ? (
+        <p className="mb-5 rounded-lg bg-gold-soft px-4 py-3 text-[13.5px] leading-[1.55] text-ink">
+          <span className="font-semibold">Este negócio não coube nas suas condições. </span>
+          {avisoConflito}
+        </p>
+      ) : null}
+
+      {mensagemDeErro ? (
+        <p className="mb-5 rounded-lg border border-role-3/40 bg-role-3/10 px-4 py-3 text-[13.5px] leading-[1.55] text-ink">{mensagemDeErro}</p>
       ) : null}
 
       {erro === "motivo" ? (
@@ -275,6 +288,15 @@ export default async function CriarMinhaRendaPage({ searchParams }: PageProps<"/
             </SubmitButton>
           </form>
         </section>
+      ) : null}
+
+      {fluxo.diagnosticoConcluido ? (
+        <p className="mt-9 text-[13px] text-ink-muted">
+          Quer reler o que você respondeu?{" "}
+          <a href="/diagnostico/respostas" className="font-semibold text-petrol hover:underline">
+            Ver as respostas do meu diagnóstico →
+          </a>
+        </p>
       ) : null}
     </div>
   );
