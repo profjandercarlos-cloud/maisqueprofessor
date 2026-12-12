@@ -79,8 +79,8 @@ export default async function PlanPage({
       <FaixaDaJornada atual="execucao" />
 
       {plan.status !== "ATIVO" ? (
-        <a href="/planos?trocar=1" className="mb-4 inline-block text-[13px] font-semibold text-petrol hover:underline">
-          ← Quero mudar de negócio
+        <a href="/planos" className="mb-4 inline-block text-[13px] font-semibold text-petrol hover:underline">
+          ← Meus negócios
         </a>
       ) : null}
 
@@ -107,7 +107,7 @@ export default async function PlanPage({
           <p className="text-ink-muted">
             Agora cada negócio é uma lista de ações com checklist, e não mais semanas e tarefas. Este negócio continua
             contando como um dos seus 5. Para executá-lo no formato novo, comece-o de novo em{" "}
-            <a href="/planos?trocar=1" className="font-semibold text-petrol hover:underline">
+            <a href="/planos" className="font-semibold text-petrol hover:underline">
               Quero mudar de negócio
             </a>
             .
@@ -155,7 +155,7 @@ export default async function PlanPage({
                 avançar com este negócio, ajustar a oferta ou começar outro negócio.
               </p>
               <a
-                href="/planos?trocar=1"
+                href="/planos"
                 className="inline-block rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90"
               >
                 Quero mudar de negócio →
@@ -244,7 +244,7 @@ export default async function PlanPage({
           {plan.status === "ATIVO" ? (
             <div className="mt-8 border-t border-line pt-6">
               <a
-                href="/planos?trocar=1"
+                href="/planos"
                 className="inline-block rounded-lg border border-petrol px-5 py-2.5 text-[13.5px] font-semibold text-petrol transition-colors hover:bg-gold-soft"
               >
                 Quero mudar de negócio

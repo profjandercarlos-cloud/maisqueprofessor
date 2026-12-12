@@ -3,14 +3,14 @@ import { SubmitButton } from "@/components/submit-button";
 import { avisosDeQualidade, type AvisoDeQualidade } from "@/lib/diagnostico/qualidade";
 import { obterRevisao } from "@/lib/diagnostico/revisao";
 import { getStepBySlug, getStepsDoBloco } from "@/lib/diagnostico/steps";
-import { generateForActiveDiagnostic } from "./actions";
+import { gerarPrimeiraRodada } from "@/app/planos/rodadas-actions";
 
 export function CarregandoRevisao() {
   return (
     <div className="mb-6 rounded-[var(--radius-app)] border border-line bg-paper-raised p-5" role="status">
       <p className="font-serif text-[18px] font-medium tracking-tight text-petrol">Lendo as suas respostas...</p>
       <p className="mt-1 text-[13.5px] text-ink-muted motion-safe:animate-pulse">
-        Estamos montando um resumo do que entendemos de você, para você conferir antes de gerar os negócios.
+        Estamos montando um resumo do que entendemos de você, para você conferir antes de escolhermos seus negócios.
       </p>
     </div>
   );
@@ -94,12 +94,12 @@ export async function RevisaoDoDiagnostico({ diagnostic }: { diagnostic: Diagnos
         </ul>
       </details>
 
-      <form action={generateForActiveDiagnostic} className="pt-1">
+      <form action={gerarPrimeiraRodada} className="pt-1">
         <SubmitButton
-          pendingText="Preparando sua geração..."
+          pendingText="Escolhendo seus negócios..."
           className="rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90"
         >
-          Está certo, gerar meus 5 negócios →
+          Está certo, ver meus 3 negócios →
         </SubmitButton>
       </form>
     </div>

@@ -214,7 +214,7 @@ export default async function Home({
           </section>
 
           <p className="text-[13px] text-ink-muted">
-            <a href="/planos?trocar=1" className="font-semibold text-petrol hover:underline">
+            <a href="/planos" className="font-semibold text-petrol hover:underline">
               Quero mudar de negócio ({cota.usados} de {cota.limite} começados)
             </a>
           </p>

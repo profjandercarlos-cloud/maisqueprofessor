@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireActiveAccess } from "@/lib/auth/require-active-access";
 import { triggerGenerationStep } from "@/lib/ai-engine/trigger-generation-step";
 import { triggerMarketPresentationStep } from "@/lib/ai-engine/trigger-market-presentation-step";
+import { executarRodadaDoCatalogo } from "@/lib/rodadas/executar-catalogo";
 
 const NON_TERMINAL_STATUSES = ["PENDENTE", "GERANDO", "VALIDANDO", "CORRIGINDO", "PROCESSANDO"];
 
@@ -21,6 +22,11 @@ export async function retryGenerationStep(roundId: string): Promise<void> {
   if (!round || round.diagnostic.userId !== user.id) return;
   if (!NON_TERMINAL_STATUSES.includes(round.status)) return;
 
+  // Rodada do catálogo roda aqui mesmo (uma chamada só); a criação livre usa a fila de fases.
+  if (round.tipo === "CATALOGO") {
+    await executarRodadaDoCatalogo(roundId);
+    return;
+  }
   await triggerGenerationStep(roundId);
 }
 
