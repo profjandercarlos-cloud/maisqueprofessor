@@ -16,13 +16,13 @@ export const EXEMPLOS_DE_RESPOSTA: Record<string, ExemploDeResposta> = {
     porque: "Cursos e vídeos mostram interesse, não experiência. Conte o que você fez de fato.",
   },
   "situacao-real-1": {
-    bom: "Situação: na feira de ciências, os grupos chegaram sem saber onde montar os estandes e a fila de entrada travou.\nO que fiz: desenhei a planta do pátio, numerei os espaços, sorteei os lugares e deixei um responsável em cada entrada.\nO que mudou: a montagem terminou meia hora antes do horário e a direção pediu o mesmo modelo para o próximo evento.",
-    fraco: "Situação: tinha muita coisa para fazer.\nO que fiz: ajudei a organizar e dei apoio à equipe.\nO que mudou: ficou tudo melhor.",
+    bom: "Situação: na feira de ciências, os grupos chegaram sem saber onde montar os estandes e a fila de entrada travou.\nO que fiz e o resultado: desenhei a planta do pátio, numerei os espaços, sorteei os lugares e deixei um responsável em cada entrada. Com isso, a montagem terminou meia hora antes do horário e a direção pediu o mesmo modelo para o próximo evento.",
+    fraco: "Situação: tinha muita coisa para fazer.\nO que fiz e o resultado: ajudei a organizar e dei apoio à equipe. Com isso, ficou tudo melhor.",
     porque: "Não diz o que aconteceu, o que VOCÊ fez, nem o que mudou de concreto.",
   },
   "situacao-real-2": {
-    bom: "Situação: o grupo de pais do WhatsApp virou confusão: mensagens repetidas, avisos perdidos, gente saindo.\nO que fiz: criei três regras simples, passei a fixar um aviso por semana e comecei a reunir as dúvidas numa lista única.\nO que mudou: as mensagens caíram pela metade e ninguém mais perdeu a data das reuniões.",
-    fraco: "Situação: um problema na escola.\nO que fiz: participei da solução junto com todos.\nO que mudou: melhorou.",
+    bom: "Situação: o grupo de pais do WhatsApp virou confusão: mensagens repetidas, avisos perdidos, gente saindo.\nO que fiz e o resultado: criei três regras simples, passei a fixar um aviso por semana e comecei a reunir as dúvidas numa lista única. Com isso, as mensagens caíram pela metade e ninguém mais perdeu a data das reuniões.",
+    fraco: "Situação: um problema na escola.\nO que fiz e o resultado: participei da solução junto com todos. Com isso, melhorou.",
     porque: "Fala de um problema sem contar qual foi, e a sua parte some no meio do grupo.",
   },
   "contribuicao-diferenciada": {

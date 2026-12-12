@@ -33,8 +33,7 @@ export const CAPACIDADES: StepOption[] = [
 
 const SITUATION_FIELDS_1 = [
   { key: "situacao", label: "O que estava acontecendo?", minChars: 50, maxChars: 500 },
-  { key: "acao", label: "O que você fez, decidiu, organizou, criou ou mudou?", minChars: 80, maxChars: 800 },
-  { key: "resultado", label: "O que mudou depois da sua ação?", minChars: 40, maxChars: 500 },
+  { key: "acao", label: "O que você fez, decidiu, organizou ou criou, e qual foi o resultado?", minChars: 100, maxChars: 1200 },
 ];
 
 export const SHARED_STEPS: WizardStep[] = [
