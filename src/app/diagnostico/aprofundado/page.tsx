@@ -26,11 +26,11 @@ export default async function AprofundadoPage() {
         Respostas salvas
       </span>
       <h1 className="mb-3.5 font-serif text-[clamp(26px,5vw,34px)] leading-[1.15] font-medium tracking-tight text-petrol">
-        Agora vamos criar opções só para você.
+        Agora conhecemos você ainda melhor.
       </h1>
       <p className="mb-4 max-w-[54ch] text-[15.5px] leading-[1.6] text-ink-muted">
-        Com tudo o que você contou, vamos criar 3 novas opções de negócio, diferentes das que você já viu. Leva alguns
-        minutos, e você pode acompanhar na tela.
+        Com essas respostas a busca fica mais refinada: vamos criar 3 novas opções de negócio, mais ajustadas ao seu
+        perfil e diferentes das que você já viu. Leva alguns minutos, e você pode acompanhar na tela.
       </p>
       <p className="mb-7 max-w-[54ch] rounded-lg bg-gold-soft px-4 py-3 text-[14px] leading-[1.55] text-ink">
         <span className="font-semibold">Esta é a última busca.</span> Depois dela, você escolhe entre as opções que tiver

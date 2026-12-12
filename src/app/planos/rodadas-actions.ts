@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { db } from "@/lib/db";
@@ -10,6 +11,7 @@ import { criarPlanoDoNegocio } from "@/lib/plano/criar-plano";
 import { executarRodadaDoCatalogo } from "@/lib/rodadas/executar-catalogo";
 import { carregarFluxo } from "@/lib/rodadas/fluxo";
 import { criarRodadaLivre, fecharSobrasSeCompleto, reabrirSeNecessario } from "@/lib/rodadas/livre";
+import { COOKIE_REFINO_ADIADO } from "@/lib/rodadas/refino";
 import {
   MOTIVO_TROCADO_NA_RODADA_FINAL,
   codificarMotivos,
@@ -186,4 +188,14 @@ export async function comecarNegocio(possibilityId: string) {
     redirect(`${VOLTAR}?conflito=${encodeURIComponent(r.aviso)}`);
   }
   redirect(`${VOLTAR}?erro=${encodeURIComponent(r.mensagem)}`);
+}
+
+// "Por agora não": a pessoa segue com os negócios que tem; o convite para refinar fica guardado.
+export async function adiarRefinamento() {
+  const user = await requireActiveAccess();
+  const diagnostic = await db.diagnostic.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, select: { id: true } });
+  if (diagnostic) {
+    (await cookies()).set(COOKIE_REFINO_ADIADO, diagnostic.id, { maxAge: 60 * 60 * 24 * 365, path: "/", sameSite: "lax", httpOnly: true });
+  }
+  redirect(VOLTAR);
 }

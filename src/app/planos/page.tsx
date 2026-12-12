@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { AppHeader } from "@/components/app-header";
 import { CartaoDoNegocio } from "@/components/cartao-do-negocio";
 import { IntroDoDiagnostico } from "@/components/intro-do-diagnostico";
@@ -10,8 +11,9 @@ import { requireActiveAccess } from "@/lib/auth/require-active-access";
 import { getResumeSlug } from "@/lib/diagnostico/steps";
 import { resumoDasAcoes } from "@/lib/plano/acoes";
 import { carregarFluxo } from "@/lib/rodadas/fluxo";
+import { COOKIE_REFINO_ADIADO } from "@/lib/rodadas/refino";
 import { LIMITE_DE_VAGAS, RODADA_FINAL } from "@/lib/rodadas/vagas";
-import { buscarOutrasOpcoes, enviarMensagemAdmin, repetirRodadaQueFalhou } from "./rodadas-actions";
+import { adiarRefinamento, buscarOutrasOpcoes, enviarMensagemAdmin, repetirRodadaQueFalhou } from "./rodadas-actions";
 
 // A escolha dos negócios do catálogo roda aqui mesmo, depois da resposta (after), e pode levar um tempo.
 export const maxDuration = 300;
@@ -76,6 +78,12 @@ export default async function CriarMinhaRendaPage({ searchParams }: PageProps<"/
   const jaTem = fluxo.visiveis.filter((n) => !idsDosNovos.has(n.id) && (n.status === "APROVADA" || n.plan)).length;
   const reabertos = fluxo.visiveis.filter((n) => n.reabertaEm !== null && n.status === "PENDENTE");
   const semNenhum = fluxo.diagnosticoConcluido && fluxo.rodadas.length > 0 && !tem && !fluxo.rodadaEmGeracao && !ultimaFalhou && !fluxo.proxima;
+
+  const faltam =
+    fluxo.vagasLivres === 1
+      ? "Falta 1 negócio para completar a sua lista."
+      : `Faltam ${fluxo.vagasLivres} negócios para completar a sua lista.`;
+  const refinoAdiado = !!diagnostic && (await cookies()).get(COOKIE_REFINO_ADIADO)?.value === diagnostic.id;
 
   // Antes do diagnóstico concluído, a tela de entrada é uma só: "Como o app funciona", com o botão para
   // começar (ou continuar de onde parou).
@@ -267,29 +275,73 @@ export default async function CriarMinhaRendaPage({ searchParams }: PageProps<"/
         </section>
       ) : null}
 
-      {/* 6. Vaga livre depois de dispensar: a próxima busca. */}
-      {fluxo.proxima && houveDispensa && !fluxo.rodadaEmGeracao ? (
+      {/* 6. Vaga livre depois de dispensar: a próxima busca do catálogo. */}
+      {fluxo.proxima?.tipo === "CATALOGO" && houveDispensa && !fluxo.rodadaEmGeracao ? (
         <section className="mt-7 rounded-[var(--radius-app)] border border-gold bg-gold-soft p-5">
-          <p className="mb-1 font-serif text-[18px] font-medium tracking-tight text-petrol">
-            {fluxo.vagasLivres === 1 ? "Falta 1 negócio para completar a sua lista." : `Faltam ${fluxo.vagasLivres} negócios para completar a sua lista.`}
+          <p className="mb-1 font-serif text-[18px] font-medium tracking-tight text-petrol">{faltam}</p>
+          <p className="mb-4 text-[14px] leading-[1.55] text-ink">
+            Vamos buscar {fluxo.proxima.quantidade === 1 ? "outra opção" : "outras opções"} levando em conta o que você nos contou ao dispensar.
           </p>
-          {fluxo.proxima.tipo === "CATALOGO" ? (
-            <p className="mb-4 text-[14px] leading-[1.55] text-ink">
-              Vamos buscar {fluxo.proxima.quantidade === 1 ? "outra opção" : "outras opções"} levando em conta o que você nos contou ao dispensar.
-            </p>
-          ) : (
-            <p className="mb-4 text-[14px] leading-[1.55] text-ink">
-              {fluxo.proxima.precisaDoBlocoB
-                ? "Para acertar melhor, precisamos de mais algumas respostas (são 11 perguntas). Com elas vamos criar 3 novas opções só para você. Esta será a última busca, e você poderá trocar algum negócio que guardou por uma das novas."
-                : "Vamos criar 3 novas opções só para você. Esta será a última busca, e você poderá trocar algum negócio que guardou por uma das novas."}
-            </p>
-          )}
           <form action={buscarOutrasOpcoes}>
             <SubmitButton pendingText="Preparando..." className={botaoPrincipal}>
-              {fluxo.proxima.tipo === "LIVRE" && fluxo.proxima.precisaDoBlocoB ? "Responder e ver novas opções →" : "Buscar outras opções →"}
+              Buscar outras opções →
             </SubmitButton>
           </form>
         </section>
+      ) : null}
+
+      {/* A busca refinada (criação livre), a última: um convite, que a pessoa pode deixar para depois. */}
+      {fluxo.proxima?.tipo === "LIVRE" && houveDispensa && !fluxo.rodadaEmGeracao ? (
+        refinoAdiado && tem ? (
+          <section className="mt-7 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-app)] border border-line bg-paper-raised p-4">
+            <p className="max-w-[46ch] text-[13.5px] leading-[1.55] text-ink-muted">
+              <span className="font-semibold text-petrol">Quer opções ainda mais adequadas a você?</span> Quando quiser,
+              refine a busca e veja mais 3 negócios.
+            </p>
+            <form action={buscarOutrasOpcoes}>
+              <SubmitButton
+                pendingText="Preparando..."
+                className="rounded-lg border border-petrol px-4 py-2 text-[13px] font-semibold text-petrol transition-colors hover:bg-gold-soft"
+              >
+                Refinar a busca →
+              </SubmitButton>
+            </form>
+          </section>
+        ) : (
+          <section className="mt-7 rounded-[var(--radius-app)] border border-gold bg-gold-soft p-5">
+            <p className="mb-1 font-mono text-[10.5px] tracking-[0.06em] text-gold uppercase">{faltam}</p>
+            <p className="mb-2 font-serif text-[21px] leading-[1.25] font-medium tracking-tight text-petrol">
+              Vamos conhecer você melhor e refinar a busca?
+            </p>
+            <p className="mb-3 text-[14.5px] leading-[1.6] text-ink">
+              {fluxo.proxima.precisaDoBlocoB
+                ? "Com mais algumas respostas (são 11 perguntas), entendemos melhor quem você é e procuramos negócios ainda mais adequados ao seu perfil."
+                : "Com o que você já contou a mais, procuramos negócios ainda mais adequados ao seu perfil."}{" "}
+              Você ganha <strong>mais 3 opções feitas sob medida</strong> e pode trocar algum negócio que guardou por uma
+              delas.
+            </p>
+            <p className="mb-4 text-[13px] leading-[1.55] text-ink-muted">
+              Essa é a última busca. Você pode fazê-la agora ou depois, enquanto houver uma vaga na sua lista.
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <form action={buscarOutrasOpcoes}>
+                <SubmitButton pendingText="Preparando..." className={botaoPrincipal}>
+                  Refinar a busca e ver novas opções →
+                </SubmitButton>
+              </form>
+              {tem ? (
+                <form action={adiarRefinamento}>
+                  <SubmitButton
+                    pendingText="Um momento..."
+                    className="rounded-lg border border-petrol px-4 py-2.5 text-[13.5px] font-semibold text-petrol transition-colors hover:bg-paper-raised"
+                  >
+                    Por agora não, vou seguir com as que tenho
+                  </SubmitButton>
+                </form>
+              ) : null}
+            </div>
+          </section>
+        )
       ) : null}
 
       {fluxo.diagnosticoConcluido ? (
