@@ -28,17 +28,18 @@ model User {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  diagnostics         Diagnostic[]
-  plans               Plan[]
-  hotmartTransactions HotmartTransaction[]
-  pushSubscriptions   PushSubscription[]
-  agendaEntries       AgendaEntry[]
+  diagnostics           Diagnostic[]
+  plans                 Plan[]
+  hotmartTransactions   HotmartTransaction[]
+  pushSubscriptions     PushSubscription[]
+  agendaEntries         AgendaEntry[]
   negociosDesbloqueados NegocioDesbloqueado[]
-  negociosNaLista     NegocioNaLista[]
-  ideiasFavoritas     IdeiaFavorita[]
-  negociosDeFavoritos Possibility[]
-  dicaReacoes         DicaReacao[]
-  presencas           Presenca[]
+  negociosNaLista       NegocioNaLista[]
+  ideiasFavoritas       IdeiaFavorita[]
+  negociosDeFavoritos   Possibility[]
+  dicaReacoes           DicaReacao[]
+  presencas             Presenca[]
+  mensagensAdmin        MensagemAdmin[]
 
   @@map("users")
 }
@@ -99,24 +100,27 @@ model Diagnostic {
 // 5 = regeneração após incremento de diagnóstico (caso raro).
 // =========================================================================
 model GenerationRound {
-  id           String     @id @default(uuid())
-  diagnosticId String
-  diagnostic   Diagnostic @relation(fields: [diagnosticId], references: [id], onDelete: Cascade)
-  roundNumber  Int
-  feedbackText String?    @db.Text // feedback do professor sobre o conjunto anterior (null na rodada 1)
-  status       GenerationRoundStatus @default(PROCESSANDO)
-  versaoMotor  String? // "v4" — só informativo, qual motor gerou esta rodada
-  rascunhoAtual Json? // rascunho do gerador (já mesclado com correção, se houver) — inclui as reservas por papel; consumido entre as fases da fila
-  auditoriaAtual Json? // último resultado do auditor (status/manter/substituir/motivo) — consumido pela fase de correção
-  correcaoTentada Boolean @default(false) // no máximo 1 correção direcionada; se a verificação final ainda reprovar, tenta reserva
-  claimedAt    DateTime? // lock otimista: setado atomicamente ANTES da chamada à OpenAI de cada fase (ver claimPhase em run-generation-pipeline.ts); expira sozinho depois de CLAIM_TIMEOUT_MS, permitindo retomar uma fase abandonada sem duplicar a chamada
-  metaFinanceiraUsada Json? // valor_mensal (null quando o professor não respondeu) + natureza + prazo_desejado — só preenchido em CONCLUIDO
-  avisoEconomico String? @db.Text // aviso fixo de que são hipóteses de construção/monetização, não promessa de renda — só preenchido em CONCLUIDO
-  macroNicho Json? // nome, explicacao (com pelo menos 3 evidências citadas), nichoSecundario — identificado ANTES das 5 possibilidades (ver system-prompt.ts), exibido pro professor antes dos cards. Motor "macro nicho" (2026-09) — null em rodadas geradas antes dessa mudança.
-  premissasFinanceirasGerais String? @db.Text // aviso único sobre as premissas usadas na trajetória financeira das 5 (meta/público/disponibilidade não informados etc.) — evita repetir o mesmo aviso em cada possibilidade
-  papeisSeletivosTrocar Json? // ajuste seletivo (2026-09): array de PossibilityRole (enum) marcados pra troca pela própria pessoa — setado só quando esta rodada está sendo reprocessada em modo seletivo (mantém as demais intocadas); null em toda rodada normal
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt // usado pra detectar rodada travada entre fases (ver polling-wait.tsx)
+  id                         String                @id @default(uuid())
+  diagnosticId               String
+  diagnostic                 Diagnostic            @relation(fields: [diagnosticId], references: [id], onDelete: Cascade)
+  roundNumber                Int
+  feedbackText               String?               @db.Text // feedback do professor sobre o conjunto anterior (null na rodada 1)
+  status                     GenerationRoundStatus @default(PROCESSANDO)
+  versaoMotor                String? // "v4" — só informativo, qual motor gerou esta rodada
+  rascunhoAtual              Json? // rascunho do gerador (já mesclado com correção, se houver) — inclui as reservas por papel; consumido entre as fases da fila
+  auditoriaAtual             Json? // último resultado do auditor (status/manter/substituir/motivo) — consumido pela fase de correção
+  correcaoTentada            Boolean               @default(false) // no máximo 1 correção direcionada; se a verificação final ainda reprovar, tenta reserva
+  claimedAt                  DateTime? // lock otimista: setado atomicamente ANTES da chamada à OpenAI de cada fase (ver claimPhase em run-generation-pipeline.ts); expira sozinho depois de CLAIM_TIMEOUT_MS, permitindo retomar uma fase abandonada sem duplicar a chamada
+  metaFinanceiraUsada        Json? // valor_mensal (null quando o professor não respondeu) + natureza + prazo_desejado — só preenchido em CONCLUIDO
+  avisoEconomico             String?               @db.Text // aviso fixo de que são hipóteses de construção/monetização, não promessa de renda — só preenchido em CONCLUIDO
+  macroNicho                 Json? // nome, explicacao (com pelo menos 3 evidências citadas), nichoSecundario — identificado ANTES das 5 possibilidades (ver system-prompt.ts), exibido pro professor antes dos cards. Motor "macro nicho" (2026-09) — null em rodadas geradas antes dessa mudança.
+  premissasFinanceirasGerais String?               @db.Text // aviso único sobre as premissas usadas na trajetória financeira das 5 (meta/público/disponibilidade não informados etc.) — evita repetir o mesmo aviso em cada possibilidade
+  tipo                       TipoDeRodada          @default(LIVRE) // CATALOGO = negócios escolhidos do catálogo aprovado; LIVRE = criados pelo motor livre (a rodada "coringa")
+  vagas                      Int                   @default(5) // quantos negócios esta rodada pretendia preencher
+  motivosDaRodada            Json? // motivos de dispensa (da pessoa) que orientaram esta rodada; null na primeira
+  papeisSeletivosTrocar      Json? // ajuste seletivo (2026-09): array de PossibilityRole (enum) marcados pra troca pela própria pessoa — setado só quando esta rodada está sendo reprocessada em modo seletivo (mantém as demais intocadas); null em toda rodada normal
+  createdAt                  DateTime              @default(now())
+  updatedAt                  DateTime              @updatedAt // usado pra detectar rodada travada entre fases (ver polling-wait.tsx)
 
   possibilities Possibility[]
 
@@ -142,6 +146,13 @@ enum PossibilityStatus {
   REJEITADA
 
   @@map("possibility_status")
+}
+
+enum TipoDeRodada {
+  CATALOGO
+  LIVRE
+
+  @@map("tipo_de_rodada")
 }
 
 enum GenerationRoundStatus {
@@ -175,42 +186,46 @@ enum NivelLastro {
 }
 
 model Possibility {
-  id                   String             @id @default(uuid())
-  roundId              String? // null quando o negócio veio de uma ideia favoritada (ideiaId), não de uma rodada do gerador
-  round                GenerationRound?   @relation(fields: [roundId], references: [id], onDelete: Cascade)
-  userId               String? // dono, só nos negócios que vieram de um favorito (nos da rodada o dono é o do diagnóstico)
-  user                 User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  ideiaId              String?
-  ideia                IdeiaNegocio?      @relation(fields: [ideiaId], references: [id], onDelete: Cascade)
-  papel                PossibilityRole
-  titulo               String
-  subtitulo            String // frase (12-24 palavras) do card fechado — o que a pessoa faria, para quem e com qual finalidade
-  tempoPrimeiraValidacao       HorizonteEconomico // nunca A_VALIDAR
+  id                            String             @id @default(uuid())
+  roundId                       String? // null quando o negócio veio de uma ideia favoritada (ideiaId), não de uma rodada do gerador
+  round                         GenerationRound?   @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  userId                        String? // dono, só nos negócios que vieram de um favorito (nos da rodada o dono é o do diagnóstico)
+  user                          User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ideiaId                       String?
+  ideia                         IdeiaNegocio?      @relation(fields: [ideiaId], references: [id], onDelete: Cascade)
+  papel                         PossibilityRole
+  titulo                        String
+  subtitulo                     String // frase (12-24 palavras) do card fechado — o que a pessoa faria, para quem e com qual finalidade
+  tempoPrimeiraValidacao        HorizonteEconomico // nunca A_VALIDAR
   horizonteRelevanciaFinanceira HorizonteEconomico // pode ser A_VALIDAR quando faltar base (meta financeira etc.)
-  baseNoHistorico      NivelLastro
-  destaque             Boolean            @default(false) // true só na possibilidade MAIOR_CONVERGENCIA_COMERCIAL
-  comoFunciona         String             @db.Text // bloco 1 — "A possibilidade"
-  comoGerarReceita     String             @db.Text // bloco 3 — "Como pode gerar receita" (funde o antigo quemPagariaEComo + caminhoEconomico)
-  porQueCombinaComVoce String             @db.Text // bloco 2 — "Por que combina com você"
-  primeiraValidacao    String             @db.Text // bloco 4 — "Como validar sem construir tudo"
-  pontoDeAtencao       String             @db.Text // bloco 5 — "Ponto de atenção"
-  impressaoDigital     Json // impressão digital semântica compacta (papel/território/problema/público/pagador/entrega/modelo_receita/evidências/risco/confiança) — nunca exibido ao professor, usado pelo auditor pra comparar possibilidades
-  analiseConvergenciaComercial Json? // só a possibilidade com destaque=true tem; null nas outras 4
-  mapaExecucao         Json? // gerado só depois que o professor aprova esta possibilidade (ver adequacao/[possibilityId]/concluido/actions.ts) — null até lá
-  recorteEspecificado  Json? // publico/problema/formato/evidencia — montado deterministicamente ao final da Etapa de Especificação (dimensões já resolvidas pela própria possibilidade + dimensões descobertas pelas ações); substitui a antiga tarefa "escolha seu recorte" dentro do plano
-  feedbackEspecificacao Json? // respostas gerais pós-especificação (vontade de continuar, horas reais por semana, dificuldade principal) — null até o professor concluir a Etapa de Especificação (renomeado de feedbackMissoesAtivacao)
-  analiseMercadoAmpliada Json? // camada aditiva antiga (pré macro-nicho) — mantida só por compatibilidade com rodadas geradas antes de 2026-09; o motor novo já embute conexão com mercado + trajetória financeira direto na geração (ver campos abaixo), então essa fase separada não é mais disparada.
-  dominioAplicacao     String? // eixo 1 de diversidade: pra que tipo de comprador o macro nicho é aplicado nesta possibilidade
-  mecanismoComercialClasse String? // eixo 2: servico_projeto | produto_digital | software_recorrente | intermediacao | operacao_recorrente | conteudo
-  profundidade         String? // eixo 3: diagnostico_pontual | acompanhamento_recorrente | uso_autonomo
-  conexaoMundoReal     Json? // nomeDeMercado (pode ser null se genuinamente não existir), reconhecimentoMercado, compradoresNomeados[]
-  trajetoriaFinanceira Json? // cenarioInicial/ano1/ano3/ano5 (cada um: premissas + resultadoLiquidoEstimado), logicaDeCrescimento, riscoEstrutural, aviso
-  tempoDedicacao       Json? // horas/semana aproximadas: inicial, ano3, ano5
-  status               PossibilityStatus  @default(PENDENTE)
-  createdAt            DateTime           @default(now())
+  baseNoHistorico               NivelLastro
+  destaque                      Boolean            @default(false) // true só na possibilidade MAIOR_CONVERGENCIA_COMERCIAL
+  comoFunciona                  String             @db.Text // bloco 1 — "A possibilidade"
+  comoGerarReceita              String             @db.Text // bloco 3 — "Como pode gerar receita" (funde o antigo quemPagariaEComo + caminhoEconomico)
+  porQueCombinaComVoce          String             @db.Text // bloco 2 — "Por que combina com você"
+  primeiraValidacao             String             @db.Text // bloco 4 — "Como validar sem construir tudo"
+  pontoDeAtencao                String             @db.Text // bloco 5 — "Ponto de atenção"
+  impressaoDigital              Json // impressão digital semântica compacta (papel/território/problema/público/pagador/entrega/modelo_receita/evidências/risco/confiança) — nunca exibido ao professor, usado pelo auditor pra comparar possibilidades
+  analiseConvergenciaComercial  Json? // só a possibilidade com destaque=true tem; null nas outras 4
+  mapaExecucao                  Json? // gerado só depois que o professor aprova esta possibilidade (ver adequacao/[possibilityId]/concluido/actions.ts) — null até lá
+  recorteEspecificado           Json? // publico/problema/formato/evidencia — montado deterministicamente ao final da Etapa de Especificação (dimensões já resolvidas pela própria possibilidade + dimensões descobertas pelas ações); substitui a antiga tarefa "escolha seu recorte" dentro do plano
+  feedbackEspecificacao         Json? // respostas gerais pós-especificação (vontade de continuar, horas reais por semana, dificuldade principal) — null até o professor concluir a Etapa de Especificação (renomeado de feedbackMissoesAtivacao)
+  analiseMercadoAmpliada        Json? // camada aditiva antiga (pré macro-nicho) — mantida só por compatibilidade com rodadas geradas antes de 2026-09; o motor novo já embute conexão com mercado + trajetória financeira direto na geração (ver campos abaixo), então essa fase separada não é mais disparada.
+  dominioAplicacao              String? // eixo 1 de diversidade: pra que tipo de comprador o macro nicho é aplicado nesta possibilidade
+  mecanismoComercialClasse      String? // eixo 2: servico_projeto | produto_digital | software_recorrente | intermediacao | operacao_recorrente | conteudo
+  profundidade                  String? // eixo 3: diagnostico_pontual | acompanhamento_recorrente | uso_autonomo
+  conexaoMundoReal              Json? // nomeDeMercado (pode ser null se genuinamente não existir), reconhecimentoMercado, compradoresNomeados[]
+  trajetoriaFinanceira          Json? // cenarioInicial/ano1/ano3/ano5 (cada um: premissas + resultadoLiquidoEstimado), logicaDeCrescimento, riscoEstrutural, aviso
+  tempoDedicacao                Json? // horas/semana aproximadas: inicial, ano3, ano5
+  status                        PossibilityStatus  @default(PENDENTE)
+  motivoDispensa                String? // por que a pessoa dispensou (ver src/lib/rodadas/vagas.ts); só quando status = REJEITADA
+  dispensadaEm                  DateTime?
+  reabertaEm                    DateTime? // quando o sistema devolveu este negócio à pessoa depois de ela dispensar tudo (rodada final falhou)
+  ordemNaRodada                 Int                @default(0) // posição dentro da rodada (0 = melhor combinação, nas rodadas do catálogo)
+  createdAt                     DateTime           @default(now())
 
-  plan              Plan?
-  adequacaoResponse AdequacaoResponse?
+  plan               Plan?
+  adequacaoResponse  AdequacaoResponse?
   acoesEspecificacao AcaoEspecificacao[]
 
   @@unique([userId, ideiaId]) // um negócio por favorito de cada pessoa (nulos não colidem)
@@ -248,29 +263,29 @@ enum MissaoConclusao {
 // 4-12 semanas de plano.
 // =========================================================================
 model AcaoEspecificacao {
-  id            String         @id @default(uuid())
-  possibilityId String
-  possibility   Possibility    @relation(fields: [possibilityId], references: [id], onDelete: Cascade)
-  ordem         Int // 1-4
-  dimensao      DimensaoEspecificacao
-  nome          String
-  objetivo      String         @db.Text
-  porQueExiste  String         @db.Text
+  id                   String                @id @default(uuid())
+  possibilityId        String
+  possibility          Possibility           @relation(fields: [possibilityId], references: [id], onDelete: Cascade)
+  ordem                Int // 1-4
+  dimensao             DimensaoEspecificacao
+  nome                 String
+  objetivo             String                @db.Text
+  porQueExiste         String                @db.Text
   tempoEstimadoMinutos Int
-  recursosNecessarios  String  @db.Text
-  passoAPasso   Json // string[] — 3 a 6 passos curtos
-  criterioConclusao   String   @db.Text
-  evidenciaEsperada   String   @db.Text
-  perguntaReflexao    String   @db.Text
-  perguntaRegistro    String   @db.Text // pergunta especifica de "o que registrar" (substitui o generico "o que aconteceu?") - sempre inclui a principal dificuldade, pra virar subsidio real pro plano personalizado
-  exemploCenario      String   @db.Text // 1-2 frases de contexto do caso fictício escolhido pro exemplo (ex.: "Imagine alguem que escolheu...")
-  exemploResultado    String   @db.Text // o resultado concreto que esse caso fictício produziu, seguindo o passo a passo real da missao - mostrado lado a lado com a missao, pra pessoa nunca ficar sem saber que direcao tomar
+  recursosNecessarios  String                @db.Text
+  passoAPasso          Json // string[] — 3 a 6 passos curtos
+  criterioConclusao    String                @db.Text
+  evidenciaEsperada    String                @db.Text
+  perguntaReflexao     String                @db.Text
+  perguntaRegistro     String                @db.Text // pergunta especifica de "o que registrar" (substitui o generico "o que aconteceu?") - sempre inclui a principal dificuldade, pra virar subsidio real pro plano personalizado
+  exemploCenario       String                @db.Text // 1-2 frases de contexto do caso fictício escolhido pro exemplo (ex.: "Imagine alguem que escolheu...")
+  exemploResultado     String                @db.Text // o resultado concreto que esse caso fictício produziu, seguindo o passo a passo real da missao - mostrado lado a lado com a missao, pra pessoa nunca ficar sem saber que direcao tomar
 
   // Preenchido pelo professor depois de executar (ou tentar executar)
   conseguiuConcluir MissaoConclusao?
   tempoRealMinutos  Int?
   oQueAconteceu     String?          @db.Text
-  reflexao          String?         @db.Text
+  reflexao          String?          @db.Text
   respondidoEm      DateTime?
 
   createdAt DateTime @default(now())
@@ -821,8 +836,8 @@ model CaminhoRenda {
   categoriaMercado String
 
   compradorSegmento String
-  compradorPersona  String @db.Text
-  gatilho           String @db.Text
+  compradorPersona  String         @db.Text
+  gatilho           String         @db.Text
   forcaEvidencia    ForcaEvidencia
   fontes            Json // [{ url, natureza, afirma }]
 
@@ -906,38 +921,38 @@ model PequenoNegocio {
   subcategoria   SubcategoriaNegocio @relation(fields: [subcategoriaId], references: [id])
   categoria      CategoriaNegocio // redundante com a subcategoria, de propósito: filtro direto sem join
 
-  nome             String
-  posicionamento   String @db.Text
+  nome               String
+  posicionamento     String @db.Text
   oQueOClienteRecebe String @db.Text
 
-  compradorSegmento    String
-  compradorPersona     String @db.Text
-  gatilhoDeCompra      String @db.Text
-  clientePagaParaResolver String @db.Text
-  sinalObservado       String @db.Text
-  nivelEvidencia       ForcaEvidencia
-  fontes               Json // [{ url, natureza, afirma, paginaAbertaNestaRodada, consultadoEm }]
+  compradorSegmento       String
+  compradorPersona        String         @db.Text
+  gatilhoDeCompra         String         @db.Text
+  clientePagaParaResolver String         @db.Text
+  sinalObservado          String         @db.Text
+  nivelEvidencia          ForcaEvidencia
+  fontes                  Json // [{ url, natureza, afirma, paginaAbertaNestaRodada, consultadoEm }]
 
-  modeloDeReceita      String @db.Text
-  faixaDePreco         Json? // { valorMinBrl, valorMaxBrl, unidade, tipo, fonteOuBase, ePrecoDeIniciante }
-  comoCresce           String @db.Text
-  riscoEstrutural      String @db.Text
-  exigenciasLegais     String? @db.Text
+  modeloDeReceita  String  @db.Text
+  faixaDePreco     Json? // { valorMinBrl, valorMaxBrl, unidade, tipo, fonteOuBase, ePrecoDeIniciante }
+  comoCresce       String  @db.Text
+  riscoEstrutural  String  @db.Text
+  exigenciasLegais String? @db.Text
 
   // Etiquetas (valores permitidos em src/lib/negocios/tags.ts)
-  tagOnde                 String
-  tagQuemExecuta          String
-  tagPreparo              String
-  tagInvestimentoInicial  String
-  tagEscala               String
-  tagRetorno              String
-  tagReceita              String
-  tagCliente              String
-  habilidadesDoProfessor  String[]
-  relacaoComDocencia      RelacaoComDocencia
-  enquadramentoMei        String
-  horasSemanaisMin        Float?
-  horasSemanaisMax        Float?
+  tagOnde                String
+  tagQuemExecuta         String
+  tagPreparo             String
+  tagInvestimentoInicial String
+  tagEscala              String
+  tagRetorno             String
+  tagReceita             String
+  tagCliente             String
+  habilidadesDoProfessor String[]
+  relacaoComDocencia     RelacaoComDocencia
+  enquadramentoMei       String
+  horasSemanaisMin       Float?
+  horasSemanaisMax       Float?
 
   formasDeComecar Json // exatamente 3, ordem 1..3; a 1 é sempre prestação de serviço
 
@@ -947,13 +962,13 @@ model PequenoNegocio {
   testePilotoNecessario String? @db.Text
   conclusao             String? @db.Text
 
-  grupoSemelhante    String?
+  grupoSemelhante      String?
   fontesCompartilhadas Boolean @default(false) // todas as fontes também sustentam outro negócio — evidência menos independente
-  liberadoGratuito   Boolean @default(false) // admin libera a visão completa deste negócio para qualquer conta gratuita
+  liberadoGratuito     Boolean @default(false) // admin libera a visão completa deste negócio para qualquer conta gratuita
 
   desbloqueios NegocioDesbloqueado[]
 
-  ficha         Json?     // ficha do professor (src/lib/negocios/ficha.ts) — é o que o usuário lê
+  ficha         Json? // ficha do professor (src/lib/negocios/ficha.ts) — é o que o usuário lê
   fichaGeradaEm DateTime?
 
   naLista NegocioNaLista[]
@@ -1138,4 +1153,17 @@ model DicaLote {
   finishedAt DateTime?
 
   @@map("dica_lotes")
+}
+
+// Mensagem opcional da pessoa para a administração, sobre as dificuldades que teve ao receber
+// os negócios (tela de reabertura). Serve para melhorar o produto, não para atendimento.
+model MensagemAdmin {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  diagnosticId String?
+  texto        String   @db.Text
+  createdAt    DateTime @default(now())
+
+  @@map("mensagens_admin")
 }
