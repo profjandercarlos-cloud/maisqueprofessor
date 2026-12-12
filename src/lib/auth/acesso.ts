@@ -1,10 +1,10 @@
 // Estado de acesso de uma conta. Função pura, de propósito — é a definição
 // única de "pago" usada pelo guard das páginas, pelo menu e pelo admin.
 //
+// O app não tem versão gratuita: só entra quem comprou (Hotmart) ou é administrador.
 // - pago: tem validade futura e não foi revogado (admin conta como pago).
-// - expirado: já foi pago (tem validade) mas venceu, ou foi revogado.
-// - gratuito: conta sem validade nenhuma — só a compra preenche accessExpiresAt.
-export type TipoAcesso = "pago" | "expirado" | "gratuito";
+// - expirado: qualquer outro caso (validade vencida, revogado ou conta sem validade).
+export type TipoAcesso = "pago" | "expirado";
 
 export type EstadoConta = {
   accessExpiresAt: Date | null;
@@ -13,10 +13,10 @@ export type EstadoConta = {
 };
 
 export function tipoDeAcesso(conta: EstadoConta | null | undefined, agora: Date = new Date()): TipoAcesso {
-  if (!conta) return "gratuito";
+  if (!conta) return "expirado";
   if (conta.isAdmin) return "pago";
   if (conta.accessRevokedAt) return "expirado";
-  if (!conta.accessExpiresAt) return "gratuito";
+  if (!conta.accessExpiresAt) return "expirado";
   return conta.accessExpiresAt > agora ? "pago" : "expirado";
 }
 

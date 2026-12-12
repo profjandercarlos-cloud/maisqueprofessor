@@ -30,8 +30,7 @@ export default async function ConfiguracoesPage({
   const dbUser = await db.user.findUnique({ where: { id: user.id } });
   if (!dbUser) redirect("/login");
 
-  // Mesma regra do resto do app (pago / expirado / gratuito). Antes só havia
-  // "revogado, expirado, ativo com data": conta gratuita (sem data) caía em "revogado".
+  // Mesma regra do resto do app (pago / expirado). Não existe conta gratuita.
   const tipoAcesso = tipoDeAcesso(dbUser);
   const linkCompra = montarLinkCompra(dbUser.email, dbUser.name);
   const mensagemAcesso =
@@ -39,11 +38,9 @@ export default async function ConfiguracoesPage({
       ? dbUser.accessExpiresAt
         ? `${NOME_PLANO_PAGO} ativo até ${formatDate(dbUser.accessExpiresAt)}`
         : `${NOME_PLANO_PAGO} ativo`
-      : tipoAcesso === "gratuito"
-        ? `Conta gratuita. Você pode explorar as ideias de negócios e favoritar as que gostar. O ${NOME_PLANO_PAGO} libera o questionário, o passo a passo para criar a sua renda e o acompanhamento do seu progresso.`
-        : dbUser.accessRevokedAt
-          ? "Seu acesso foi revogado."
-          : `Seu ${NOME_PLANO_PAGO} expirou. Renove sua compra para continuar.`;
+      : dbUser.accessRevokedAt
+        ? "Seu acesso foi revogado."
+        : `Seu ${NOME_PLANO_PAGO} expirou. Renove sua compra para continuar.`;
 
   return (
     <div className="mx-auto w-full max-w-[600px] flex-1 px-5 pb-20">
@@ -89,7 +86,7 @@ export default async function ConfiguracoesPage({
             href={linkCompra}
             className="mt-3 inline-block rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90"
           >
-            {tipoAcesso === "gratuito" ? `Conhecer o ${NOME_PLANO_PAGO}` : `Renovar meu ${NOME_PLANO_PAGO}`} →
+            Renovar meu {NOME_PLANO_PAGO} →
           </a>
         ) : null}
       </div>

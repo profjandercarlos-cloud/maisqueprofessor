@@ -47,7 +47,7 @@ export default async function DiagnosticoConcluidoPage({
     return (
       <div className="mx-auto w-full max-w-[680px] flex-1 px-5 pb-20">
         <AppHeader progressLabel="NEGÓCIOS" />
-        <AbasDeNegocios atual="feitos" pago />
+        <AbasDeNegocios atual="feitos" />
         <section className="rounded-[var(--radius-app)] border border-gold bg-gold-soft p-6">
           <span className="mb-3 inline-block rounded-full bg-badge-bg px-2.5 py-[5px] font-mono text-[11px] tracking-[0.12em] text-badge-text uppercase">
             {anyDiagnostic ? "Diagnóstico em andamento" : "Falta só o diagnóstico"}

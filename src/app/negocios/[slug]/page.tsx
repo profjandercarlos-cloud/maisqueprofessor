@@ -1,11 +1,9 @@
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
-import { CardPlanoProf } from "@/components/card-plano-prof";
 import { FavoritoButton } from "@/components/favorito-button";
 import { IdeiaView } from "@/components/ideia-view";
 import { db } from "@/lib/db";
-import { getTipoAcesso, requireUser } from "@/lib/auth/require-active-access";
-import { montarLinkCompra } from "@/lib/hotmart/checkout";
+import { requireActiveAccess } from "@/lib/auth/require-active-access";
 import { categoriaDaIdeia } from "@/lib/ideias/categorias";
 import { lerConteudo } from "@/lib/ideias/conteudo";
 import { PLANOS_DOS_FAVORITOS_DISPONIVEIS } from "@/lib/negocios/favoritos";
@@ -16,16 +14,14 @@ import { criarPlanoDaIdeia } from "@/app/planos/actions";
 export default async function IdeiaDeNegocioPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
 
-  const user = await requireUser();
+  const user = await requireActiveAccess();
   const ideia = await db.ideiaNegocio.findFirst({ where: { slug, status: "APROVADO" } });
   const conteudo = ideia ? lerConteudo(ideia.conteudo) : null;
   if (!ideia || !conteudo) notFound();
 
-  const [totalFavoritos, eFavoritaQtd, tipo, dbUser, negocioDaIdeia, totalPlanos] = await Promise.all([
+  const [totalFavoritos, eFavoritaQtd, negocioDaIdeia, totalPlanos] = await Promise.all([
     db.ideiaFavorita.count({ where: { userId: user.id } }),
     db.ideiaFavorita.count({ where: { userId: user.id, ideiaId: ideia.id } }),
-    getTipoAcesso(user.id),
-    db.user.findUnique({ where: { id: user.id }, select: { name: true, email: true } }),
     db.possibility.findUnique({
       where: { userId_ideiaId: { userId: user.id, ideiaId: ideia.id } },
       select: { status: true, plan: { select: { id: true } } },
@@ -34,8 +30,6 @@ export default async function IdeiaDeNegocioPage({ params }: { params: Promise<{
   ]);
   const cota = cotaDePlanos(totalPlanos);
   const eFavorita = eFavoritaQtd > 0;
-  const pago = tipo === "pago";
-  const linkCompra = montarLinkCompra(dbUser?.email ?? user.email, dbUser?.name);
 
   return (
     <div className="mx-auto w-full max-w-[760px] flex-1 px-5 pb-20">
@@ -51,9 +45,7 @@ export default async function IdeiaDeNegocioPage({ params }: { params: Promise<{
         acao={<FavoritoButton slug={ideia.slug} favorito={eFavorita} />}
       />
 
-      {!pago ? <CardPlanoProf linkCompra={linkCompra} /> : null}
-
-      {pago && PLANOS_DOS_FAVORITOS_DISPONIVEIS ? (
+      {PLANOS_DOS_FAVORITOS_DISPONIVEIS ? (
         <section className="mt-6 rounded-[var(--radius-app)] border border-gold bg-gold-soft p-5">
           <h2 className="mb-1 font-serif text-[18px] font-medium tracking-tight text-petrol">Começar esta ideia</h2>
           {negocioDaIdeia?.plan ? (

@@ -91,7 +91,7 @@ export default async function PossibilitiesReviewPage({
     <div className="mx-auto w-full max-w-[760px] flex-1 px-5 pb-20">
       <AppHeader progressLabel="NEGÓCIOS" />
       <FaixaDaJornada atual="negocios" />
-      <AbasDeNegocios atual="feitos" pago />
+      <AbasDeNegocios atual="feitos" />
 
       <div className="mb-11">
         <span className="mb-[18px] inline-block rounded-full bg-badge-bg px-2.5 py-[5px] font-mono text-[11px] tracking-[0.12em] text-badge-text uppercase">

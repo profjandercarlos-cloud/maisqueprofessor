@@ -1,5 +1,5 @@
-// Nome e preço do plano pago, num lugar só: textos da página de bloqueio, dos
-// favoritos e do card das fichas leem daqui. O PREÇO É COPIADO do checkout da
+// Nome e preço do plano pago, num lugar só: textos de acesso expirado e das
+// Configurações leem daqui. O PREÇO É COPIADO do checkout da
 // Hotmart — se mudar lá, mude aqui também, senão a tela mostra um valor diferente
 // do que a pessoa vai pagar.
 export const NOME_PLANO_PAGO = "Plano Prof+";

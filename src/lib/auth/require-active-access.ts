@@ -26,16 +26,14 @@ export async function getTipoAcesso(userId: string): Promise<TipoAcesso> {
 }
 
 // Mesma coisa, mas só deixa passar quem tem acesso PAGO — para as páginas
-// "de produto" (diagnóstico, possibilidades, planos). Conta gratuita (sem
-// validade, só criada pelo cadastro) vai para a página de compra; quem já
-// pagou e venceu/foi revogado vai para /acesso-expirado. As Configurações
-// não usam isto: precisam continuar acessíveis para a pessoa ver o status e
-// poder sair da conta.
-export async function requireActiveAccess(opcoes?: { gratuitoVaiPara?: string }): Promise<User> {
+// "de produto" (diagnóstico, negócios, planos). Não existe conta gratuita: quem não
+// tem acesso ativo (venceu, foi revogado ou nunca comprou) vai para /acesso-expirado.
+// As Configurações não usam isto: precisam continuar acessíveis para a pessoa ver o
+// status e poder sair da conta.
+export async function requireActiveAccess(): Promise<User> {
   const user = await requireUser();
   const tipo = await getTipoAcesso(user.id);
-  if (tipo === "expirado") redirect("/acesso-expirado");
-  if (tipo === "gratuito") redirect(opcoes?.gratuitoVaiPara ?? "/area-bloqueada");
+  if (tipo !== "pago") redirect("/acesso-expirado");
   return user;
 }
 

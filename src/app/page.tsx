@@ -26,7 +26,7 @@ export default async function Home({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const user = await requireActiveAccess({ gratuitoVaiPara: "/negocios" });
+  const user = await requireActiveAccess();
   const query = await searchParams;
 
   // Lista de presença: na primeira abertura do dia, a pessoa passa pela chamada. O dia só conta

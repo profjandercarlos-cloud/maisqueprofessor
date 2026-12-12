@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { AbasDeNegocios } from "@/components/abas-de-negocios";
 import { SubmitButton } from "@/components/submit-button";
 import { criarPlanoDaIdeia } from "@/app/planos/actions";
-import { getTipoAcesso, requireUser } from "@/lib/auth/require-active-access";
+import { requireActiveAccess } from "@/lib/auth/require-active-access";
 import { PLANOS_DOS_FAVORITOS_DISPONIVEIS } from "@/lib/negocios/favoritos";
 import { cotaDePlanos } from "@/lib/planos/cota";
 import { CATEGORIAS_IDEIAS, categoriaDaIdeia, categoriaValida } from "@/lib/ideias/categorias";
@@ -20,11 +20,11 @@ export default async function IdeiasDeNegociosPage({
   const categoriaParam = typeof query.categoria === "string" ? query.categoria : "";
   const categoriaAtiva = categoriaValida(categoriaParam) ? categoriaParam : null;
 
-  const user = await requireUser();
+  const user = await requireActiveAccess();
 
   const visiveis: Prisma.IdeiaNegocioWhereInput = { status: "APROVADO" };
 
-  const [ideias, porCategoria, favoritas, tipo, negociosDasIdeias, totalPlanos] = await Promise.all([
+  const [ideias, porCategoria, favoritas, negociosDasIdeias, totalPlanos] = await Promise.all([
     db.ideiaNegocio.findMany({
       where: { ...visiveis, ...(categoriaAtiva ? { categoria: categoriaAtiva } : {}) },
       orderBy: [{ ordem: "asc" }],
@@ -32,14 +32,12 @@ export default async function IdeiasDeNegociosPage({
     }),
     db.ideiaNegocio.groupBy({ by: ["categoria"], where: visiveis, _count: true }),
     db.ideiaFavorita.findMany({ where: { userId: user.id }, select: { ideiaId: true } }),
-    getTipoAcesso(user.id),
     db.possibility.findMany({
       where: { userId: user.id, ideiaId: { not: null } },
       select: { ideiaId: true, status: true, plan: { select: { id: true } } },
     }),
     db.plan.count({ where: { userId: user.id } }),
   ]);
-  const pago = tipo === "pago";
   const cota = cotaDePlanos(totalPlanos);
   const negocioDaIdeia = new Map(negociosDasIdeias.map((n) => [n.ideiaId, n]));
   const idsFavoritos = new Set(favoritas.map((f) => f.ideiaId));
@@ -64,7 +62,7 @@ export default async function IdeiasDeNegociosPage({
         Negócios
       </h1>
 
-      <AbasDeNegocios atual="ideias" pago={pago} />
+      <AbasDeNegocios atual="ideias" />
 
       <div className="mb-5 flex justify-end">
         <a
@@ -107,7 +105,7 @@ export default async function IdeiasDeNegociosPage({
                 const negocio = negocioDaIdeia.get(i.id);
                 const botaoPlano = "text-[13px] font-semibold text-petrol hover:underline";
                 let rodape: React.ReactNode = null;
-                if (pago && PLANOS_DOS_FAVORITOS_DISPONIVEIS) {
+                if (PLANOS_DOS_FAVORITOS_DISPONIVEIS) {
                   if (negocio?.plan) {
                     rodape = (
                       <a href={`/planos/${negocio.plan.id}`} className={botaoPlano}>

@@ -46,10 +46,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col bg-paper font-sans text-ink">
-        {navContext ? (
+        {navContext?.pago ? (
           <>
-            <AppNavLinks isAdmin={navContext.isAdmin} pago={navContext.pago} variant="sidebar" />
-            <AppNavLinks isAdmin={navContext.isAdmin} pago={navContext.pago} variant="mobile" />
+            <AppNavLinks isAdmin={navContext.isAdmin} variant="sidebar" />
+            <AppNavLinks isAdmin={navContext.isAdmin} variant="mobile" />
           </>
         ) : null}
         {/* xl:pl reserva o espaço da sidebar fixa (left-10 + w-60 = 280px,

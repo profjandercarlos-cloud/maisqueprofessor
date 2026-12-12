@@ -4,7 +4,6 @@ import { useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AppLogoMark } from "@/components/app-logo-mark";
 import { createClient } from "@/lib/supabase/client";
-import { AREAS_TRANCADAS } from "@/lib/acesso-areas";
 
 function PainelIcon() {
   return (
@@ -70,25 +69,6 @@ function AdministracaoIcon() {
   );
 }
 
-function NegociosIcon() {
-  return (
-    <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] shrink-0">
-      <path d="M2.5 7l1-3.5h11l1 3.5" />
-      <path d="M3 7v7.5h12V7" />
-      <path d="M2.5 7a2.2 2.2 0 004.4 0 2.2 2.2 0 004.4 0 2.2 2.2 0 004.2 0" />
-    </svg>
-  );
-}
-
-function CadeadoIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={`${className} shrink-0`} aria-hidden>
-      <rect x="3.5" y="8" width="11" height="7" rx="1.6" />
-      <path d="M6 8V5.8a3 3 0 016 0V8" />
-    </svg>
-  );
-}
-
 function SairIcon() {
   return (
     <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] shrink-0" aria-hidden>
@@ -98,10 +78,7 @@ function SairIcon() {
   );
 }
 
-// Um item só para as duas portas de entrada de um plano ("Feitos para você" e "Ideias prontas",
-// em abas dentro da página). Conta paga abre em "Feitos para você"; a gratuita, em "Ideias prontas".
-const NEGOCIOS_GRATUITO = { href: "/negocios", label: "Negócios", Icon: NegociosIcon };
-const NEGOCIOS_PAGO = { href: "/diagnostico/concluido", label: "Negócios", Icon: PossibilidadesIcon };
+const NEGOCIOS_ITEM = { href: "/diagnostico/concluido", label: "Negócios", Icon: PossibilidadesIcon };
 
 const BASE_ITEMS = [
   { href: "/", label: "Painel", Icon: PainelIcon },
@@ -141,11 +118,9 @@ function isActiveHref(pathname: string, href: string) {
 // novo individualmente.
 export function AppNavLinks({
   isAdmin,
-  pago,
   variant,
 }: {
   isAdmin: boolean;
-  pago: boolean;
   variant: "sidebar" | "mobile";
 }) {
   const pathname = usePathname();
@@ -162,21 +137,10 @@ export function AppNavLinks({
     });
   }
 
-  // Conta gratuita: Negócios (ideias prontas) primeiro e liberado; as áreas do
-  // produto continuam no menu, com cadeado, apontando pra página de compra.
-  // Conta paga: tudo liberado, na ordem Painel, Negócios, Criar minha renda, Lista de
-  // presença, Configurações.
-  const base = pago
-    ? [BASE_ITEMS[0], NEGOCIOS_PAGO, ...BASE_ITEMS.slice(1)]
-    : [NEGOCIOS_GRATUITO, ...BASE_ITEMS];
-  const items = (isAdmin ? [...base, ADMIN_ITEM] : base).map((item) => {
-    const trancado = !pago && item.href in AREAS_TRANCADAS;
-    return {
-      ...item,
-      trancado,
-      destino: trancado ? `/area-bloqueada?de=${encodeURIComponent(item.href)}` : item.href,
-    };
-  });
+  // O menu só aparece para quem tem acesso ativo (ver getNavContext). Ordem: Painel, Negócios,
+  // Criar minha renda, Lista de presença, Configurações.
+  const base = [BASE_ITEMS[0], NEGOCIOS_ITEM, ...BASE_ITEMS.slice(1)];
+  const items = isAdmin ? [...base, ADMIN_ITEM] : base;
 
   if (variant === "mobile") {
     return (
@@ -184,26 +148,22 @@ export function AppNavLinks({
         className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-line bg-paper xl:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
-        {items.map(({ href, label, Icon, trancado, destino }) => {
-          const active = !trancado && isActiveHref(pathname, href);
+        {items.map(({ href, label, Icon }) => {
+          const active = isActiveHref(pathname, href);
           return (
             <a
               key={href}
-              href={destino}
-              aria-label={trancado ? `${label} (Plano Prof+)` : label}
+              href={href}
+              aria-label={label}
               aria-current={active ? "page" : undefined}
               className="flex flex-1 flex-col items-center justify-center gap-0.5 py-2"
-              style={{ color: active ? "var(--petrol)" : "var(--ink-muted)", opacity: trancado ? 0.6 : 1 }}
+              style={{ color: active ? "var(--petrol)" : "var(--ink-muted)" }}
             >
               <Icon />
-              {trancado ? (
-                <CadeadoIcon className="h-2.5 w-2.5" />
-              ) : (
-                <span
-                  className="h-1 w-1 rounded-full"
-                  style={{ background: active ? "var(--gold)" : "transparent" }}
-                />
-              )}
+              <span
+                className="h-1 w-1 rounded-full"
+                style={{ background: active ? "var(--gold)" : "transparent" }}
+              />
             </a>
           );
         })}
@@ -238,20 +198,19 @@ export function AppNavLinks({
           <span className="text-[10.5px] text-ink-muted">Crie seu negócio a partir das suas habilidades.</span>
         </span>
       </a>
-      {items.map(({ href, label, Icon, trancado, destino }) => {
-        const active = !trancado && isActiveHref(pathname, href);
+      {items.map(({ href, label, Icon }) => {
+        const active = isActiveHref(pathname, href);
         return (
           <a
             key={href}
-            href={destino}
+            href={href}
             aria-current={active ? "page" : undefined}
             className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13.5px] font-semibold transition-colors ${
               active ? "bg-gold-soft text-petrol" : "text-petrol hover:bg-gold-soft"
-            } ${trancado ? "opacity-60" : ""}`}
+            }`}
           >
             <Icon />
             {label}
-            {trancado ? <CadeadoIcon className="ml-auto h-3.5 w-3.5" /> : null}
           </a>
         );
       })}

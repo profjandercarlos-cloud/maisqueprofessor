@@ -6,12 +6,12 @@ const futuro = new Date("2027-01-01T00:00:00Z");
 const passado = new Date("2026-01-01T00:00:00Z");
 
 describe("tipoDeAcesso", () => {
-  it("conta inexistente é gratuita", () => {
-    expect(tipoDeAcesso(null, agora)).toBe("gratuito");
+  it("conta inexistente não tem acesso", () => {
+    expect(tipoDeAcesso(null, agora)).toBe("expirado");
   });
 
-  it("sem validade é gratuita", () => {
-    expect(tipoDeAcesso({ accessExpiresAt: null, accessRevokedAt: null, isAdmin: false }, agora)).toBe("gratuito");
+  it("sem validade não tem acesso (não existe conta gratuita)", () => {
+    expect(tipoDeAcesso({ accessExpiresAt: null, accessRevokedAt: null, isAdmin: false }, agora)).toBe("expirado");
   });
 
   it("validade futura e sem revogação é paga", () => {
@@ -24,10 +24,6 @@ describe("tipoDeAcesso", () => {
 
   it("revogada é expirada, mesmo com validade futura", () => {
     expect(tipoDeAcesso({ accessExpiresAt: futuro, accessRevokedAt: passado, isAdmin: false }, agora)).toBe("expirado");
-  });
-
-  it("revogada e sem validade também é expirada (não volta a ser gratuita)", () => {
-    expect(tipoDeAcesso({ accessExpiresAt: null, accessRevokedAt: passado, isAdmin: false }, agora)).toBe("expirado");
   });
 
   it("admin sempre conta como pago", () => {

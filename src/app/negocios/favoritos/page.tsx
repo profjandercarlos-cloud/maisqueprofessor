@@ -1,26 +1,18 @@
 import { AppHeader } from "@/components/app-header";
 import { FavoritoButton } from "@/components/favorito-button";
 import { db } from "@/lib/db";
-import { getTipoAcesso, requireUser } from "@/lib/auth/require-active-access";
-import { montarLinkCompra } from "@/lib/hotmart/checkout";
-import { NOME_PLANO_PAGO } from "@/lib/hotmart/oferta";
+import { requireActiveAccess } from "@/lib/auth/require-active-access";
 import { categoriaDaIdeia } from "@/lib/ideias/categorias";
-import { PLANOS_DOS_FAVORITOS_DISPONIVEIS, PLANOS_POR_CONTA } from "@/lib/negocios/favoritos";
+import { PLANOS_POR_CONTA } from "@/lib/negocios/favoritos";
 
 export default async function MeusFavoritosPage() {
-  const user = await requireUser();
+  const user = await requireActiveAccess();
 
-  const [tipo, dbUser, itens] = await Promise.all([
-    getTipoAcesso(user.id),
-    db.user.findUnique({ where: { id: user.id }, select: { name: true, email: true } }),
-    db.ideiaFavorita.findMany({
+  const itens = await db.ideiaFavorita.findMany({
       where: { userId: user.id, ideia: { status: "APROVADO" } },
       include: { ideia: true },
       orderBy: { createdAt: "desc" },
-    }),
-  ]);
-  const pago = tipo === "pago";
-  const linkCompra = montarLinkCompra(dbUser?.email ?? user.email, dbUser?.name);
+    });
   const qtd = itens.length;
 
   return (
@@ -71,50 +63,20 @@ export default async function MeusFavoritosPage() {
 
       {qtd > 0 ? (
         <section className="mt-8 rounded-[var(--radius-app)] border border-gold bg-paper-raised p-5">
-          {PLANOS_DOS_FAVORITOS_DISPONIVEIS ? (
-            <>
-              <h2 className="mb-1.5 font-serif text-[19px] font-medium tracking-tight text-petrol">
-                Comece um dos seus favoritos
-              </h2>
-              <p className="mb-4 text-[14.5px] leading-[1.6] text-ink">
-                Escolha até {PLANOS_POR_CONTA} dos seus favoritos. Cada um vira uma lista de ações essenciais, na ordem certa, cada uma com checklist e orientações. Você começa por um negócio e abre os outros quando estiver pronto.
-              </p>
-              {!pago && linkCompra ? (
-                <a
-                  href={linkCompra}
-                  className="inline-block rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90"
-                >
-                  Quero criar minha renda →
-                </a>
-              ) : null}
-              {pago ? (
-                <a
-                  href="/planos"
-                  className="inline-block rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90"
-                >
-                  Começar um dos meus favoritos →
-                </a>
-              ) : null}
-            </>
-          ) : (
-            <>
-              <h2 className="mb-1.5 font-serif text-[19px] font-medium tracking-tight text-petrol">
-                Seus favoritos ficam guardados aqui
-              </h2>
-              <p className="text-[14.5px] leading-[1.6] text-ink">
-                Volte quando quiser para comparar e decidir por onde começar.
-                {!pago ? ` O ${NOME_PLANO_PAGO} libera o questionário e o plano personalizado de execução.` : ""}
-              </p>
-              {!pago && linkCompra ? (
-                <a
-                  href={linkCompra}
-                  className="mt-3 inline-block rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90"
-                >
-                  Conhecer o {NOME_PLANO_PAGO} →
-                </a>
-              ) : null}
-            </>
-          )}
+          <h2 className="mb-1.5 font-serif text-[19px] font-medium tracking-tight text-petrol">
+            Comece um dos seus favoritos
+          </h2>
+          <p className="mb-4 text-[14.5px] leading-[1.6] text-ink">
+            Escolha até {PLANOS_POR_CONTA} dos seus favoritos. Cada um vira uma lista de ações essenciais, na ordem
+            certa, cada uma com checklist e orientações. Você começa por um negócio e abre os outros quando estiver
+            pronto.
+          </p>
+          <a
+            href="/planos"
+            className="inline-block rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90"
+          >
+            Começar um dos meus favoritos →
+          </a>
         </section>
       ) : null}
     </div>
