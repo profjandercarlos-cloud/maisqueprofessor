@@ -483,6 +483,7 @@ export const PRATICAS_STEPS: WizardStep[] = [
       { value: "site_pagina", label: "Criação de site ou página" },
       { value: "ia", label: "Ferramentas de inteligência artificial" },
       { value: "redes_sociais", label: "Redes sociais para divulgar trabalho" },
+      { value: "outro", label: "Outra" },
       { value: "nenhuma", label: "Nenhuma destas" },
     ],
     minSelect: 1,
