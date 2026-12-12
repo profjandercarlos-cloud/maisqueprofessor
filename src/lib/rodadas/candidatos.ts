@@ -15,6 +15,8 @@ export type CandidatoDoCatalogo = {
   ideiaId: string;
   nome: string;
   ficha: FichaIdeia;
+  /** Remuneração mensal do dono no cenário de 5 anos do catálogo (simulação, não promessa). */
+  remuneracaoEstimada?: number;
 };
 
 export type CondicoesDaPessoa = {
@@ -23,7 +25,11 @@ export type CondicoesDaPessoa = {
   soPortugues: boolean;
   naoAceitaVender: boolean;
   naoAceitaExposicao: boolean;
+  /** Máximo de horas por semana que a pessoa disse ter; null se não respondeu. */
+  horasMaximas: number | null;
 };
+
+const HORAS_MAXIMAS: Record<string, number> = { ate_3: 3, de_4_a_6: 6, de_7_a_10: 10, de_11_a_15: 15, mais_de_15: 60 };
 
 const ORDEM_DE_INVESTIMENTO = ["SEM_INVESTIMENTO", "ATE_300", "DE_300_A_1000", "ACIMA_DE_1000"] as const;
 const nivel = (v: string) => ORDEM_DE_INVESTIMENTO.indexOf(v as (typeof ORDEM_DE_INVESTIMENTO)[number]);
@@ -33,7 +39,9 @@ export function lerCondicoes(answers: Record<string, unknown> | null | undefined
   const cidade = deepGet(answers, ["blocoPraticas", "cidadePresencial"]);
   const idiomas = deepGet(answers, ["blocoPraticas", "idiomas"]);
   const pref = (deepGet(answers, ["blocoD", "preferenciasEstruturais"]) ?? {}) as Record<string, string>;
+  const horas = deepGet(answers, ["blocoPraticas", "horasPorSemana"]);
   return {
+    horasMaximas: typeof horas === "string" ? (HORAS_MAXIMAS[horas] ?? null) : null,
     investimento: typeof inv === "string" && nivel(inv) >= 0 ? (inv as CondicoesDaPessoa["investimento"]) : null,
     soOnline: typeof cidade === "string" && cidade.endsWith("_online"),
     soPortugues: idiomas === "so_portugues",
@@ -57,11 +65,18 @@ function regrasReais(cond: CondicoesDaPessoa): Regra[] {
   return regras;
 }
 
-function regrasDeMotivo(motivos: MotivoDeDispensa[]): Regra[] {
+// Os motivos sem dado no catálogo (pouco mercado, retorno demorado, não me vejo, outro) ficam para a IA.
+function regrasDeMotivo(motivos: MotivoDeDispensa[], condicoes: CondicoesDaPessoa, pisoDeRetorno: number | null): Regra[] {
   const regras: Regra[] = [];
   for (const m of motivos) {
+    if (m === "RETORNO_BAIXO" && pisoDeRetorno !== null) regras.push((c) => (c.remuneracaoEstimada ?? 0) > pisoDeRetorno);
+    if (m === "EXIGE_TEMPO" && condicoes.horasMaximas !== null) {
+      const horas = condicoes.horasMaximas;
+      regras.push((c) => c.ficha.horasSemanaInicio.minimo <= horas);
+    }
+    if (m === "PERTO_DEMAIS_DA_SALA") regras.push((c) => c.ficha.distanciaDaEducacao !== "proxima");
     if (m === "TECNICO_DEMAIS") regras.push((c) => c.ficha.barreiraTecnica !== "alta");
-    if (m === "DEPENDE_DE_VENDER_PARA_EMPRESAS") regras.push((c) => !(c.ficha.clienteTipico === "empresas" && c.ficha.exigeVender !== "baixa"));
+    if (m === "DEPENDE_DE_VENDER_PARA_EMPRESAS") regras.push((c) => c.ficha.exigeVender !== "alta");
     if (m === "EXIGE_INVESTIMENTO") regras.push((c) => nivel(c.ficha.investimentoInicial) <= 1);
     if (m === "LONGE_DA_EDUCACAO") regras.push((c) => c.ficha.distanciaDaEducacao !== "distante");
   }
@@ -81,14 +96,16 @@ export function filtrarCandidatos(args: {
   condicoes: CondicoesDaPessoa;
   motivos: MotivoDeDispensa[];
   minimo: number;
+  /** Maior remuneração estimada entre os dispensados por "retorno baixo": só vale o que passa dela. */
+  pisoDeRetorno?: number | null;
 }): SelecaoDeCandidatos {
-  const { todos, jaOferecidas, condicoes, motivos, minimo } = args;
+  const { todos, jaOferecidas, condicoes, motivos, minimo, pisoDeRetorno = null } = args;
   const base = todos.filter((c) => !jaOferecidas.has(c.origemId));
 
   const aplicar = (lista: CandidatoDoCatalogo[], regras: Regra[]) => lista.filter((c) => regras.every((r) => r(c)));
 
   const reais = regrasReais(condicoes);
-  const daMotivacao = regrasDeMotivo(motivos);
+  const daMotivacao = regrasDeMotivo(motivos, condicoes, pisoDeRetorno);
 
   // 1) tudo: restrições reais + motivos
   let pool = aplicar(base, [...reais, ...daMotivacao]);

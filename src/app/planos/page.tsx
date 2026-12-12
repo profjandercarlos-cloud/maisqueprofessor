@@ -132,7 +132,7 @@ export default async function CriarMinhaRendaPage({ searchParams }: PageProps<"/
 
       {erro === "motivo" ? (
         <p className="mb-5 rounded-lg bg-gold-soft px-4 py-3 text-[13.5px] leading-[1.55] text-ink">
-          Escolha o motivo para dispensar o negócio. Isso melhora as próximas opções.
+          Marque pelo menos um motivo para dispensar o negócio. Isso melhora as próximas opções.
         </p>
       ) : null}
 

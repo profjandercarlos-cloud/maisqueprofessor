@@ -5,6 +5,7 @@ import {
   MOTIVO_NAO_CABE,
   MOTIVO_SOBRA_DA_RODADA,
   MOTIVO_TROCADO_NA_RODADA_FINAL,
+  lerMotivos,
   vagasOcupadas,
 } from "@/lib/rodadas/vagas";
 
@@ -14,6 +15,12 @@ const ROTULO_DO_MOTIVO: Record<string, string> = {
   [MOTIVO_TROCADO_NA_RODADA_FINAL]: "Trocado por um novo na última busca",
   [MOTIVO_SOBRA_DA_RODADA]: "Sobra da criação livre (nunca foi mostrada)",
 };
+
+function descreverMotivos(salvo: string | null): string {
+  const { codigos, texto } = lerMotivos(salvo);
+  const rotulos = codigos.map((c) => ROTULO_DO_MOTIVO[c] ?? c).join("; ") || "sem motivo";
+  return texto ? `${rotulos} ("${texto}")` : rotulos;
+}
 
 const card = "rounded-lg border border-line bg-paper-raised p-4";
 
@@ -70,7 +77,7 @@ export default async function FluxoAdminPage() {
 
   const estadoDoNegocio = (p: (typeof linhas)[number]["negocios"][number]) => {
     if (p.plan) return `Plano criado (${p.plan.status === "ATIVO" ? "em execução" : "pausado"})`;
-    if (p.status === "REJEITADA") return `Dispensado: ${ROTULO_DO_MOTIVO[p.motivoDispensa ?? ""] ?? p.motivoDispensa ?? "sem motivo"}`;
+    if (p.status === "REJEITADA") return `Dispensado: ${descreverMotivos(p.motivoDispensa)}`;
     if (p.status === "APROVADA") return "Guardado";
     return p.reabertaEm ? "Devolvido à pessoa" : "Oferecido, sem decisão";
   };

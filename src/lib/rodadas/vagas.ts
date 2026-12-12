@@ -11,12 +11,20 @@ export const LIMITE_DE_VAGAS = 3;
 export const RODADAS_DO_CATALOGO = 2;
 export const RODADA_FINAL = RODADAS_DO_CATALOGO + 1; // a criação livre
 
+export const GRUPOS_DE_MOTIVOS = ["Sobre o retorno", "Sobre o que exige", "Sobre você"] as const;
+
 export const MOTIVOS_DE_DISPENSA = [
-  { value: "TECNICO_DEMAIS", label: "Exige conhecimento técnico demais" },
-  { value: "DEPENDE_DE_VENDER_PARA_EMPRESAS", label: "Depende de vender para empresas" },
-  { value: "EXIGE_INVESTIMENTO", label: "Exige mais investimento do que posso fazer" },
-  { value: "NAO_ME_VEJO", label: "Não me vejo fazendo isso" },
-  { value: "LONGE_DA_EDUCACAO", label: "É longe demais da educação" },
+  { value: "POUCO_MERCADO", grupo: "Sobre o retorno", label: "Acho que tem pouco mercado ou muita concorrência" },
+  { value: "RETORNO_BAIXO", grupo: "Sobre o retorno", label: "O retorno financeiro parece baixo" },
+  { value: "RETORNO_DEMORADO", grupo: "Sobre o retorno", label: "Vai demorar demais para dar dinheiro" },
+  { value: "TECNICO_DEMAIS", grupo: "Sobre o que exige", label: "Exige conhecimento técnico demais" },
+  { value: "EXIGE_INVESTIMENTO", grupo: "Sobre o que exige", label: "Exige mais investimento do que posso fazer" },
+  { value: "EXIGE_TEMPO", grupo: "Sobre o que exige", label: "Exige mais tempo do que tenho" },
+  { value: "DEPENDE_DE_VENDER_PARA_EMPRESAS", grupo: "Sobre o que exige", label: "Depende muito de vender e conquistar clientes" },
+  { value: "NAO_ME_VEJO", grupo: "Sobre você", label: "Não me vejo fazendo isso" },
+  { value: "LONGE_DA_EDUCACAO", grupo: "Sobre você", label: "É longe demais da educação" },
+  { value: "PERTO_DEMAIS_DA_SALA", grupo: "Sobre você", label: "É parecido demais com a sala de aula" },
+  { value: "OUTRO", grupo: "Sobre você", label: "Outro motivo" },
 ] as const;
 
 export type MotivoDeDispensa = (typeof MOTIVOS_DE_DISPENSA)[number]["value"];
@@ -28,6 +36,20 @@ export const MOTIVO_SOBRA_DA_RODADA = "SOBRA_DA_RODADA"; // a criação livre ge
 
 export function motivoValido(valor: string): valor is MotivoDeDispensa {
   return MOTIVOS_DE_DISPENSA.some((m) => m.value === valor);
+}
+
+// A pessoa pode marcar vários motivos e escrever um. No banco eles vivem num campo só:
+// "POUCO_MERCADO,RETORNO_BAIXO|texto livre". Os motivos internos (sistema) ficam sozinhos.
+export function codificarMotivos(motivos: MotivoDeDispensa[], texto = ""): string {
+  const limpo = texto.replace(/\s+/g, " ").trim().slice(0, 200);
+  return limpo ? `${motivos.join(",")}|${limpo}` : motivos.join(",");
+}
+
+export function lerMotivos(salvo: string | null | undefined): { codigos: string[]; texto: string } {
+  if (!salvo) return { codigos: [], texto: "" };
+  const corte = salvo.indexOf("|");
+  const codigos = (corte === -1 ? salvo : salvo.slice(0, corte)).split(",").filter(Boolean);
+  return { codigos, texto: corte === -1 ? "" : salvo.slice(corte + 1) };
 }
 
 export type StatusDoNegocio = "PENDENTE" | "APROVADA" | "REJEITADA";
@@ -156,7 +178,8 @@ export function podeTrocarPor(args: { guardado: NegocioDoFluxo; novo: NegocioDoF
 export function motivosParaProximaRodada(negocios: { status: StatusDoNegocio; motivoDispensa?: string | null }[]): MotivoDeDispensa[] {
   const motivos = new Set<MotivoDeDispensa>();
   for (const n of negocios) {
-    if (n.status === "REJEITADA" && n.motivoDispensa && motivoValido(n.motivoDispensa)) motivos.add(n.motivoDispensa);
+    if (n.status !== "REJEITADA") continue;
+    for (const codigo of lerMotivos(n.motivoDispensa).codigos) if (motivoValido(codigo)) motivos.add(codigo);
   }
   return [...motivos];
 }

@@ -44,11 +44,12 @@ describe("lerCondicoes", () => {
       soPortugues: true,
       naoAceitaVender: true,
       naoAceitaExposicao: false,
+      horasMaximas: null,
     });
   });
 
   it("sem respostas não restringe nada", () => {
-    expect(lerCondicoes(null)).toEqual({ investimento: null, soOnline: false, soPortugues: false, naoAceitaVender: false, naoAceitaExposicao: false });
+    expect(lerCondicoes(null)).toEqual({ investimento: null, soOnline: false, soPortugues: false, naoAceitaVender: false, naoAceitaExposicao: false, horasMaximas: null });
   });
 });
 
@@ -93,6 +94,23 @@ describe("filtrarCandidatos", () => {
     const r = filtrarCandidatos({ ...base, todos, motivos: ["TECNICO_DEMAIS"], minimo: 2 });
     expect(r.candidatos).toHaveLength(2);
     expect(r.afrouxouRestricoes).toBe(false);
+  });
+
+  it("'retorno baixo' só deixa passar quem tem estimativa maior que a dispensada", () => {
+    const todos = [{ ...c("menor"), remuneracaoEstimada: 8000 }, { ...c("maior"), remuneracaoEstimada: 12000 }];
+    const r = filtrarCandidatos({ ...base, todos, motivos: ["RETORNO_BAIXO"], pisoDeRetorno: 9000 });
+    expect(r.candidatos.map((x) => x.origemId)).toEqual(["maior"]);
+  });
+
+  it("'exige tempo' respeita as horas que a pessoa tem; 'perto demais da sala' tira as próximas da educação", () => {
+    const todos = [
+      c("leve", { horasSemanaInicio: { minimo: 4, maximo: 8 } }),
+      c("pesada", { horasSemanaInicio: { minimo: 12, maximo: 20 } }),
+      c("escolar", { distanciaDaEducacao: "proxima" }),
+    ];
+    const condicoes = lerCondicoes({ blocoPraticas: { horasPorSemana: "de_4_a_6" } });
+    const r = filtrarCandidatos({ ...base, todos, condicoes, motivos: ["EXIGE_TEMPO", "PERTO_DEMAIS_DA_SALA"] });
+    expect(r.candidatos.map((x) => x.origemId)).toEqual(["leve"]);
   });
 
   it("só afrouxa as condições reais em último caso, e avisa que afrouxou", () => {

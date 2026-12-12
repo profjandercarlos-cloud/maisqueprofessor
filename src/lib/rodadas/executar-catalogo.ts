@@ -17,7 +17,7 @@ import { lerFicha } from "@/lib/ideias/ficha";
 import { negocioDeIdeia } from "@/lib/ideias/para-negocio";
 import { deepGet } from "@/lib/wizard/deep-set";
 import { filtrarCandidatos, lerCondicoes, type CandidatoDoCatalogo } from "./candidatos";
-import { motivoValido, type MotivoDeDispensa } from "./vagas";
+import { lerMotivos, motivoValido, type MotivoDeDispensa } from "./vagas";
 
 // Quantas ideias precisam sobrar depois dos filtros para a IA ter o que escolher.
 const MINIMO_DE_CANDIDATOS = 12;
@@ -32,7 +32,10 @@ export async function carregarCatalogoAprovado(): Promise<(CandidatoDoCatalogo &
   for (const i of ideias) {
     const ficha = lerFicha(i.ficha);
     const conteudo = lerConteudo(i.conteudo);
-    if (ficha && conteudo) out.push({ origemId: i.origemId, ideiaId: i.id, nome: i.nome, ficha, conteudo });
+    if (ficha && conteudo) {
+      const remuneracaoEstimada = conteudo.cincoAnos.simulacao.remuneracaoDono;
+      out.push({ origemId: i.origemId, ideiaId: i.id, nome: i.nome, ficha, conteudo, remuneracaoEstimada });
+    }
   }
   return out;
 }
@@ -70,7 +73,7 @@ export async function executarRodadaDoCatalogo(roundId: string): Promise<void> {
 
     const rodadasDoDiagnostico = await db.generationRound.findMany({
       where: { diagnosticId: diagnostic.id },
-      include: { possibilities: { select: { ideiaId: true, titulo: true, status: true } } },
+      include: { possibilities: { select: { ideiaId: true, titulo: true, status: true, motivoDispensa: true } } },
     });
     const jaMostrados = rodadasDoDiagnostico.flatMap((r) => r.possibilities);
     const idsJaMostrados = new Set(jaMostrados.map((p) => p.ideiaId).filter((x): x is string => !!x));
@@ -80,7 +83,14 @@ export async function executarRodadaDoCatalogo(roundId: string): Promise<void> {
     const jaOferecidas = new Set(catalogo.filter((c) => idsJaMostrados.has(c.ideiaId)).map((c) => c.origemId));
 
     const motivos = ((round.motivosDaRodada as string[] | null) ?? []).filter(motivoValido) as MotivoDeDispensa[];
+    // Dispensados por "retorno baixo": as próximas opções precisam ter estimativa maior que a deles.
+    const poucoRetorno = new Set(
+      jaMostrados.filter((p) => lerMotivos(p.motivoDispensa).codigos.includes("RETORNO_BAIXO")).map((p) => p.ideiaId),
+    );
+    const estimativas = catalogo.filter((c) => poucoRetorno.has(c.ideiaId)).map((c) => c.remuneracaoEstimada ?? 0);
+
     const { candidatos, afrouxouRestricoes } = filtrarCandidatos({
+      pisoDeRetorno: estimativas.length > 0 ? Math.max(...estimativas) : null,
       todos: catalogo,
       jaOferecidas,
       condicoes: lerCondicoes(answers),
@@ -90,6 +100,7 @@ export async function executarRodadaDoCatalogo(roundId: string): Promise<void> {
     if (candidatos.length === 0) throw new Error("Não sobrou nenhuma ideia do catálogo para oferecer a esta pessoa.");
 
     const quantidade = Math.min(round.vagas, candidatos.length);
+    const textosDosMotivos = jaMostrados.map((p) => lerMotivos(p.motivoDispensa).texto).filter(Boolean);
     const guardados = jaMostrados.filter((p) => p.status === "APROVADA").map((p) => p.titulo);
 
     let escolhas = validarEscolhas(
@@ -99,6 +110,7 @@ export async function executarRodadaDoCatalogo(roundId: string): Promise<void> {
         quantidade,
         guardados,
         motivos,
+        textosDosMotivos,
         afrouxouRestricoes,
       }),
       candidatos,

@@ -7,7 +7,8 @@ REGRAS DA ESCOLHA
 - Combine pelo que a pessoa FEZ e pelo que ela quer e aceita (capacidades demonstradas nas situações reais, áreas que aceita aprender, formatos aceitos, o que recusa, meta e prazo, públicos que alcança, condições práticas). Habilidade que ela ainda não tem NÃO elimina um negócio: o plano a ensinará. Mas uma barreira grande que ela mesma rejeitou, sim.
 - Respeite as condições práticas: horas por semana, investimento, atendimento presencial ou online, idiomas, ferramentas que já usa.
 - Quando a quantidade for 3 ou mais, as escolhas devem vir de pelo menos 2 famílias de trabalho diferentes. Quando a pessoa já guardou negócios, prefira algo que complemente ou seja diferente do que ela já tem, a menos que nada mais combine.
-- Se foram informados MOTIVOS de dispensa de uma rodada anterior, trate-os como pedido da pessoa: evite o que os motivos apontam.
+- Se foram informados MOTIVOS de dispensa de uma rodada anterior, trate-os como pedido da pessoa: evite o que os motivos apontam. "Pouco mercado ou muita concorrência": prefira negócios com cliente claro e acessível a ela e não repita ideias parecidas. "Retorno baixo": prefira remuneração estimada maior. "Demora para dar dinheiro": prefira primeiro serviço simples, que possa ser cobrado cedo.
+- A remuneração estimada é uma simulação de 5 anos, não é promessa: NUNCA cite valores nos textos.
 - Marque exatamente UM negócio como melhorCombinacao (o que mais combina no geral).
 
 REGRAS DO TEXTO (para cada negócio escolhido)

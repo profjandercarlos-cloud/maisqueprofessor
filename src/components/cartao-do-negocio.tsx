@@ -3,7 +3,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { activatePlan } from "@/app/planos/actions";
 import { comecarNegocio, dispensarNegocio, guardarNegocio, trocarPorNovo } from "@/app/planos/rodadas-actions";
 import type { NegocioDaPessoa } from "@/lib/rodadas/fluxo";
-import { MOTIVOS_DE_DISPENSA } from "@/lib/rodadas/vagas";
+import { GRUPOS_DE_MOTIVOS, MOTIVOS_DE_DISPENSA } from "@/lib/rodadas/vagas";
 
 const bloco = "mb-1 font-mono text-[10.5px] tracking-[0.06em] text-gold uppercase";
 const texto = "text-[14px] leading-[1.6] text-ink";
@@ -136,13 +136,22 @@ export function CartaoDoNegocio({
             <details className="group">
               <summary className="cursor-pointer text-[13px] font-semibold text-ink-muted hover:text-ink">Não é para mim</summary>
               <form action={dispensarNegocio.bind(null, n.id)} className="mt-3 flex flex-col gap-2.5 rounded-lg border border-line bg-paper p-4">
-                <p className="text-[13.5px] font-semibold text-ink">Por que este negócio não serve? (isso melhora as próximas opções)</p>
-                {MOTIVOS_DE_DISPENSA.map((m, i) => (
-                  <label key={m.value} className="flex items-start gap-2.5 text-[13.5px] text-ink">
-                    <input type="radio" name="motivo" value={m.value} required={i === 0} className="mt-[3px] accent-[var(--petrol)]" />
-                    <span>{m.label}</span>
-                  </label>
+                <p className="text-[13.5px] font-semibold text-ink">Por que este negócio não serve? Marque o que se aplica (isso melhora as próximas opções).</p>
+                {GRUPOS_DE_MOTIVOS.map((grupo) => (
+                  <fieldset key={grupo} className="flex flex-col gap-2">
+                    <legend className="mb-1.5 font-mono text-[10.5px] tracking-[0.06em] text-gold uppercase">{grupo}</legend>
+                    {MOTIVOS_DE_DISPENSA.filter((m) => m.grupo === grupo).map((m) => (
+                      <label key={m.value} className="flex items-start gap-2.5 text-[13.5px] text-ink">
+                        <input type="checkbox" name="motivo" value={m.value} className="mt-[3px] accent-[var(--petrol)]" />
+                        <span>{m.label}</span>
+                      </label>
+                    ))}
+                  </fieldset>
                 ))}
+                <label className="flex flex-col gap-1 text-[13px] text-ink-muted">
+                  Se marcou &quot;Outro motivo&quot;, conte qual (opcional)
+                  <input name="motivo_texto" maxLength={200} className="rounded-md border border-line bg-paper-raised px-3 py-2 text-[13.5px] text-ink" />
+                </label>
                 <SubmitButton
                   pendingText="Dispensando..."
                   className="mt-1 self-start rounded-lg border border-petrol px-4 py-2 text-[13px] font-semibold text-petrol transition-colors hover:bg-gold-soft"

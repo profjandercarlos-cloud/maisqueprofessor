@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  codificarMotivos,
   deveReabrir,
+  lerMotivos,
   guardados,
   sobrasParaFechar,
   melhoresParaReabrir,
@@ -145,6 +147,23 @@ describe("troca na rodada final", () => {
   it("não troca um negócio com plano, nem fora da rodada final", () => {
     expect(podeTrocarPor({ guardado: n("a", "APROVADA", { temPlano: true }), novo: n("b", "PENDENTE"), rodadaDoNovo: 3 })).toBe(false);
     expect(podeTrocarPor({ guardado: n("a", "APROVADA"), novo: n("b", "PENDENTE"), rodadaDoNovo: 2 })).toBe(false);
+  });
+});
+
+describe("vários motivos num campo só", () => {
+  it("grava os códigos e o texto livre, e lê de volta", () => {
+    const salvo = codificarMotivos(["POUCO_MERCADO", "RETORNO_BAIXO"], "  poucas escolas,  na cidade ");
+    expect(lerMotivos(salvo)).toEqual({ codigos: ["POUCO_MERCADO", "RETORNO_BAIXO"], texto: "poucas escolas, na cidade" });
+  });
+
+  it("aceita registro antigo, de um motivo só, e vazio", () => {
+    expect(lerMotivos("NAO_ME_VEJO")).toEqual({ codigos: ["NAO_ME_VEJO"], texto: "" });
+    expect(lerMotivos(null)).toEqual({ codigos: [], texto: "" });
+  });
+
+  it("junta os motivos de vários dispensados", () => {
+    const negocios = [{ status: "REJEITADA" as const, motivoDispensa: "POUCO_MERCADO,RETORNO_BAIXO|x" }];
+    expect(motivosParaProximaRodada(negocios)).toEqual(["POUCO_MERCADO", "RETORNO_BAIXO"]);
   });
 });
 

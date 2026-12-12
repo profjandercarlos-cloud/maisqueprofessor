@@ -10,6 +10,7 @@ import {
   MOTIVO_NAO_CABE,
   MOTIVO_SOBRA_DA_RODADA,
   deveReabrir,
+  lerMotivos,
   melhoresParaReabrir,
   motivosParaProximaRodada,
   sobrasParaFechar,
@@ -33,6 +34,8 @@ export async function criarRodadaLivre(userId: string): Promise<string | null> {
   ];
   if (dispensados.length > 0) linhas.push(`Negócios que ela dispensou (não repita nem proponha variações): ${dispensados.map((n) => n.titulo).join("; ")}.`);
   if (motivos.length > 0) linhas.push(`Motivos que ela deu: ${motivos.map(rotuloDoMotivo).join("; ")}. As novas opções devem responder a isso.`);
+  const escritos = dispensados.map((n) => lerMotivos(n.motivoDispensa).texto).filter(Boolean);
+  if (escritos.length > 0) linhas.push(`O que ela escreveu ao dispensar: ${escritos.join("; ")}.`);
   if (guardados.length > 0) linhas.push(`Negócios que ela guardou (as novas devem ser diferentes ou complementares): ${guardados.map((n) => n.titulo).join("; ")}.`);
 
   const round = await db.generationRound.create({

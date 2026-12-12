@@ -12,6 +12,7 @@ import { carregarFluxo } from "@/lib/rodadas/fluxo";
 import { criarRodadaLivre, fecharSobrasSeCompleto, reabrirSeNecessario } from "@/lib/rodadas/livre";
 import {
   MOTIVO_TROCADO_NA_RODADA_FINAL,
+  codificarMotivos,
   motivoValido,
   motivosParaProximaRodada,
   podeDispensar,
@@ -73,14 +74,15 @@ export async function guardarNegocio(possibilityId: string) {
 // "Não é para mim": some para a pessoa e fica registrado com o motivo. Negócio com plano não sai.
 export async function dispensarNegocio(possibilityId: string, formData: FormData) {
   const user = await requireActiveAccess();
-  const motivo = String(formData.get("motivo") ?? "");
+  const motivos = formData.getAll("motivo").map(String).filter(motivoValido);
+  const texto = String(formData.get("motivo_texto") ?? "");
   const p = await negocioDaPessoa(user.id, possibilityId);
-  if (!p || !motivoValido(motivo)) redirect(`${VOLTAR}?erro=motivo`);
+  if (!p || motivos.length === 0) redirect(`${VOLTAR}?erro=motivo`);
 
   if (podeDispensar(p.fluxo)) {
     await db.possibility.update({
       where: { id: possibilityId },
-      data: { status: "REJEITADA", motivoDispensa: motivo, dispensadaEm: new Date() },
+      data: { status: "REJEITADA", motivoDispensa: codificarMotivos(motivos, texto), dispensadaEm: new Date() },
     });
     // Se a pessoa ficou sem nenhum negócio depois da última rodada, devolvemos os melhores que ela dispensou.
     await reabrirSeNecessario(user.id);

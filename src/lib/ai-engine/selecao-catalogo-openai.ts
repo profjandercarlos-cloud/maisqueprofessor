@@ -29,6 +29,7 @@ export function linhaDoCandidato(c: CandidatoDoCatalogo): string {
     `outro idioma: ${f.exigeOutroIdioma ? "sim" : "não"}`,
     `distância da educação: ${rotulo(DISTANCIAS, f.distanciaDaEducacao)}`,
     `para iniciante: ${rotulo(DIFICULDADES, f.dificuldadeParaIniciante)}`,
+    `remuneração mensal estimada do dono em 5 anos (simulação): R$ ${Math.round(c.remuneracaoEstimada ?? 0)}`,
     `capacidades: ${f.capacidades.join(", ")}`,
     `áreas: ${f.areasParaAprender.join(", ")}`,
     `perfil: ${f.perfilCompacto}`,
@@ -80,6 +81,7 @@ export type EntradaDaSelecao = {
   quantidade: number;
   guardados: string[]; // nomes dos negócios que ela já guardou
   motivos: MotivoDeDispensa[];
+  textosDosMotivos?: string[]; // o que a pessoa escreveu em "Outro motivo"
   afrouxouRestricoes: boolean;
 };
 
@@ -97,6 +99,9 @@ export async function escolherNoCatalogoOpenAI(entrada: EntradaDaSelecao): Promi
         .map((m) => MOTIVOS_DE_DISPENSA.find((x) => x.value === m)?.label ?? m)
         .join("\n- ")}`,
     );
+  }
+  if (entrada.textosDosMotivos?.length) {
+    partes.push(`O QUE A PESSOA ESCREVEU AO DISPENSAR:\n- ${entrada.textosDosMotivos.join("\n- ")}`);
   }
   if (entrada.afrouxouRestricoes) {
     partes.push(
