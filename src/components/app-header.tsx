@@ -1,7 +1,7 @@
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AppLogoMark } from "@/components/app-logo-mark";
 import { Medal } from "@/components/medal";
-import { PapelIcon, PAPEL_LABELS } from "@/components/papel-icon";
+import { PapelIcon } from "@/components/papel-icon";
 import { loadActivePlanBadge } from "@/lib/plano/active-plan-badge";
 import { carregarTotalDePresencas } from "@/lib/presenca/cabecalho";
 import { LEVEL_ORDER } from "@/lib/plano/evolucao";
@@ -45,7 +45,7 @@ export async function AppHeader({ progressLabel }: { progressLabel?: string }) {
             {badge ? (
               <div
                 className="flex items-center gap-2"
-                title={`${PAPEL_LABELS[badge.papel]}. Medalhas do plano ativo: cada marco concluído conquista uma.`}
+                title="Medalhas do negócio em execução: cada marco concluído conquista uma."
               >
                 <PapelIcon papel={badge.papel} className="h-4 w-4 shrink-0 text-petrol" />
                 <div className="flex items-center gap-1">
@@ -91,7 +91,7 @@ export async function AppHeader({ progressLabel }: { progressLabel?: string }) {
           {badge ? (
             <div
               className="flex items-center gap-2.5 border-l border-line pl-3 xl:border-l-0 xl:pl-0"
-              title={`${PAPEL_LABELS[badge.papel]}. Medalhas do plano ativo: cada marco concluído conquista uma.`}
+              title="Medalhas do negócio em execução: cada marco concluído conquista uma."
             >
               <PapelIcon papel={badge.papel} className="h-[17px] w-[17px] shrink-0 text-petrol" />
               <span className="h-4 w-px bg-line" />
