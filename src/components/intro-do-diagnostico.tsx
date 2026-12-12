@@ -7,7 +7,7 @@ const PASSOS: { titulo: string; texto: string }[] = [
   {
     titulo: "Negócios",
     texto:
-      "Com as suas respostas, escolhemos 3 negócios para você, com o motivo de cada escolha. Se algum não servir, é só dizer por quê, que buscamos outras opções.",
+      "A sua experiência, as suas habilidades e competências e o seu momento de vida mostram os 3 negócios mais adequados para você, com o porquê de cada um. Se algum não servir, é só dizer o motivo, que buscamos outras opções.",
   },
   {
     titulo: "Começar",

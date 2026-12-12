@@ -83,8 +83,8 @@ export default async function CriarMinhaRendaPage({ searchParams }: PageProps<"/
       <h1 className="mb-2 font-serif text-2xl font-medium tracking-tight text-petrol">Criar minha renda</h1>
       <p className="mb-6 max-w-[60ch] text-[14.5px] leading-[1.6] text-ink-muted">
         {tem
-          ? "Estes são os negócios escolhidos para você. Comece o que fizer mais sentido: o plano de ações é montado para o seu caso."
-          : "Responda o diagnóstico e receba negócios escolhidos para você, com o passo a passo para começar o que escolher."}
+          ? "Com base nas suas respostas, estes são os negócios mais adequados para você neste momento. Comece o que fizer mais sentido: o plano de ações é montado para o seu caso."
+          : "Responda o diagnóstico para descobrir quais negócios combinam com a sua experiência, as suas habilidades e o seu momento de vida, com o passo a passo para começar."}
       </p>
 
       {msg === "enviada" ? (
@@ -144,12 +144,13 @@ export default async function CriarMinhaRendaPage({ searchParams }: PageProps<"/
       {!diagnostic || emAndamento ? (
         <section className="rounded-[var(--radius-app)] border border-gold bg-gold-soft p-6">
           <h2 className="mb-2 font-serif text-[22px] leading-[1.2] font-medium tracking-tight text-petrol">
-            Receba negócios feitos para você.
+            Descubra os negócios mais adequados para você.
           </h2>
           <p className="mb-5 max-w-[52ch] text-[15px] leading-[1.6] text-ink">
-            Você responde 21 perguntas sobre o que já fez, o que sabe e as suas condições. Com isso, escolhemos {LIMITE_DE_VAGAS}{" "}
-            negócios para você e, do que você escolher, montamos o passo a passo. Dá para parar e continuar depois: tudo
-            fica salvo.
+            Você responde 21 perguntas sobre o que já viveu: a sua experiência, as habilidades e competências que
+            desenvolveu, o que quer e o momento de vida em que está. São essas respostas que norteiam a escolha: o
+            diagnóstico mostra os {LIMITE_DE_VAGAS} negócios mais adequados para você agora, e explica por quê. Do que
+            você escolher, montamos o passo a passo. Dá para parar e continuar depois: tudo fica salvo.
           </p>
           <a
             href={
@@ -171,7 +172,7 @@ export default async function CriarMinhaRendaPage({ searchParams }: PageProps<"/
             Suas respostas estão salvas.
           </h2>
           <p className="mb-5 max-w-[52ch] text-[15px] leading-[1.6] text-ink">
-            Confira como entendemos o que você contou e veja os negócios escolhidos para você.
+            Confira como entendemos o que você contou e veja os negócios mais adequados para você.
           </p>
           <a href="/diagnostico/concluido" className={botaoPrincipal}>
             Conferir e ver meus negócios →

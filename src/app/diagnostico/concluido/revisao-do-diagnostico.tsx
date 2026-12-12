@@ -10,7 +10,7 @@ export function CarregandoRevisao() {
     <div className="mb-6 rounded-[var(--radius-app)] border border-line bg-paper-raised p-5" role="status">
       <p className="font-serif text-[18px] font-medium tracking-tight text-petrol">Lendo as suas respostas...</p>
       <p className="mt-1 text-[13.5px] text-ink-muted motion-safe:animate-pulse">
-        Estamos montando um resumo do que entendemos de você, para você conferir antes de escolhermos seus negócios.
+        Estamos montando um resumo do que entendemos de você, para você conferir antes de ver os negócios mais adequados para você.
       </p>
     </div>
   );

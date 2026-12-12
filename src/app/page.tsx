@@ -69,14 +69,14 @@ export default async function Home({
 
   // Para onde levar quem ainda não tem um negócio em execução.
   const proximoPasso = !diagnostic
-    ? { texto: "Responda o diagnóstico e receba negócios escolhidos para você.", label: "Começar o diagnóstico", href: "/diagnostico/intencao" }
+    ? { texto: "Responda o diagnóstico para descobrir os negócios mais adequados à sua experiência, às suas habilidades e ao seu momento de vida.", label: "Começar o diagnóstico", href: "/diagnostico/intencao" }
     : diagnostic.status === "EM_ANDAMENTO"
       ? {
           texto: "Continue o diagnóstico de onde parou: suas respostas estão salvas.",
           label: "Continuar o diagnóstico",
           href: `/diagnostico/${getResumeSlug(diagnostic.intention, diagnostic.answers as Record<string, unknown>)}`,
         }
-      : { texto: "Veja os negócios escolhidos para você e comece o que fizer mais sentido.", label: "Ver meus negócios", href: "/planos" };
+      : { texto: "Veja os negócios mais adequados para você e comece o que fizer mais sentido.", label: "Ver meus negócios", href: "/planos" };
 
   const acoes = activePlan?.acoes ?? [];
   const planoNovo = acoes.length > 0 && acoes.some((a) => a.itens.length > 0);
