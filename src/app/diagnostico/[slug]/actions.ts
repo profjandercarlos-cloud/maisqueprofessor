@@ -134,7 +134,9 @@ export async function saveStep(slug: string, formData: FormData) {
       }
       const min = step.minSelect ?? 0;
       const max = step.maxSelect ?? Infinity;
-      if (values.length < min) {
+      if (values.length > 1 && values.includes("nenhuma")) {
+        errorMessage = 'A opção "Nenhuma" não combina com as outras: marque só ela, ou só as que se aplicam.';
+      } else if (values.length < min) {
         errorMessage = `Selecione pelo menos ${min}.`;
       } else if (values.length > max) {
         errorMessage = `Selecione no máximo ${max}.`;

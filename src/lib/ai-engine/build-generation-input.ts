@@ -45,6 +45,17 @@ function recusas(rota: Diagnostic["rotaProfissional"], answers: Record<string, u
     });
 }
 
+// "Nenhuma" significa que a pessoa não recusa nenhuma forma de receber.
+function formasDeReceitaRecusadas(rota: Diagnostic["rotaProfissional"], answers: Record<string, unknown>): string[] {
+  const step = getStepBySlug("criacao-modelos-receita", rota);
+  if (!step || step.type !== "multi-select") return [];
+  const values = deepGet(answers, step.path);
+  if (!Array.isArray(values)) return [];
+  return values
+    .filter((v) => v !== "nenhuma")
+    .map((v) => `Forma de receita que prefere evitar: ${step.options.find((o) => o.value === v)?.label ?? String(v)}`);
+}
+
 export function buildEntradaEconomica(
   diagnostic: Pick<Diagnostic, "rotaProfissional" | "answers">,
 ): EntradaEconomica {
@@ -71,9 +82,9 @@ export function buildEntradaEconomica(
       rota === "CRIACAO_VALOR" || rota === "EXPLORACAO"
         ? multiSelectLabels(rota, "criacao-familias-preferidas", answers)
         : [],
-    modelosDeRemuneracaoAceitos:
-      rota === "CRIACAO_VALOR" ? multiSelectLabels(rota, "criacao-modelos-receita", answers) : [],
-    recusasEPreferencias: recusas(rota, answers),
+    // O diagnóstico pergunta o que a pessoa quer EVITAR (não o que aceita): entra como recusa.
+    modelosDeRemuneracaoAceitos: [],
+    recusasEPreferencias: [...recusas(rota, answers), ...formasDeReceitaRecusadas(rota, answers)],
     metaFinanceiraMensal,
     // O diagnóstico não pergunta a distinção renda líquida x faturamento
     // separadamente — sempre "não informada" até isso virar uma pergunta própria.
