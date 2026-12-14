@@ -20,31 +20,6 @@ export const EXEMPLOS_DE_RESPOSTA: Record<string, ExemploDeResposta> = {
     fraco: "Situação: tinha muita coisa para fazer.\nO que fiz e o resultado: ajudei a organizar e dei apoio à equipe. Com isso, ficou tudo melhor.",
     porque: "Não diz o que aconteceu, o que VOCÊ fez, nem o que mudou de concreto.",
   },
-  "situacao-real-2": {
-    bom: "Situação: o grupo de pais do WhatsApp virou confusão: mensagens repetidas, avisos perdidos, gente saindo.\nO que fiz e o resultado: criei três regras simples, passei a fixar um aviso por semana e comecei a reunir as dúvidas numa lista única. Com isso, as mensagens caíram pela metade e ninguém mais perdeu a data das reuniões.",
-    fraco: "Situação: um problema na escola.\nO que fiz e o resultado: participei da solução junto com todos. Com isso, melhorou.",
-    porque: "Fala de um problema sem contar qual foi, e a sua parte some no meio do grupo.",
-  },
-  "contribuicao-diferenciada": {
-    bom: "Eu costumo deixar tudo pronto antes: reviso os detalhes, antecipo o que pode dar errado e deixo um roteiro escrito. Por isso os eventos que organizo raramente têm imprevistos.",
-    fraco: "Sou criativo, responsável e comunicativo.",
-    porque: "São qualidades. A pergunta pede uma ação que dê para observar.",
-  },
-  "curiosidade-espontanea": {
-    bom: "Passo horas lendo sobre como cooperativas de agricultura familiar vendem direto para restaurantes e vendo vídeos sobre logística de entrega. Já fiz, por conta própria, uma tabela comparando preços de três feiras.",
-    fraco: "Gosto de tudo um pouco, de ler e de aprender coisas novas.",
-    porque: "Não diz quais assuntos nem o que você faz com eles.",
-  },
-  "aprendizado-desejado": {
-    bom: "Gostaria de aprender técnicas de mediação de conflitos entre pessoas e equipes, e como conduzir uma reunião difícil até um acordo.",
-    fraco: "Gostaria de aprender mais sobre tecnologia.",
-    porque: "É genérico. Falta citar uma ferramenta, uma técnica ou uma área específica.",
-  },
-  "vida-profissional-desejada": {
-    bom: "Daqui a 3 anos quero trabalhar de casa em três dias da semana, escolher meus clientes, ter horário flexível e uma renda mensal estável, resolvendo um problema concreto de pequenas empresas.",
-    fraco: "Quero ser feliz e ganhar bem.",
-    porque: "Não descreve rotina, autonomia, tipo de atividade nem o resultado que você quer produzir.",
-  },
   "meta-financeira-mensal": {
     bom: "Entre R$ 4.000 e R$ 6.000 por mês, líquidos.",
     fraco: "O que Deus quiser / Muito dinheiro.",

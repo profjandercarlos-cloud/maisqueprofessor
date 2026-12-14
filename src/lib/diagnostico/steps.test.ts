@@ -11,9 +11,10 @@ import {
 } from "./steps";
 
 describe("blocos do diagnóstico", () => {
-  it("o Bloco A tem 21 perguntas e o Bloco B tem 11", () => {
+  it("o Bloco A tem 21 perguntas e o Bloco B tem 6, todas de marcar", () => {
     expect(getTotalSteps("A")).toBe(21);
-    expect(getTotalSteps("B")).toBe(11);
+    expect(getTotalSteps("B")).toBe(6);
+    expect(getStepsDoBloco("B").every((s) => s.type === "single-select" || s.type === "multi-select")).toBe(true);
   });
 
   it("nenhuma pergunta está nos dois blocos e todas têm slug e caminho únicos", () => {

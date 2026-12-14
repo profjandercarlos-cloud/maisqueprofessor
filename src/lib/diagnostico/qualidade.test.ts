@@ -76,16 +76,6 @@ describe("avisos de qualidade (não bloqueiam)", () => {
     const b = base({ blocoB: { experienciasAlemDocencia: "Vendi doces por encomenda em 2019 e cuidava de preço e entrega." } });
     expect(avisosDeQualidade(b, "CRIACAO_VALOR").map((x) => x.slug)).not.toContain("experiencias-alem-docencia");
   });
-  it("contribuição que lista qualidades", () => {
-    const a = base({ blocoB: { contribuicaoDiferenciada: "Sou criativa, responsável e muito comunicativa com todos." } });
-    expect(avisosDeQualidade(a, "CRIACAO_VALOR").map((x) => x.slug)).toContain("contribuicao-diferenciada");
-    const b = base({ blocoB: { contribuicaoDiferenciada: "Deixo tudo pronto antes, antecipo o que pode dar errado e monto um roteiro." } });
-    expect(avisosDeQualidade(b, "CRIACAO_VALOR").map((x) => x.slug)).not.toContain("contribuicao-diferenciada");
-  });
-  it("aprendizado genérico", () => {
-    const a = base({ blocoC: { aprendizadoDesejado: "Gostaria de aprender mais sobre tecnologia e coisas novas." } });
-    expect(avisosDeQualidade(a, "CRIACAO_VALOR").map((x) => x.slug)).toContain("aprendizado-desejado");
-  });
   it("meta financeira anual, baixa demais e sem valor", () => {
     const meta = (t: string) => base({ blocoEconomico: { metaFinanceiraMensal: t } });
     expect(avisosDeQualidade(meta("60 mil por ano"), "CRIACAO_VALOR")[0]?.motivo).toMatch(/por ano/);
@@ -109,7 +99,7 @@ describe("avisos de qualidade (não bloqueiam)", () => {
   });
   it("começar sozinho, mas não aceitar trabalhar sozinho", () => {
     const a = base({
-      blocoRota: { criacaoFormaConstrucao: "sozinho_pequeno" },
+      blocoRefino: { formaConstrucao: "sozinho_pequeno" },
       blocoD: { preferenciasEstruturais: { trabalhoSozinho: "nao_aceito" } },
     });
     expect(avisosDeQualidade(a, "CRIACAO_VALOR").map((x) => x.slug)).toContain("preferencias-estruturais");

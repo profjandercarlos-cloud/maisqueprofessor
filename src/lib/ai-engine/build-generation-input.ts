@@ -80,7 +80,7 @@ export function buildEntradaEconomica(
     formasDeTrabalhoSelecionadas: multiSelectLabels(rota, "formatos-aceitos", answers),
     formasDeCriarValorSelecionadas:
       rota === "CRIACAO_VALOR" || rota === "EXPLORACAO"
-        ? multiSelectLabels(rota, "criacao-familias-preferidas", answers)
+        ? multiSelectLabels(rota, "entrega-preferida", answers)
         : [],
     // O diagnóstico pergunta o que a pessoa quer EVITAR (não o que aceita): entra como recusa.
     modelosDeRemuneracaoAceitos: [],

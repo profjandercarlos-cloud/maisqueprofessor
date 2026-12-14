@@ -123,14 +123,9 @@ const TERMOS_DE_SALA: RegExp[] = [
   /\bminhas aulas\b/, /\bplanejamento de aulas?\b/, /\bprovas?\b/, /\bdiario de classe\b/,
 ];
 
-const QUALIDADES = [
-  "criativ", "responsav", "dedicad", "comunicativ", "pacient", "proativ", "empatic", "comprometid",
-  "esforcad", "determinad", "resilient", "flexivel", "organizad", "atencios", "honest", "dinamic",
-];
 
 const CONSUMO = /\b(cursos?|assisti|assisto|assistindo|videos?|podcasts?|youtube|lendo|palestras?|webinars?|li livros?)\b/;
 const TRABALHO = /\b(trabalhei|vendi|criei|montei|organizei|atendi|coordenei|gerenciei|lancei|abri|tive|fui|fiz|prestei|cobrei|contratei|produzi|ministrei|liderei|conduzi|desenvolvi|cuidei)\b/;
-const GENERICAS_DE_APRENDER = ["aprender mais", "de tudo", "qualquer coisa", "nao sei", "coisas novas", "tudo um pouco"];
 
 const FORMATOS_DE_EMPREGO = ["empresa_privada", "setor_publico", "organizacao_social"];
 const FORMATOS_DE_ATUACAO_PROPRIA = [
@@ -168,25 +163,6 @@ export function avisosDeQualidade(
     avisos.push({
       slug: "experiencias-alem-docencia",
       motivo: "Cursos, vídeos e leituras mostram interesse, mas não são experiência. Se houve algo que você fez de fato, vale contar.",
-    });
-  }
-
-  const contribuicao = normalizar(texto("contribuicao-diferenciada"));
-  if (contribuicao) {
-    const qualidades = QUALIDADES.filter((q) => contribuicao.includes(q)).length;
-    if (qualidades >= 2 || (/^(eu )?sou /.test(contribuicao) && qualidades >= 1)) {
-      avisos.push({
-        slug: "contribuicao-diferenciada",
-        motivo: "A resposta descreve qualidades. A pergunta pede o que você faz, uma ação que dê para observar.",
-      });
-    }
-  }
-
-  const aprender = normalizar(texto("aprendizado-desejado"));
-  if (aprender && aprender.length < 160 && GENERICAS_DE_APRENDER.some((g) => aprender.includes(g))) {
-    avisos.push({
-      slug: "aprendizado-desejado",
-      motivo: "A resposta está genérica. Cite algo específico: uma ferramenta, uma técnica ou uma área de conhecimento.",
     });
   }
 

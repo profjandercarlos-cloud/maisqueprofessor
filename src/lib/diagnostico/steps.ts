@@ -3,7 +3,7 @@
 //
 // Estrutura: duas partes do diagnóstico (ver o fim deste arquivo).
 // Bloco A (21 perguntas): o que todos respondem, para casar a pessoa com um negócio do catálogo.
-// Bloco B (11 perguntas): só se ela não encontrar o que procura e for para a criação livre.
+// Bloco B (6 perguntas, todas de marcar): só se ela não encontrar o que procura e for para a criação livre.
 // O produto trata só de criação de negócio: não há mais pergunta de rota nem trilhas de carreira.
 
 import type { RotaProfissional } from "@/generated/prisma/client";
@@ -119,16 +119,6 @@ export const SHARED_STEPS: WizardStep[] = [
     path: ["blocoB", "situacaoReal1"],
   },
   {
-    slug: "situacao-real-2",
-    block: 2,
-    type: "situation",
-    question: "Agora conte outra situação real, diferente da anterior.",
-    helper: "Prefira um contexto, tipo de problema ou público diferente. Isso ajuda a separar uma capacidade transferível de um acontecimento isolado.",
-    fields: SITUATION_FIELDS_1,
-    rejectIfSameAs: ["blocoB", "situacaoReal1"],
-    path: ["blocoB", "situacaoReal2"],
-  },
-  {
     slug: "capacidades-selecionadas",
     block: 2,
     type: "multi-select",
@@ -140,89 +130,8 @@ export const SHARED_STEPS: WizardStep[] = [
     allowOther: true,
     path: ["blocoB", "capacidadesSelecionadas"],
   },
-  {
-    slug: "contribuicao-diferenciada",
-    block: 2,
-    type: "textarea",
-    question: "O que você costuma fazer melhor ou de maneira mais útil do que as pessoas ao seu redor?",
-    helper: 'Descreva uma ação observável. Evite responder apenas com qualidades como "sou criativo" ou "sou responsável".',
-    minChars: 60,
-    maxChars: 700,
-    path: ["blocoB", "contribuicaoDiferenciada"],
-  },
 
   // ===== Bloco C — Interesses e mobilização =====
-  {
-    slug: "curiosidade-espontanea",
-    block: 3,
-    type: "textarea",
-    question: "Sobre quais assuntos, atividades ou problemas você pesquisa espontaneamente?",
-    minChars: 40,
-    maxChars: 700,
-    path: ["blocoC", "curiosidadeEspontanea"],
-  },
-  {
-    slug: "problemas-mobilizadores",
-    block: 3,
-    type: "multi-select",
-    question: "Que tipos de problema mais despertam sua vontade de resolver?",
-    helper: "Escolha até cinco.",
-    options: [
-      { value: "situacoes_confusas", label: "Situações confusas ou difíceis de compreender." },
-      { value: "decisoes_sem_info", label: "Decisões que precisam de informação." },
-      { value: "processos_desorganizados", label: "Processos desorganizados ou com desperdício." },
-      { value: "ideias_que_nao_chegam", label: "Ideias que não conseguem chegar às pessoas." },
-      { value: "barreiras_acesso", label: "Barreiras de acesso, participação ou compreensão." },
-      { value: "pessoas_precisam_desenvolver", label: "Pessoas ou equipes que precisam desenvolver capacidades." },
-      { value: "produtos_servicos_ruins", label: "Produtos ou serviços que poderiam funcionar melhor." },
-      { value: "problemas_administrativos", label: "Problemas administrativos, financeiros ou de organização." },
-      { value: "experiencias_pouco_envolventes", label: "Experiências pouco envolventes ou pouco significativas." },
-      { value: "grupos_pouco_conectados", label: "Grupos pouco conectados ou mobilizados." },
-      { value: "solucao_digital", label: "Problemas que podem receber uma solução digital." },
-      { value: "problemas_de_campo", label: "Problemas práticos que exigem execução de campo." },
-      { value: "outro", label: "Outro" },
-    ],
-    minSelect: 2,
-    maxSelect: 5,
-    allowOther: true,
-    path: ["blocoC", "problemasMobilizadores"],
-  },
-  {
-    slug: "resultados-satisfacao",
-    block: 3,
-    type: "multi-select",
-    question: "Que tipo de resultado faz você sentir que seu trabalho valeu a pena?",
-    helper: "Escolha até quatro.",
-    options: [
-      { value: "fazer_compreender", label: "Fazer alguém compreender algo." },
-      { value: "ajudar_decidir", label: "Ajudar alguém a tomar uma decisão." },
-      { value: "colocar_em_ordem", label: "Colocar algo em ordem." },
-      { value: "melhorar_processo", label: "Melhorar um processo." },
-      { value: "solucao_pratica", label: "Encontrar uma solução prática." },
-      { value: "criar_algo_novo", label: "Criar algo novo." },
-      { value: "experiencia_memoravel", label: "Criar uma experiência agradável ou memorável." },
-      { value: "ver_funcionando", label: "Ver algo que produzi funcionando." },
-      { value: "autonomia_outrem", label: "Ajudar alguém a ganhar autonomia." },
-      { value: "grupo_funcionar_melhor", label: "Fazer um grupo funcionar melhor." },
-      { value: "ampliar_acesso", label: "Ampliar acesso, segurança ou participação." },
-      { value: "outro", label: "Outro" },
-    ],
-    minSelect: 1,
-    maxSelect: 4,
-    allowOther: true,
-    path: ["blocoC", "resultadosSatisfacao"],
-  },
-  {
-    slug: "aprendizado-desejado",
-    block: 3,
-    type: "textarea",
-    question: "Existe algo que você teria vontade de aprender se soubesse que isso poderia virar uma atividade profissional?",
-    helper:
-      'Cite algo específico: uma ferramenta, técnica ou área de conhecimento — não uma qualidade genérica como "gostaria de aprender mais". Não precisa ser algo que você já sabe fazer hoje, nem algo que você já pesquisa por conta própria.',
-    minChars: 50,
-    maxChars: 700,
-    path: ["blocoC", "aprendizadoDesejado"],
-  },
   {
     slug: "areas-para-aprender",
     block: 3,
@@ -244,27 +153,8 @@ export const SHARED_STEPS: WizardStep[] = [
     allowOther: true,
     path: ["blocoC", "areasParaAprender"],
   },
-  {
-    slug: "referencia-inspiradora",
-    block: 3,
-    type: "textarea",
-    question: "Existe alguma profissão, empresa, produto, serviço ou projeto que desperte sua curiosidade? O que chama sua atenção?",
-    optional: true,
-    maxChars: 600,
-    path: ["blocoC", "referenciaInspiradora"],
-  },
 
   // ===== Bloco D — Futuro profissional =====
-  {
-    slug: "vida-profissional-desejada",
-    block: 4,
-    type: "textarea",
-    question: "Como você gostaria que fosse sua vida profissional daqui a alguns anos?",
-    helper: "Fale sobre rotina, autonomia, estabilidade, ambiente, pessoas, crescimento, tipo de atividade e resultado que gostaria de produzir.",
-    minChars: 100,
-    maxChars: 1200,
-    path: ["blocoD", "vidaProfissionalDesejada"],
-  },
   {
     slug: "formatos-aceitos",
     block: 4,
@@ -315,40 +205,12 @@ export const SHARED_STEPS: WizardStep[] = [
     ],
     path: ["blocoD", "preferenciasEstruturais"],
   },
-  {
-    slug: "hipotese-imaginada",
-    block: 4,
-    type: "textarea",
-    question: "Você já imaginou alguma profissão, área, serviço, produto ou negócio? Qual?",
-    helper: "Não precisa ter certeza. Essa resposta será considerada como uma hipótese, não como destino obrigatório.",
-    optional: true,
-    maxChars: 500,
-    path: ["blocoD", "hipoteseImaginada"],
-  },
 ];
 
 // ===== Bloco E — formas de criar valor (antes condicional da rota "criação de valor") =====
 // O produto só trata de criação de negócio: não existe mais a pergunta de rota nem as trilhas de
 // carreira e de exploração.
 export const CRIACAO_STEPS: WizardStep[] = [
-    {
-      slug: "criacao-familias-preferidas",
-      block: 5,
-      type: "multi-select",
-      question: "Que formas de criar valor mais despertam seu interesse?",
-      helper: "Escolha até três. Você não precisa saber como fazer isso ainda.",
-      options: [
-        { value: "servico_especializado", label: "Serviço especializado" },
-        { value: "implementacao_operacao", label: "Implementação ou operação" },
-        { value: "produto_ativo", label: "Produto ou ativo replicável" },
-        { value: "software_ferramenta", label: "Software ou ferramenta digital" },
-        { value: "conteudo", label: "Conteúdo" },
-        { value: "intermediacao_plataforma", label: "Intermediação ou plataforma" },
-        { value: "ainda_nao_sei", label: "Ainda não sei" },
-      ],
-      maxSelect: 3,
-      path: ["blocoRota", "criacaoFamiliasPreferidas"],
-    },
     {
       slug: "criacao-modelos-receita",
       block: 5,
@@ -366,20 +228,6 @@ export const CRIACAO_STEPS: WizardStep[] = [
       minSelect: 1,
       // Caminho novo de propósito: a pergunta antiga guardava o que a pessoa ACEITAVA.
       path: ["blocoRota", "formasDeReceitaEvitadas"],
-    },
-    {
-      slug: "criacao-forma-construcao",
-      block: 5,
-      type: "single-select",
-      question: "Como você imagina construir essa nova atuação?",
-      options: [
-        { value: "sozinho_pequeno", label: "Começar sozinho e manter uma estrutura pequena" },
-        { value: "sozinho_crescer", label: "Começar sozinho e estruturar para crescer" },
-        { value: "com_parceiros", label: "Construir com parceiros" },
-        { value: "dentro_empresa_existente", label: "Desenvolver dentro de uma empresa ou negócio que já existe" },
-        { value: "ainda_nao_sei", label: "Ainda não sei" },
-      ],
-      path: ["blocoRota", "criacaoFormaConstrucao"],
     },
 ];
 
@@ -530,10 +378,127 @@ export const PRATICAS_STEPS: WizardStep[] = [
   },
 ];
 
+// ===== Refino da busca (Bloco B) =====
+// Só pedidas quando a pessoa não encontra o que procura no catálogo. Todas de marcar; "Outro" abre um
+// campo curto. Caminhos próprios ("blocoRefino"), para nunca misturar com respostas antigas.
+export const REFINO_STEPS: WizardStep[] = [
+  {
+    slug: "problemas-mobilizadores",
+    block: 3,
+    type: "multi-select",
+    question: "Que tipo de problema você mais tem vontade de resolver?",
+    helper: "Escolha até três.",
+    options: [
+      { value: "desorganizacao", label: "Coisas desorganizadas, com perda de tempo ou retrabalho" },
+      { value: "decisao_sem_informacao", label: "Gente que precisa decidir e não tem informação clara" },
+      { value: "nao_chega_as_pessoas", label: "Boas ideias ou serviços que não chegam às pessoas" },
+      { value: "precisam_aprender", label: "Pessoas ou equipes que precisam aprender algo" },
+      { value: "acesso_inclusao", label: "Dificuldade de acesso ou de inclusão" },
+      { value: "tecnologia_resolve", label: "Tarefas que a tecnologia poderia resolver" },
+      { value: "grupos_experiencias", label: "Grupos desconectados, encontros e experiências sem graça" },
+      { value: "outro", label: "Outro" },
+    ],
+    minSelect: 1,
+    maxSelect: 3,
+    allowOther: true,
+    path: ["blocoRefino", "problemas"],
+  },
+  {
+    slug: "publico-desejado",
+    block: 3,
+    type: "multi-select",
+    question: "Quem você mais gostaria de atender?",
+    helper: "Escolha até dois.",
+    options: [
+      { value: "escolas_professores", label: "Escolas, cursos e professores" },
+      { value: "alunos_familias", label: "Alunos e famílias" },
+      { value: "pequenos_negocios", label: "Pequenos negócios" },
+      { value: "empresas_maiores", label: "Empresas maiores" },
+      { value: "autonomos", label: "Profissionais autônomos" },
+      { value: "social_publico", label: "Organizações sociais e setor público" },
+      { value: "outro", label: "Outro" },
+    ],
+    minSelect: 1,
+    maxSelect: 2,
+    allowOther: true,
+    path: ["blocoRefino", "publico"],
+  },
+  {
+    slug: "temas-de-interesse",
+    block: 3,
+    type: "multi-select",
+    question: "Sobre quais temas você busca informação por interesse próprio?",
+    helper: "Escolha até três.",
+    options: [
+      { value: "educacao", label: "Educação e aprendizagem" },
+      { value: "tecnologia", label: "Tecnologia e inteligência artificial" },
+      { value: "financas", label: "Dinheiro e finanças" },
+      { value: "saude", label: "Saúde e bem-estar" },
+      { value: "comunicacao", label: "Comunicação e redes sociais" },
+      { value: "cultura", label: "Cultura, artes e eventos" },
+      { value: "meio_ambiente", label: "Meio ambiente" },
+      { value: "gestao_carreira", label: "Gestão e carreira" },
+      { value: "outro", label: "Outro" },
+    ],
+    minSelect: 1,
+    maxSelect: 3,
+    allowOther: true,
+    path: ["blocoRefino", "temas"],
+  },
+  {
+    slug: "entrega-preferida",
+    block: 5,
+    type: "multi-select",
+    question: "O que você prefere entregar ao cliente?",
+    helper: "Escolha até duas.",
+    options: [
+      { value: "fazer_servico", label: "Fazer um serviço para ele" },
+      { value: "ensinar_orientar", label: "Ensinar ou orientar para que ele faça" },
+      { value: "material_pronto", label: "Vender um material pronto, feito uma vez e vendido várias" },
+      { value: "ferramenta_digital", label: "Criar uma ferramenta digital" },
+      { value: "conteudo", label: "Produzir conteúdo" },
+      { value: "intermediar", label: "Aproximar quem precisa de quem oferece" },
+      { value: "outro", label: "Outro" },
+    ],
+    minSelect: 1,
+    maxSelect: 2,
+    allowOther: true,
+    path: ["blocoRefino", "entrega"],
+  },
+  {
+    slug: "prioridade-agora",
+    block: 5,
+    type: "single-select",
+    question: "O que é mais importante para você agora?",
+    options: [
+      { value: "comecar_rapido", label: "Começar rápido e gastar pouco, mesmo ganhando menos" },
+      { value: "crescer_mais", label: "Demorar mais para começar, com chance de crescer mais" },
+      { value: "meio_termo", label: "Um meio-termo" },
+    ],
+    path: ["blocoRefino", "prioridade"],
+  },
+  {
+    slug: "criacao-forma-construcao",
+    block: 5,
+    type: "single-select",
+    question: "Como você imagina construir esse negócio?",
+    options: [
+      { value: "sozinho_pequeno", label: "Sozinho, mantendo pequeno" },
+      { value: "sozinho_crescer", label: "Sozinho, com a ideia de crescer" },
+      { value: "com_parceiros", label: "Com um sócio ou parceiro" },
+      { value: "dentro_empresa_existente", label: "Dentro de um negócio que já existe" },
+      { value: "ainda_nao_sei", label: "Ainda não sei" },
+      { value: "outro", label: "Outro" },
+    ],
+    allowOther: true,
+    path: ["blocoRefino", "formaConstrucao"],
+  },
+];
+
 // ===== Os dois blocos do diagnóstico =====
 // Bloco A: o que todos respondem (casa a pessoa com o catálogo de negócios e adapta o plano).
 // Bloco B: só pedido se a pessoa não encontrar o que procura no catálogo e for para a criação livre.
-const TODAS: WizardStep[] = [...SHARED_STEPS, ...CRIACAO_STEPS, ...PRATICAS_STEPS, ...ECONOMIC_STEPS];
+const TODAS: WizardStep[] = [...SHARED_STEPS, ...CRIACAO_STEPS, ...PRATICAS_STEPS, ...ECONOMIC_STEPS, ...REFINO_STEPS];
 const PORSLUG = new Map(TODAS.map((st) => [st.slug, st]));
 
 export type BlocoDoDiagnostico = "A" | "B";
@@ -563,16 +528,11 @@ const SLUGS_BLOCO_A = [
 ];
 
 const SLUGS_BLOCO_B = [
-  "situacao-real-2",
-  "contribuicao-diferenciada",
-  "curiosidade-espontanea",
   "problemas-mobilizadores",
-  "resultados-satisfacao",
-  "aprendizado-desejado",
-  "referencia-inspiradora",
-  "vida-profissional-desejada",
-  "hipotese-imaginada",
-  "criacao-familias-preferidas",
+  "publico-desejado",
+  "temas-de-interesse",
+  "entrega-preferida",
+  "prioridade-agora",
   "criacao-forma-construcao",
 ];
 

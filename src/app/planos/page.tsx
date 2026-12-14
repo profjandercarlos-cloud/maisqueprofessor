@@ -315,7 +315,7 @@ export default async function CriarMinhaRendaPage({ searchParams }: PageProps<"/
             </p>
             <p className="mb-3 text-[14.5px] leading-[1.6] text-ink">
               {fluxo.proxima.precisaDoBlocoB
-                ? "Com mais algumas respostas (são 11 perguntas), entendemos melhor quem você é e procuramos negócios ainda mais adequados ao seu perfil."
+                ? "Com mais algumas respostas (são 6 perguntas rápidas, só de marcar), entendemos melhor quem você é e procuramos negócios ainda mais adequados ao seu perfil."
                 : "Com o que você já contou a mais, procuramos negócios ainda mais adequados ao seu perfil."}{" "}
               Você ganha <strong>mais 3 opções feitas sob medida</strong> e pode trocar algum negócio que guardou por uma
               delas.
