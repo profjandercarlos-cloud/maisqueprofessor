@@ -13,7 +13,7 @@ import { orcamentoValido } from "@/lib/adequacao/orcamento";
 import { lerConteudo } from "@/lib/ideias/conteudo";
 import { donoDoNegocio } from "@/lib/plano/dono-do-negocio";
 import { normalizarMarcos } from "@/lib/plano/marcos";
-import { MOTIVO_NAO_CABE } from "@/lib/rodadas/vagas";
+import { LIMITE_DE_PLANOS, MOTIVO_NAO_CABE } from "@/lib/rodadas/regras";
 import { deepGet } from "@/lib/wizard/deep-set";
 
 export type ResultadoDoPlano =
@@ -31,6 +31,9 @@ export async function criarPlanoDoNegocio(userId: string, possibilityId: string)
   if (possibility.plan) return { tipo: "ja_existe", planId: possibility.plan.id };
   if (possibility.status === "REJEITADA") return { tipo: "erro", mensagem: "Este negócio foi dispensado e não pode ser começado." };
   if (!possibility.round) return { tipo: "erro", mensagem: "Este negócio não está ligado a um diagnóstico." };
+  if ((await db.plan.count({ where: { userId } })) >= LIMITE_DE_PLANOS) {
+    return { tipo: "erro", mensagem: `Você já criou os ${LIMITE_DE_PLANOS} planos de ações possíveis.` };
+  }
 
   const diagnostic = possibility.round.diagnostic;
   const orcamento = deepGet(diagnostic.answers as Record<string, unknown>, ["blocoPraticas", "investimento"]);

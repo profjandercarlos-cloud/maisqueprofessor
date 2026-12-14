@@ -3,7 +3,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { avisosDeQualidade, type AvisoDeQualidade } from "@/lib/diagnostico/qualidade";
 import { obterRevisao } from "@/lib/diagnostico/revisao";
 import { getStepBySlug, getStepsDoBloco } from "@/lib/diagnostico/steps";
-import { gerarPrimeiraRodada } from "@/app/planos/rodadas-actions";
+import { gerarPrimeiraRodada } from "@/app/encontrar/actions";
 
 export function CarregandoRevisao() {
   return (
@@ -99,7 +99,7 @@ export async function RevisaoDoDiagnostico({ diagnostic }: { diagnostic: Diagnos
           pendingText="Escolhendo seus negócios..."
           className="rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90"
         >
-          Está certo, ver meus 3 negócios →
+          Está certo, ver meus 4 negócios →
         </SubmitButton>
       </form>
     </div>

@@ -221,6 +221,7 @@ model Possibility {
   motivoDispensa                String? // por que a pessoa dispensou (ver src/lib/rodadas/vagas.ts); só quando status = REJEITADA
   dispensadaEm                  DateTime?
   reabertaEm                    DateTime? // quando o sistema devolveu este negócio à pessoa depois de ela dispensar tudo (rodada final falhou)
+  comparativo                   Json? // classificação curta (horas, investimento, venda, técnica, formato) dos negócios da criação livre
   ordemNaRodada                 Int                @default(0) // posição dentro da rodada (0 = melhor combinação, nas rodadas do catálogo)
   createdAt                     DateTime           @default(now())
 

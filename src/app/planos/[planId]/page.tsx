@@ -80,7 +80,7 @@ export default async function PlanPage({
 
       {plan.status !== "ATIVO" ? (
         <a href="/planos" className="mb-4 inline-block text-[13px] font-semibold text-petrol hover:underline">
-          ← Meus negócios
+          ← Criar minha renda
         </a>
       ) : null}
 

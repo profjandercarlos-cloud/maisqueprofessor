@@ -6,7 +6,7 @@
 // ideias, elas vão sendo afrouxadas (as de motivo primeiro), para a pessoa nunca ficar sem opção.
 import { deepGet } from "@/lib/wizard/deep-set";
 import type { FichaIdeia } from "@/lib/ideias/ficha";
-import type { MotivoDeDispensa } from "./vagas";
+import type { MotivoDeDispensa } from "./regras";
 
 export type CandidatoDoCatalogo = {
   /** Identificador estável do arquivo importado ("neg_001"): é o que a IA devolve. */

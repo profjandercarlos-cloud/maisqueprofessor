@@ -23,7 +23,7 @@ import { lerFicha } from "@/lib/ideias/ficha";
 import { negocioDeIdeia } from "@/lib/ideias/para-negocio";
 import { deepGet } from "@/lib/wizard/deep-set";
 import { filtrarCandidatos, lerCondicoes, type CandidatoDoCatalogo } from "./candidatos";
-import { lerMotivos, motivoValido, type MotivoDeDispensa } from "./vagas";
+import { lerMotivos, motivoValido, type MotivoDeDispensa } from "./regras";
 
 // Quantas ideias precisam sobrar depois dos filtros para a IA ter o que escolher.
 const MINIMO_DE_CANDIDATOS = 12;

@@ -2,9 +2,6 @@
 import { db } from "@/lib/db";
 import { resumoDasAcoes } from "@/lib/plano/acoes";
 
-// Nome do cookie que lembra que a pessoa escolheu "Só passei por aqui" hoje (guarda o dia).
-export const COOKIE_ADIOU_PRESENCA = "ras_adiou";
-
 export type ContextoDaPessoa = {
   nome: string | null;
   plano: { id: string; titulo: string } | null;

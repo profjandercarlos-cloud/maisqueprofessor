@@ -7,12 +7,12 @@ const PASSOS: { titulo: string; texto: string }[] = [
   {
     titulo: "Negócios",
     texto:
-      "A sua experiência, as suas habilidades e competências e o seu momento de vida mostram os 3 negócios mais adequados para você, com o porquê de cada um. Se algum não servir, é só dizer o motivo, que buscamos outras opções.",
+      "A sua experiência, as suas habilidades e competências e o seu momento de vida mostram 4 negócios adequados para você, lado a lado para comparar. Se quiser, refine a busca e veja mais 4.",
   },
   {
     titulo: "Começar",
     texto:
-      "De cada negócio que você escolher, montamos o passo a passo para criar a sua renda: as ações em ordem, cada uma com checklist. Você pode começar até 3 negócios, e só um fica em execução por vez.",
+      "Dos negócios que você recebeu, escolha até 3 para criar o plano de ações: o passo a passo para começar, com checklist. Um fica em execução por vez.",
   },
   {
     titulo: "Execução",

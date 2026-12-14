@@ -14,6 +14,15 @@ function PainelIcon() {
   );
 }
 
+function EncontrarIcon() {
+  return (
+    <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] shrink-0">
+      <circle cx="8" cy="8" r="4.8" />
+      <path d="M11.6 11.6 L15.5 15.5" />
+    </svg>
+  );
+}
+
 function PlanosIcon() {
   return (
     <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] shrink-0">
@@ -21,16 +30,6 @@ function PlanosIcon() {
       <line x1="6" y1="6.5" x2="12" y2="6.5" />
       <line x1="6" y1="9" x2="12" y2="9" />
       <line x1="6" y1="11.5" x2="9.5" y2="11.5" />
-    </svg>
-  );
-}
-
-function ListaDePresencaIcon() {
-  return (
-    <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] shrink-0">
-      <rect x="2.5" y="3.5" width="13" height="12" rx="1.8" />
-      <path d="M2.5 7.5h13M6 2v3M12 2v3" />
-      <path d="M6.6 11.4l1.7 1.7 3.1-3.3" />
     </svg>
   );
 }
@@ -68,8 +67,8 @@ function SairIcon() {
 
 const BASE_ITEMS = [
   { href: "/", label: "Painel", Icon: PainelIcon },
+  { href: "/encontrar", label: "Encontrar meu negócio", Icon: EncontrarIcon },
   { href: "/planos", label: "Criar minha renda", Icon: PlanosIcon },
-  { href: "/lista-de-presenca", label: "Lista de presença", Icon: ListaDePresencaIcon },
   { href: "/configuracoes", label: "Configurações", Icon: ConfiguracoesIcon },
 ];
 
@@ -77,10 +76,10 @@ const ADMIN_ITEM = { href: "/admin", label: "Administração", Icon: Administrac
 
 function isActiveHref(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
-  // "Criar minha renda" cobre também o diagnóstico (questionário e conferência), que faz parte dela.
-  // As respostas do diagnóstico (/diagnostico/respostas) não têm item de menu.
-  if (href === "/planos") {
-    return pathname.startsWith("/planos") || (pathname.startsWith("/diagnostico") && !pathname.startsWith("/diagnostico/respostas"));
+  // "Encontrar meu negócio" cobre também o diagnóstico (questionário e conferência), que faz parte dele.
+  // As respostas do diagnóstico (/diagnostico/respostas) não acendem item nenhum.
+  if (href === "/encontrar") {
+    return pathname.startsWith("/encontrar") || (pathname.startsWith("/diagnostico") && !pathname.startsWith("/diagnostico/respostas"));
   }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -117,8 +116,8 @@ export function AppNavLinks({
     });
   }
 
-  // O menu só aparece para quem tem acesso ativo (ver getNavContext). Ordem: Painel, Criar minha
-  // renda, Lista de presença, Configurações.
+  // O menu só aparece para quem tem acesso ativo (ver getNavContext). Ordem: Painel, Encontrar meu
+  // negócio, Criar minha renda, Configurações. A lista de presença fica no Painel.
   const items = isAdmin ? [...BASE_ITEMS, ADMIN_ITEM] : BASE_ITEMS;
 
   if (variant === "mobile") {

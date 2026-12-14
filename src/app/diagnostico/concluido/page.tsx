@@ -27,16 +27,16 @@ export default async function DiagnosticoConcluidoPage({
     orderBy: { createdAt: "desc" },
   });
 
-  // Sem diagnóstico concluído ainda: a tela "Criar minha renda" convida a começar ou continuar.
-  if (!diagnostic) redirect("/planos");
+  // Sem diagnóstico concluído ainda: a tela "Encontrar meu negócio" convida a começar ou continuar.
+  if (!diagnostic) redirect("/encontrar");
 
-  // Já existe uma rodada de negócios para este diagnóstico: eles ficam em "Criar minha renda".
+  // Já existe uma rodada de negócios para este diagnóstico: eles ficam em "Encontrar meu negócio".
   // Reoferecer a geração criaria uma rodada duplicada sem a pessoa perceber.
   const latestRound = await db.generationRound.findFirst({
     where: { diagnosticId: diagnostic.id },
     orderBy: { roundNumber: "desc" },
   });
-  if (latestRound) redirect("/planos");
+  if (latestRound) redirect("/encontrar");
 
   return (
     <div className="mx-auto w-full max-w-[680px] flex-1 px-5 pb-20">

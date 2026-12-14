@@ -120,7 +120,7 @@ export default async function DiagnosticStepPage({
 
         <div className="flex items-center justify-between gap-4 pt-2">
           <a
-            href={revisao ? "/diagnostico/concluido" : prevSlug ? `/diagnostico/${prevSlug}` : "/planos"}
+            href={revisao ? "/diagnostico/concluido" : prevSlug ? `/diagnostico/${prevSlug}` : "/encontrar"}
             className="text-sm font-medium text-ink-muted hover:text-ink"
           >
             ← {revisao ? "Voltar para a conferência" : "Voltar"}

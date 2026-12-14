@@ -4,7 +4,7 @@ import { SELECAO_SYSTEM_PROMPT } from "./selecao-catalogo-prompt";
 import { logAiUsage } from "./log-ai-usage";
 import { CLIENTES, DIFICULDADES, DISTANCIAS, FAMILIAS, FORMATOS, INVESTIMENTOS, NIVEIS } from "@/lib/ideias/ficha";
 import type { CandidatoDoCatalogo } from "@/lib/rodadas/candidatos";
-import { MOTIVOS_DE_DISPENSA, type MotivoDeDispensa } from "@/lib/rodadas/vagas";
+import { MOTIVOS_DE_DISPENSA, type MotivoDeDispensa } from "@/lib/rodadas/regras";
 
 // Escolher e justificar entre ~100 opções pede julgamento: o modelo forte. Roda poucas vezes por
 // pessoa (no máximo duas rodadas do catálogo), e é uma única chamada por rodada.

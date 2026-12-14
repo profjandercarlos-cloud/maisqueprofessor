@@ -4,15 +4,12 @@ import {
   MOTIVOS_DE_DISPENSA,
   MOTIVO_NAO_CABE,
   MOTIVO_SOBRA_DA_RODADA,
-  MOTIVO_TROCADO_NA_RODADA_FINAL,
   lerMotivos,
-  vagasOcupadas,
-} from "@/lib/rodadas/vagas";
+} from "@/lib/rodadas/regras";
 
 const ROTULO_DO_MOTIVO: Record<string, string> = {
   ...Object.fromEntries(MOTIVOS_DE_DISPENSA.map((m) => [m.value, m.label])),
   [MOTIVO_NAO_CABE]: "Não coube nas condições (o plano concluiu isso)",
-  [MOTIVO_TROCADO_NA_RODADA_FINAL]: "Trocado por um novo na última busca",
   [MOTIVO_SOBRA_DA_RODADA]: "Sobra da criação livre (nunca foi mostrada)",
 };
 
@@ -54,14 +51,12 @@ export default async function FluxoAdminPage() {
 
   const linhas = diagnosticos.map((d) => {
     const negocios = d.rounds.flatMap((r) => r.possibilities.map((p) => ({ ...p, rodada: r.roundNumber })));
-    const ocupadas = vagasOcupadas(
-      negocios.map((p) => ({ id: p.id, status: p.status, temPlano: p.plan !== null, roundNumber: p.rodada, ordemNaRodada: p.ordemNaRodada })),
-    );
-    const finalConcluida = d.rounds.some((r) => r.roundNumber === 3 && r.status === "CONCLUIDO");
+    const rodadaPronta = d.rounds.some((r) => r.status === "CONCLUIDO");
+    const ocupadas = negocios.filter((p) => p.status !== "REJEITADA").length;
     return {
       d,
       negocios,
-      semNenhum: finalConcluida && ocupadas === 0,
+      semNenhum: rodadaPronta && ocupadas === 0,
       reabriu: negocios.some((p) => p.reabertaEm !== null),
       criouPlano: negocios.some((p) => p.plan !== null),
     };
@@ -70,16 +65,15 @@ export default async function FluxoAdminPage() {
   const resumo = {
     total: linhas.length,
     comPlano: linhas.filter((l) => l.criouPlano).length,
-    usaramRodadaFinal: linhas.filter((l) => l.d.rounds.some((r) => r.roundNumber === 3)).length,
+    refinaram: linhas.filter((l) => l.d.rounds.some((r) => r.tipo === "LIVRE")).length,
     semNenhum: linhas.filter((l) => l.semNenhum).length,
     falhas: diagnosticos.reduce((n, d) => n + d.rounds.filter((r) => r.status === "FALHOU").length, 0),
   };
 
   const estadoDoNegocio = (p: (typeof linhas)[number]["negocios"][number]) => {
     if (p.plan) return `Plano criado (${p.plan.status === "ATIVO" ? "em execução" : "pausado"})`;
-    if (p.status === "REJEITADA") return `Dispensado: ${descreverMotivos(p.motivoDispensa)}`;
-    if (p.status === "APROVADA") return "Guardado";
-    return p.reabertaEm ? "Devolvido à pessoa" : "Oferecido, sem decisão";
+    if (p.status === "REJEITADA") return `Arquivado: ${descreverMotivos(p.motivoDispensa)}`;
+    return p.reabertaEm ? "Na lista (trouxe de volta)" : "Na lista";
   };
 
   return (
@@ -87,15 +81,15 @@ export default async function FluxoAdminPage() {
       <section>
         <h1 className="mb-1 font-serif text-2xl font-medium tracking-tight text-petrol">Fluxo dos professores</h1>
         <p className="mb-4 max-w-[70ch] text-[13.5px] text-ink-muted">
-          O que cada professor recebeu em cada rodada, o que guardou, dispensou (e por quê) e se criou plano. Negócios
+          O que cada professor recebeu em cada rodada, o que arquivou (e por quê) e se criou plano. Negócios
           marcados &quot;IA&quot; vieram da criação livre, fora do catálogo.
         </p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {[
             ["Diagnósticos concluídos", resumo.total],
             ["Com plano criado", resumo.comPlano],
-            ["Chegaram à última busca", resumo.usaramRodadaFinal],
-            ["Ficaram sem nenhum negócio", resumo.semNenhum],
+            ["Refinaram a busca", resumo.refinaram],
+            ["Arquivaram tudo", resumo.semNenhum],
             ["Rodadas que falharam", resumo.falhas],
           ].map(([rotulo, valor]) => (
             <div key={String(rotulo)} className={card}>
@@ -138,8 +132,8 @@ export default async function FluxoAdminPage() {
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {criouPlano ? <span className="rounded-full bg-green-200 px-2 py-0.5 text-[11px] text-green-900">Criou plano</span> : null}
-                    {reabriu ? <span className="rounded-full bg-yellow-200 px-2 py-0.5 text-[11px] text-yellow-900">Teve negócios devolvidos</span> : null}
-                    {semNenhum ? <span className="rounded-full bg-red-200 px-2 py-0.5 text-[11px] text-red-900">Ficou sem nenhum negócio</span> : null}
+                    {reabriu ? <span className="rounded-full bg-yellow-200 px-2 py-0.5 text-[11px] text-yellow-900">Trouxe negócio de volta</span> : null}
+                    {semNenhum ? <span className="rounded-full bg-red-200 px-2 py-0.5 text-[11px] text-red-900">Arquivou tudo</span> : null}
                   </div>
                 </div>
                 <p className="mb-3 text-[12px] text-ink-muted">
