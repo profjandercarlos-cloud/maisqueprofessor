@@ -1,6 +1,6 @@
 // Dados da pessoa que a chamada e as mensagens usam: o nome e a próxima ação do plano ativo.
 import { db } from "@/lib/db";
-import { resumoDasAcoes } from "@/lib/plano/acoes";
+import { lerTrilha, proximoPasso } from "@/lib/plano/metas";
 
 export type ContextoDaPessoa = {
   nome: string | null;
@@ -16,18 +16,18 @@ export async function contextoDaPessoa(userId: string): Promise<ContextoDaPessoa
       select: {
         id: true,
         possibility: { select: { titulo: true } },
-        acoes: { orderBy: { sequencia: "asc" }, select: { sequencia: true, nome: true, status: true } },
+        trilha: true,
+        acoes: { orderBy: { sequencia: "asc" }, select: { sequencia: true, nome: true, status: true, meta: true, caminho: true } },
       },
     }),
   ]);
 
-  const resumo = plano ? resumoDasAcoes(plano.acoes) : null;
-  const proxima = plano && resumo?.proxima != null ? plano.acoes.find((a) => a.sequencia === resumo.proxima) : undefined;
+  const passo = plano ? proximoPasso(plano.acoes, lerTrilha(plano.trilha)) : null;
 
   return {
     nome: usuario?.name?.trim() || null,
     plano: plano ? { id: plano.id, titulo: plano.possibility.titulo } : null,
-    proximaAcao: proxima ? proxima.nome : null,
+    proximaAcao: passo?.tipo === "acao" ? passo.acao.nome : null,
   };
 }
 

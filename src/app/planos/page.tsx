@@ -4,7 +4,7 @@ import { ProgressoPlano } from "@/components/progresso-plano";
 import { SubmitButton } from "@/components/submit-button";
 import { db } from "@/lib/db";
 import { requireActiveAccess } from "@/lib/auth/require-active-access";
-import { resumoDasAcoes } from "@/lib/plano/acoes";
+import { lerTrilha, proximoPasso } from "@/lib/plano/metas";
 import { LIMITE_DE_PLANOS } from "@/lib/rodadas/regras";
 import { activatePlan } from "./actions";
 
@@ -50,8 +50,8 @@ export default async function CriarMinhaRendaPage() {
         <div className="flex flex-col gap-4">
           {ordenados.map((plano) => {
             const ativo = plano.status === "ATIVO";
-            const resumo = resumoDasAcoes(plano.acoes);
-            const proxima = resumo.proxima !== null ? plano.acoes.find((a) => a.sequencia === resumo.proxima) : undefined;
+            const trilha = lerTrilha(plano.trilha);
+            const passo = proximoPasso(plano.acoes, trilha);
             return (
               <article
                 key={plano.id}
@@ -71,14 +71,15 @@ export default async function CriarMinhaRendaPage() {
                 </a>
                 {plano.acoes.length > 0 ? (
                   <div className="mb-3">
-                    <ProgressoPlano acoes={plano.acoes} mostrarLegenda={false} />
+                    <ProgressoPlano acoes={plano.acoes} trilha={trilha} />
                   </div>
                 ) : null}
                 {ativo ? (
                   <>
-                    {proxima ? (
+                    {passo.tipo !== "fim" ? (
                       <p className="mb-4 text-[13.5px] leading-[1.55] text-ink-muted">
-                        <span className="font-semibold text-ink">Próxima ação:</span> {proxima.sequencia}. {proxima.nome}
+                        <span className="font-semibold text-ink">Próximo passo:</span>{" "}
+                        {passo.tipo === "acao" ? `${passo.acao.nome} (meta ${passo.meta})` : `abrir a meta ${passo.meta}`}
                       </p>
                     ) : null}
                     <a href={`/planos/${plano.id}`} className={botaoPrincipal}>

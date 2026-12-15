@@ -8,6 +8,7 @@ import { formatDiagnosticInput } from "@/lib/ai-engine/format-diagnostic-input";
 import { OBSTACLE_LABELS } from "@/lib/orientacao/biblioteca";
 import { REPORT_SECTIONS, type Relatorio } from "@/lib/plano/relatorio";
 import { INVESTIMENTO_LABELS } from "@/lib/plano/investimento-labels";
+import { METAS, NOMES_DAS_METAS, acoesDaMeta, lerCampos, lerRegistros, lerTrilha } from "@/lib/plano/metas";
 import { ANTI_PROCRASTINACAO_ITENS } from "@/lib/anti-procrastinacao/itens";
 import { nomeDaCategoria } from "@/lib/dicas/categorias";
 import { dataParaDia } from "@/lib/presenca/dias";
@@ -189,25 +190,24 @@ export async function GET() {
     );
     rule();
 
-    // Plano por ações (formato atual): resumo, e cada ação com o checklist marcado.
+    // Plano em três metas (formato atual): cada ação do caminho, com o que a pessoa registrou.
     // Os planos do formato antigo (por semanas) seguem no trecho mais abaixo.
-    if (plan.acoes.some((a) => a.itens.length > 0)) {
-      const resumo = (plan.relatorio as unknown as { resumo?: Record<string, string> }).resumo;
-      if (resumo) {
-        h2("Resumo do plano");
-        body(`Por que este plano: ${resumo.por_que_esse_plano}`);
-        body(`Conta como feito quando: ${resumo.resultado_minimo_viavel}`);
-        body(`No final você terá: ${resumo.entrega_final}`);
-      }
-      h2("Ações");
-      for (const acao of plan.acoes) {
-        if (doc.page.height - doc.page.margins.bottom - doc.y < 150) doc.addPage();
-        const statusAcao =
-          acao.status === "CONCLUIDA" ? "concluída" : acao.status === "EM_ANDAMENTO" ? "em andamento" : "a fazer";
-        h3(`Ação ${acao.sequencia} — ${acao.nome} (${statusAcao})`);
-        body(`Objetivo: ${acao.objetivo}`);
-        meta(`Pronto quando: ${acao.escopoMinimo}`);
-        for (const item of acao.itens) body(`${item.feito ? "[x]" : "[ ]"} ${item.texto}`);
+    if (plan.acoes.some((a) => a.meta)) {
+      const trilha = lerTrilha(plan.trilha);
+      for (const metaDoPlano of METAS) {
+        h2(`Meta ${metaDoPlano}: ${NOMES_DAS_METAS[metaDoPlano]}`);
+        for (const acao of acoesDaMeta(plan.acoes, trilha, metaDoPlano)) {
+          if (doc.page.height - doc.page.margins.bottom - doc.y < 150) doc.addPage();
+          const statusAcao =
+            acao.status === "CONCLUIDA" ? "concluída" : acao.status === "EM_ANDAMENTO" ? "em andamento" : "a fazer";
+          h3(`${acao.nome} (${statusAcao})`);
+          body(acao.objetivo);
+          meta(`Concluída quando: ${acao.escopoMinimo}`);
+          const registros = lerRegistros(acao.registros);
+          for (const campo of lerCampos(acao.campos)) {
+            if (registros[campo.id]?.trim()) body(`${campo.rotulo}: ${registros[campo.id]}`);
+          }
+        }
       }
       continue;
     }

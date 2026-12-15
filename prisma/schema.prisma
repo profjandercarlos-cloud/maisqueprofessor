@@ -447,6 +447,7 @@ model Plan {
   ttfrResultado              String                     @db.Text
   proporcaoAprendizado       Float // 0-1, proporção do plano dedicada a aprendizado/preparação (o resto é execução)
   relatorio                  Json // relatório completo fixo (Etapa 7) — nunca reescrito
+  trilha                     Json? // caminhos escolhidos e prazos das três metas
   duracaoSemanas             Int // 4-12, calculada a partir do esforço do nível de execução escolhido ÷ horasNucleoSemana
   activatedAt                DateTime                   @default(now())
   pausedAt                   DateTime?
@@ -494,6 +495,12 @@ model PlanAcao {
   // marcos, em ações diferentes e em ordem crescente, e o último é sempre a ação de avaliação.
   // null na maioria das ações e em todas as dos planos anteriores a esta coluna.
   marco        String?
+  // Plano em três metas: a meta da ação (1 a 3) e o caminho (null = vale para todos os caminhos).
+  meta         Int?
+  caminho      String?
+  // Campos de registro da ação e o que a pessoa escreveu neles.
+  campos       Json?
+  registros    Json?
   createdAt    DateTime   @default(now())
 
   weeks PlanWeek[]

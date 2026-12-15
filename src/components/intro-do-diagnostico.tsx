@@ -12,12 +12,12 @@ const PASSOS: { titulo: string; texto: string }[] = [
   {
     titulo: "Começar",
     texto:
-      "Dos negócios que você recebeu, escolha até 3 para criar o plano de ações: o passo a passo para começar, com checklist. Um fica em execução por vez.",
+      "Dos negócios que você recebeu, escolha até 3 para criar o plano de ações: três metas, cada uma com uma tentativa e uma avaliação. Um fica em execução por vez.",
   },
   {
     titulo: "Execução",
     texto:
-      "Você executa o negócio em andamento ação por ação, marca presença nos dias em que se compromete e conquista medalhas a cada marco.",
+      "Você tenta, registra o que aconteceu, avalia e usa isso na tentativa seguinte. Cada meta concluída vale uma medalha.",
   },
 ];
 

@@ -3,55 +3,53 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireActiveAccess } from "@/lib/auth/require-active-access";
-import { statusDaAcao } from "@/lib/plano/acoes";
+import { estadoDaMeta, lerCampos, lerTrilha, pendencias, type Meta, type Registros } from "@/lib/plano/metas";
 
-// Marca ou desmarca um item do checklist e recalcula o estado da ação (a fazer,
-// em andamento ou concluída). O estado nunca é digitado: sai sempre dos itens.
-// Só mexe em itens de ações de planos da própria pessoa.
-export async function alternarItem(planId: string, acaoId: string, itemId: string): Promise<void> {
+export type EstadoDoRegistro = { erro?: string[]; salvo?: boolean };
+
+// Salva o que a pessoa escreveu numa ação. Com "concluir", só fecha a ação se os campos obrigatórios
+// estiverem preenchidos e nenhuma resposta ainda estiver pendente. Editar depois pode reabrir.
+export async function salvarRegistro(
+  planId: string,
+  acaoId: string,
+  _anterior: EstadoDoRegistro,
+  formData: FormData,
+): Promise<EstadoDoRegistro> {
   const user = await requireActiveAccess();
 
-  const item = await db.planAcaoItem.findFirst({
-    where: { id: itemId, acaoId, acao: { planId, plan: { userId: user.id } } },
-    select: { id: true, feito: true },
+  const plan = await db.plan.findFirst({
+    where: { id: planId, userId: user.id },
+    include: { acoes: { select: { id: true, sequencia: true, meta: true, caminho: true, status: true } } },
   });
-  if (!item) return;
+  const acao = plan ? await db.planAcao.findFirst({ where: { id: acaoId, planId } }) : null;
+  if (!plan || !acao || !acao.meta) return { erro: ["Ação não encontrada."] };
 
-  await db.planAcaoItem.update({
-    where: { id: item.id },
-    data: item.feito ? { feito: false, feitoEm: null } : { feito: true, feitoEm: new Date() },
-  });
+  const trilha = lerTrilha(plan.trilha);
+  const estado = estadoDaMeta(plan.acoes, trilha, acao.meta as Meta);
+  if (estado === "BLOQUEADA" || estado === "ESCOLHER") return { erro: ["Esta meta ainda não está aberta."] };
+  if (acao.caminho && acao.caminho !== trilha.caminhos[String(acao.meta)]) {
+    return { erro: ["Esta ação não faz parte do caminho escolhido."] };
+  }
 
-  const itens = await db.planAcaoItem.findMany({ where: { acaoId }, select: { feito: true } });
-  const status = statusDaAcao(itens);
+  const campos = lerCampos(acao.campos);
+  const registros: Registros = {};
+  for (const c of campos) registros[c.id] = String(formData.get(c.id) ?? "").slice(0, 3000);
+
+  const concluir = formData.get("intencao") === "concluir";
+  const faltam = pendencias(campos, registros);
+  // Uma ação já concluída continua concluída se o que foi salvo ainda estiver completo.
+  const concluida = faltam.length === 0 && (concluir || acao.status === "CONCLUIDA");
+  const temAlgo = campos.some((c) => registros[c.id].trim() && registros[c.id] !== (c.inicial ?? ""));
+  const status = concluida ? "CONCLUIDA" : temAlgo ? "EM_ANDAMENTO" : "A_FAZER";
+
   await db.planAcao.update({
-    where: { id: acaoId },
-    data: { status, concluidaEm: status === "CONCLUIDA" ? new Date() : null },
+    where: { id: acao.id },
+    data: { registros, status, concluidaEm: concluida ? (acao.concluidaEm ?? new Date()) : null },
   });
 
   revalidatePath("/");
   revalidatePath("/planos");
-  revalidatePath(`/planos/${planId}`);
-  revalidatePath(`/planos/${planId}/acoes/${acaoId}`);
-}
+  revalidatePath(`/planos/${planId}`, "layout");
 
-// "Já fiz esta ação": marca o checklist inteiro de uma vez, para quem já cumpriu essa
-// etapa antes de abrir o plano. Os itens já marcados mantêm a data em que foram feitos.
-export async function marcarAcaoComoFeita(planId: string, acaoId: string): Promise<void> {
-  const user = await requireActiveAccess();
-
-  const acao = await db.planAcao.findFirst({
-    where: { id: acaoId, planId, plan: { userId: user.id } },
-    select: { id: true },
-  });
-  if (!acao) return;
-
-  const agora = new Date();
-  await db.planAcaoItem.updateMany({ where: { acaoId, feito: false }, data: { feito: true, feitoEm: agora } });
-  await db.planAcao.update({ where: { id: acaoId }, data: { status: "CONCLUIDA", concluidaEm: agora } });
-
-  revalidatePath("/");
-  revalidatePath("/planos");
-  revalidatePath(`/planos/${planId}`);
-  revalidatePath(`/planos/${planId}/acoes/${acaoId}`);
+  return concluir && !concluida ? { erro: faltam } : { salvo: true };
 }

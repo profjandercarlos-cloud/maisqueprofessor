@@ -7,7 +7,7 @@ import { marcarPresencaAction } from "@/app/lista-de-presenca/actions";
 import { db } from "@/lib/db";
 import { requireActiveAccess } from "@/lib/auth/require-active-access";
 import { getResumeSlug } from "@/lib/diagnostico/steps";
-import { resumoDasAcoes } from "@/lib/plano/acoes";
+import { lerTrilha, proximoPasso } from "@/lib/plano/metas";
 import { contextoDaPessoa } from "@/lib/presenca/contexto";
 import { diaLocal } from "@/lib/presenca/dias";
 import { diasDePresenca, estadoDeHoje } from "@/lib/presenca/servico";
@@ -64,9 +64,8 @@ export default async function Home({
   const { diagnostic } = fluxo;
   const gerados = fluxo.todos.filter((n) => !lerMotivos(n.motivoDispensa).codigos.includes(MOTIVO_SOBRA_DA_RODADA)).length;
   const maximo = NEGOCIOS_POR_RODADA * 2;
-  const resumo = planoAtivo ? resumoDasAcoes(planoAtivo.acoes) : null;
-  const proxima =
-    planoAtivo && resumo?.proxima != null ? planoAtivo.acoes.find((a) => a.sequencia === resumo.proxima) : undefined;
+  const trilha = lerTrilha(planoAtivo?.trilha);
+  const passo = planoAtivo ? proximoPasso(planoAtivo.acoes, trilha) : null;
   const primeiroNome = dbUser?.name?.split(/\s+/)[0] ?? user.email;
 
   // O que a pessoa já fez para encontrar o negócio, e o botão que leva ao próximo passo.
@@ -116,7 +115,11 @@ export default async function Home({
               {planoAtivo ? (
                 <p className="mt-1">
                   Em execução: <span className="font-semibold">{planoAtivo.possibility.titulo}</span>
-                  {proxima ? `. Próxima ação: ${proxima.nome}.` : ". Todas as ações concluídas."}
+                  {passo?.tipo === "acao"
+                    ? `. Próximo passo: ${passo.acao.nome} (meta ${passo.meta}).`
+                    : passo?.tipo === "escolher"
+                      ? `. Próximo passo: abrir a meta ${passo.meta}.`
+                      : ". As três metas estão concluídas."}
                 </p>
               ) : null}
             </>
@@ -126,7 +129,7 @@ export default async function Home({
             <>
               {planoAtivo.acoes.length > 0 ? (
                 <div className="mb-4">
-                  <ProgressoPlano acoes={planoAtivo.acoes} mostrarLegenda={false} />
+                  <ProgressoPlano acoes={planoAtivo.acoes} trilha={trilha} />
                 </div>
               ) : null}
               <a href={`/planos/${planoAtivo.id}`} className={botaoPrincipal}>
