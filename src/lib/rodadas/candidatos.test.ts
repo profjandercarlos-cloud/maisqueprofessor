@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FichaIdeia } from "@/lib/ideias/ficha";
-import { filtrarCandidatos, lerCondicoes, type CandidatoDoCatalogo } from "./candidatos";
+import { filtrarCandidatos, impactoDosFiltros, lerCondicoes, type CandidatoDoCatalogo } from "./candidatos";
 
 const ficha = (extra: Partial<FichaIdeia> = {}): FichaIdeia => ({
   versao: 1,
@@ -45,11 +45,24 @@ describe("lerCondicoes", () => {
       naoAceitaVender: true,
       naoAceitaExposicao: false,
       horasMaximas: null,
+      foraDaEducacao: false,
+      soRemoto: false,
+      evitaGanhos: [],
     });
   });
 
   it("sem respostas não restringe nada", () => {
-    expect(lerCondicoes(null)).toEqual({ investimento: null, soOnline: false, soPortugues: false, naoAceitaVender: false, naoAceitaExposicao: false, horasMaximas: null });
+    expect(lerCondicoes(null)).toEqual({
+      investimento: null,
+      soOnline: false,
+      soPortugues: false,
+      naoAceitaVender: false,
+      naoAceitaExposicao: false,
+      horasMaximas: null,
+      foraDaEducacao: false,
+      soRemoto: false,
+      evitaGanhos: [],
+    });
   });
 });
 
@@ -118,5 +131,50 @@ describe("filtrarCandidatos", () => {
     const r = filtrarCandidatos({ ...base, todos, condicoes: lerCondicoes({ blocoPraticas: { investimento: "SEM_INVESTIMENTO" } }), minimo: 2 });
     expect(r.candidatos).toHaveLength(2);
     expect(r.afrouxouRestricoes).toBe(true);
+  });
+});
+
+describe("filtros novos: horas, distância da educação, formatos e formas de ganhar", () => {
+  it("as horas por semana agora filtram desde o início", () => {
+    const todos = [c("leve", { horasSemanaInicio: { minimo: 4, maximo: 8 } }), c("pesada", { horasSemanaInicio: { minimo: 12, maximo: 20 } })];
+    const condicoes = lerCondicoes({ blocoPraticas: { horasPorSemana: "de_4_a_6" } });
+    expect(filtrarCandidatos({ ...base, todos, condicoes }).candidatos.map((x) => x.origemId)).toEqual(["leve"]);
+  });
+
+  it('"completamente fora da educação" tira as ideias próximas da educação', () => {
+    const todos = [c("perto", { distanciaDaEducacao: "proxima" }), c("longe", { distanciaDaEducacao: "distante" })];
+    const condicoes = lerCondicoes({ blocoA: { distanciaEducacao: "completamente_fora" } });
+    expect(filtrarCandidatos({ ...base, todos, condicoes }).candidatos.map((x) => x.origemId)).toEqual(["longe"]);
+  });
+
+  it("quem aceita só remoto não recebe ideia presencial; quem marcou presencial ou híbrido recebe", () => {
+    const todos = [c("online"), c("local", { formatoEntrega: "presencial" })];
+    const soRemoto = lerCondicoes({ blocoD: { formatosAceitos: ["remoto", "autonomo"] } });
+    expect(filtrarCandidatos({ ...base, todos, condicoes: soRemoto }).candidatos.map((x) => x.origemId)).toEqual(["online"]);
+    const tambemPresencial = lerCondicoes({ blocoD: { formatosAceitos: ["remoto", "presencial"] } });
+    expect(filtrarCandidatos({ ...base, todos, condicoes: tambemPresencial }).candidatos).toHaveLength(2);
+  });
+
+  it("evita a forma de ganhar que a pessoa disse que prefere evitar", () => {
+    const todos = [c("projeto", { comoGanha: ["projeto"] }), c("mensal", { comoGanha: ["mensalidade"] })];
+    const condicoes = lerCondicoes({ blocoRota: { formasDeReceitaEvitadas: ["mensalidade"] } });
+    expect(filtrarCandidatos({ ...base, todos, condicoes }).candidatos.map((x) => x.origemId)).toEqual(["projeto"]);
+  });
+
+  it("mostra quantas ideias cada condição eliminou, da maior para a menor", () => {
+    const todos = [
+      c("a", { exigeVender: "alta", investimentoInicial: "ATE_300" }),
+      c("b", { exigeVender: "alta", investimentoInicial: "SEM_INVESTIMENTO" }),
+      c("c", { exigeVender: "alta", investimentoInicial: "DE_300_A_1000" }),
+    ];
+    const condicoes = lerCondicoes({
+      blocoPraticas: { investimento: "SEM_INVESTIMENTO" },
+      blocoD: { preferenciasEstruturais: { vendas: "nao_aceito" } },
+    });
+    const impacto = impactoDosFiltros(todos, condicoes);
+    expect(impacto.map((i) => [i.id, i.elimina])).toEqual([
+      ["vender", 3],
+      ["investimento", 2],
+    ]);
   });
 });

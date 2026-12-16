@@ -4,13 +4,13 @@ import { IntroDoDiagnostico } from "@/components/intro-do-diagnostico";
 import { SubmitButton } from "@/components/submit-button";
 import { PollingWait } from "@/app/diagnostico/possibilidades/[roundId]/polling-wait";
 import { requireActiveAccess } from "@/lib/auth/require-active-access";
-import { getResumeSlug } from "@/lib/diagnostico/steps";
+import { PRIMEIRA_PERGUNTA, getResumeSlug } from "@/lib/diagnostico/steps";
 import { comparativoDoNegocio } from "@/lib/rodadas/comparativo";
 import { carregarFluxo } from "@/lib/rodadas/fluxo";
-import { RODADA_DE_REFINO, podeRestaurar } from "@/lib/rodadas/regras";
-import { enviarMensagemAdmin, refinarBusca, repetirRodadaQueFalhou, restaurarNegocio } from "./actions";
+import { LIMITE_DE_PLANOS } from "@/lib/rodadas/regras";
+import { enviarMensagemAdmin, repetirRodadaQueFalhou } from "./actions";
 
-// A escolha dos negócios do catálogo roda depois da resposta (after) e pode levar um tempo.
+// A escolha das ideias do catálogo roda depois da resposta (after) e pode levar um tempo.
 export const maxDuration = 300;
 
 const botaoPrincipal =
@@ -27,15 +27,15 @@ export default async function EncontrarMeuNegocioPage({ searchParams }: PageProp
   // Antes do diagnóstico concluído, a tela de entrada é "Como o app funciona".
   if (!diagnostic || !fluxo.diagnosticoConcluido) {
     const respostas = (diagnostic?.answers ?? {}) as Record<string, unknown>;
-    const comecou = diagnostic !== null && (diagnostic.intention !== "NAO_SEI" || Object.keys(respostas).length > 0);
-    const retomar = diagnostic ? getResumeSlug(diagnostic.intention, respostas) : "intencao";
+    const comecou = Object.keys(respostas).length > 0;
+    const retomar = getResumeSlug(respostas);
     return (
       <div className="mx-auto w-full max-w-[680px] flex-1 px-5 pb-20">
         <AppHeader progressLabel="ENCONTRAR MEU NEGÓCIO" />
         <IntroDoDiagnostico
           comecarHref={
-            retomar === "intencao"
-              ? "/diagnostico/intencao?comecar=1"
+            !comecou
+              ? `/diagnostico/${PRIMEIRA_PERGUNTA}?comecar=1`
               : `/diagnostico/${retomar === "concluido" ? "publicos-acessiveis" : retomar}`
           }
           rotuloDoBotao={comecou ? "Continuar o diagnóstico" : "Começar o diagnóstico"}
@@ -44,14 +44,9 @@ export default async function EncontrarMeuNegocioPage({ searchParams }: PageProp
     );
   }
 
-  // Os negócios da rodada que ainda está sendo finalizada só aparecem quando a tabela deles estiver completa.
+  // As ideias da rodada que ainda está sendo escolhida só aparecem quando ela terminar.
   const visiveis = fluxo.visiveis.filter((n) => n.roundId !== fluxo.rodadaEmGeracao?.id);
   const comDados = visiveis.map((n) => ({ negocio: n, dados: comparativoDoNegocio(n) }));
-  const grupos = [
-    { titulo: "Escolhidos pelo seu diagnóstico", itens: comDados.filter((x) => x.negocio.roundNumber !== RODADA_DE_REFINO) },
-    { titulo: "Do refino", itens: comDados.filter((x) => x.negocio.roundNumber === RODADA_DE_REFINO) },
-  ].filter((g) => g.itens.length > 0);
-  const arquivados = fluxo.arquivados.filter((n) => podeRestaurar(n));
   const temLista = visiveis.length > 0;
 
   return (
@@ -62,8 +57,8 @@ export default async function EncontrarMeuNegocioPage({ searchParams }: PageProp
       </a>
       <h1 className="mb-2 font-serif text-2xl font-medium tracking-tight text-petrol">Encontrar meu negócio</h1>
       <p className="mb-6 max-w-[62ch] text-[14.5px] leading-[1.6] text-ink-muted">
-        Compare as ideias de negócio encontradas a partir das suas respostas e escolha por qual começar. Dá para criar até 3 planos
-        de ações.
+        Compare as ideias de negócio encontradas a partir das suas respostas e escolha por qual começar. Dá para criar até{" "}
+        {LIMITE_DE_PLANOS} planos de ações, com um em execução por vez.
       </p>
 
       {msg === "enviada" ? (
@@ -95,7 +90,7 @@ export default async function EncontrarMeuNegocioPage({ searchParams }: PageProp
         </section>
       ) : null}
 
-      {temLista ? <ComparacaoDeNegocios grupos={grupos} /> : null}
+      {temLista ? <ComparacaoDeNegocios grupos={[{ titulo: "", itens: comDados }]} /> : null}
 
       {fluxo.rodadaEmGeracao ? (
         <div className="mt-6">
@@ -107,7 +102,7 @@ export default async function EncontrarMeuNegocioPage({ searchParams }: PageProp
         </div>
       ) : null}
 
-      {fluxo.rodadaQueFalhou?.tipo === "CATALOGO" ? (
+      {fluxo.rodadaQueFalhou ? (
         <section className="mt-6 rounded-[var(--radius-app)] border border-line bg-paper-raised p-5">
           <p className="mb-1 font-semibold text-ink">Não conseguimos escolher suas ideias de negócio agora.</p>
           <p className="mb-4 text-[14px] text-ink-muted">Algo deu errado do nosso lado. Nada do que você respondeu foi perdido.</p>
@@ -119,52 +114,28 @@ export default async function EncontrarMeuNegocioPage({ searchParams }: PageProp
         </section>
       ) : null}
 
-      {fluxo.podeRefinar && !fluxo.rodadaEmGeracao ? (
-        <section className="mt-6 rounded-[var(--radius-app)] border border-gold bg-gold-soft p-5">
-          <p className="mb-2 font-serif text-[20px] leading-[1.25] font-medium tracking-tight text-petrol">
-            Quer conhecer mais 4 opções?
+      {fluxo.podeTrocar && !fluxo.rodadaEmGeracao && temLista ? (
+        <section className="mt-6 rounded-[var(--radius-app)] border border-line bg-paper-raised p-5">
+          <p className="mb-2 font-serif text-[19px] leading-[1.25] font-medium tracking-tight text-petrol">
+            Alguma ideia não serve para você?
           </p>
           <p className="mb-4 text-[14.5px] leading-[1.6] text-ink">
-            {fluxo.blocoBRespondido
-              ? "Com o que você já contou a mais, criamos 4 novas opções só para você."
-              : "Refine a busca: com 6 perguntas rápidas, só de marcar, entendemos melhor quem você é e criamos 4 novas opções só para você."}{" "}
-            É opcional e pode ser feito quando quiser.
+            Você pode trocar as que não servem, uma única vez. As que você manter continuam aqui, e só as trocadas são
+            escolhidas de novo. Dá para corrigir as suas respostas antes.
           </p>
-          <form action={refinarBusca}>
-            <SubmitButton pendingText="Preparando..." className={botaoPrincipal}>
-              Refinar a busca →
-            </SubmitButton>
-          </form>
+          <a
+            href="/encontrar/trocar"
+            className="inline-block rounded-lg border border-petrol px-4 py-2 text-[13.5px] font-semibold text-petrol transition-colors hover:bg-gold-soft"
+          >
+            Quero trocar algumas ideias →
+          </a>
         </section>
-      ) : null}
-
-      {arquivados.length > 0 ? (
-        <details className="mt-6 rounded-[var(--radius-app)] border border-line bg-paper-raised p-4">
-          <summary className="cursor-pointer text-[13.5px] font-semibold text-petrol">Arquivados ({arquivados.length})</summary>
-          <ul className="mt-3 flex flex-col gap-2">
-            {arquivados.map((n) => (
-              <li key={n.id} className="flex flex-wrap items-center justify-between gap-2 text-[14px] text-ink">
-                <span>{n.titulo}</span>
-                <form action={restaurarNegocio.bind(null, n.id)}>
-                  <SubmitButton
-                    pendingText="Trazendo..."
-                    className="rounded-lg border border-petrol px-3 py-1 text-[12.5px] font-semibold text-petrol hover:bg-gold-soft"
-                  >
-                    Trazer de volta
-                  </SubmitButton>
-                </form>
-              </li>
-            ))}
-          </ul>
-        </details>
       ) : null}
 
       {!temLista && fluxo.rodadas.length > 0 && !fluxo.rodadaEmGeracao && !fluxo.rodadaQueFalhou ? (
         <section className="mt-6 rounded-[var(--radius-app)] border border-line bg-paper-raised p-5">
           <p className="mb-1 font-semibold text-ink">Sua lista está vazia.</p>
-          <p className="mb-4 text-[14px] leading-[1.55] text-ink-muted">
-            Traga de volta um dos arquivados. Se nenhum servir, conte abaixo o que faltou.
-          </p>
+          <p className="mb-4 text-[14px] leading-[1.55] text-ink-muted">Conte o que faltou nas ideias que você viu.</p>
           <form action={enviarMensagemAdmin} className="flex flex-col gap-2.5">
             <textarea
               name="texto"

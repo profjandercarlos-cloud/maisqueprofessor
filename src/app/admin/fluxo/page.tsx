@@ -3,14 +3,12 @@ import { formatDate } from "@/lib/format-date";
 import {
   MOTIVOS_DE_DISPENSA,
   MOTIVO_NAO_CABE,
-  MOTIVO_SOBRA_DA_RODADA,
   lerMotivos,
 } from "@/lib/rodadas/regras";
 
 const ROTULO_DO_MOTIVO: Record<string, string> = {
   ...Object.fromEntries(MOTIVOS_DE_DISPENSA.map((m) => [m.value, m.label])),
   [MOTIVO_NAO_CABE]: "Não coube nas condições (o plano concluiu isso)",
-  [MOTIVO_SOBRA_DA_RODADA]: "Sobra da criação livre (nunca foi mostrada)",
 };
 
 function descreverMotivos(salvo: string | null): string {
@@ -57,7 +55,6 @@ export default async function FluxoAdminPage() {
       d,
       negocios,
       semNenhum: rodadaPronta && ocupadas === 0,
-      reabriu: negocios.some((p) => p.reabertaEm !== null),
       criouPlano: negocios.some((p) => p.plan !== null),
     };
   });
@@ -65,15 +62,15 @@ export default async function FluxoAdminPage() {
   const resumo = {
     total: linhas.length,
     comPlano: linhas.filter((l) => l.criouPlano).length,
-    refinaram: linhas.filter((l) => l.d.rounds.some((r) => r.tipo === "LIVRE")).length,
+    trocaram: linhas.filter((l) => l.d.rounds.some((r) => r.roundNumber === 2)).length,
     semNenhum: linhas.filter((l) => l.semNenhum).length,
     falhas: diagnosticos.reduce((n, d) => n + d.rounds.filter((r) => r.status === "FALHOU").length, 0),
   };
 
   const estadoDoNegocio = (p: (typeof linhas)[number]["negocios"][number]) => {
     if (p.plan) return `Plano criado (${p.plan.status === "ATIVO" ? "em execução" : "pausado"})`;
-    if (p.status === "REJEITADA") return `Arquivado: ${descreverMotivos(p.motivoDispensa)}`;
-    return p.reabertaEm ? "Na lista (trouxe de volta)" : "Na lista";
+    if (p.status === "REJEITADA") return `Trocada: ${descreverMotivos(p.motivoDispensa)}`;
+    return "Na lista";
   };
 
   return (
@@ -81,15 +78,14 @@ export default async function FluxoAdminPage() {
       <section>
         <h1 className="mb-1 font-serif text-2xl font-medium tracking-tight text-petrol">Fluxo dos professores</h1>
         <p className="mb-4 max-w-[70ch] text-[13.5px] text-ink-muted">
-          O que cada professor recebeu em cada rodada, o que arquivou (e por quê) e se criou plano. Negócios
-          marcados &quot;IA&quot; vieram da criação livre, fora do catálogo.
+          O que cada professor recebeu em cada rodada, o que trocou (e por quê) e se criou plano.
         </p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {[
             ["Diagnósticos concluídos", resumo.total],
             ["Com plano criado", resumo.comPlano],
-            ["Refinaram a busca", resumo.refinaram],
-            ["Arquivaram tudo", resumo.semNenhum],
+            ["Trocaram ideias", resumo.trocaram],
+            ["Ficaram sem nenhuma ideia", resumo.semNenhum],
             ["Rodadas que falharam", resumo.falhas],
           ].map(([rotulo, valor]) => (
             <div key={String(rotulo)} className={card}>
@@ -124,7 +120,7 @@ export default async function FluxoAdminPage() {
           <p className="text-[13.5px] text-ink-muted">Nenhum diagnóstico concluído ainda.</p>
         ) : (
           <div className="flex flex-col gap-4">
-            {linhas.map(({ d, negocios, semNenhum, reabriu, criouPlano }) => (
+            {linhas.map(({ d, negocios, semNenhum, criouPlano }) => (
               <article key={d.id} className={card}>
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold text-ink">
@@ -132,13 +128,12 @@ export default async function FluxoAdminPage() {
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {criouPlano ? <span className="rounded-full bg-green-200 px-2 py-0.5 text-[11px] text-green-900">Criou plano</span> : null}
-                    {reabriu ? <span className="rounded-full bg-yellow-200 px-2 py-0.5 text-[11px] text-yellow-900">Trouxe negócio de volta</span> : null}
-                    {semNenhum ? <span className="rounded-full bg-red-200 px-2 py-0.5 text-[11px] text-red-900">Arquivou tudo</span> : null}
+                    {semNenhum ? <span className="rounded-full bg-red-200 px-2 py-0.5 text-[11px] text-red-900">Sem nenhuma ideia</span> : null}
                   </div>
                 </div>
                 <p className="mb-3 text-[12px] text-ink-muted">
                   Diagnóstico de {formatDate(d.createdAt)} · rodadas:{" "}
-                  {d.rounds.map((r) => `${r.roundNumber} (${r.tipo === "CATALOGO" ? "catálogo" : "criação livre"}, ${r.status.toLowerCase()})`).join(" · ") || "nenhuma"}
+                  {d.rounds.map((r) => `${r.roundNumber} (${r.roundNumber === 1 ? "primeira escolha" : "troca"}, ${r.status.toLowerCase()})`).join(" · ") || "nenhuma"}
                 </p>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-[13px]">
@@ -146,8 +141,7 @@ export default async function FluxoAdminPage() {
                       <tr className="text-[11px] tracking-wide text-ink-muted uppercase">
                         <th className="py-1 pr-3">Rodada</th>
                         <th className="py-1 pr-3">Negócio</th>
-                        <th className="py-1 pr-3">Origem</th>
-                        <th className="py-1">Situação</th>
+                                                <th className="py-1">Situação</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -155,7 +149,6 @@ export default async function FluxoAdminPage() {
                         <tr key={p.id} className="border-t border-line align-top">
                           <td className="py-1.5 pr-3 whitespace-nowrap">{p.rodada}</td>
                           <td className="py-1.5 pr-3">{p.titulo}</td>
-                          <td className="py-1.5 pr-3 whitespace-nowrap">{p.ideiaId ? "Catálogo" : "IA"}</td>
                           <td className="py-1.5">{estadoDoNegocio(p)}</td>
                         </tr>
                       ))}

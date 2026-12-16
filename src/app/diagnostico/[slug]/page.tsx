@@ -7,15 +7,11 @@ import { requireActiveAccess } from "@/lib/auth/require-active-access";
 import { ExemploDeRespostaBox } from "@/components/exemplo-de-resposta";
 import { FaixaDaJornada } from "@/components/faixa-da-jornada";
 import { IntroDoDiagnostico } from "@/components/intro-do-diagnostico";
-import {
-  getDiagnosticoParaBlocoB,
-  getDiagnosticoParaRevisao,
-  getOrCreateActiveDiagnostic,
-} from "@/lib/diagnostico/get-active-diagnostic";
+import { getDiagnosticoParaRevisao, getOrCreateActiveDiagnostic } from "@/lib/diagnostico/get-active-diagnostic";
 import { EXEMPLOS_DE_RESPOSTA } from "@/lib/diagnostico/exemplos";
 import { deepGet } from "@/lib/wizard/deep-set";
 import { otherDetailPath } from "@/lib/wizard/step-types";
-import { blocoDaPergunta, getPrevSlug, getStepBySlug, getStepIndex, getTotalSteps } from "@/lib/diagnostico/steps";
+import { PRIMEIRA_PERGUNTA, ehPergunta, getPrevSlug, getStepBySlug, getStepIndex, getTotalSteps } from "@/lib/diagnostico/steps";
 import { saveStep } from "./actions";
 
 export default async function DiagnosticStepPage({
@@ -28,51 +24,38 @@ export default async function DiagnosticStepPage({
 
   const user = await requireActiveAccess();
 
-  const bloco = blocoDaPergunta(slug);
-  if (!bloco) notFound();
+  if (!ehPergunta(slug)) notFound();
 
-  // Modo conferência: vem de /diagnostico/concluido para corrigir uma resposta antes de gerar os negócios.
-  const revisao = bloco === "A" && query.revisao === "1";
-  // O Bloco B vem depois do diagnóstico concluído (criação livre); o A é o diagnóstico em si.
-  const diagnostic =
-    bloco === "B"
-      ? await getDiagnosticoParaBlocoB(user.id)
-      : revisao
-        ? await getDiagnosticoParaRevisao(user.id)
-        : await getOrCreateActiveDiagnostic(user.id);
-  if (!diagnostic) redirect(bloco === "B" ? "/" : "/diagnostico/concluido");
+  // Modo conferência: vem de /diagnostico/concluido para corrigir uma resposta (antes de gerar as ideias
+  // ou antes de trocar algumas).
+  const revisao = query.revisao === "1";
+  const diagnostic = revisao ? await getDiagnosticoParaRevisao(user.id) : await getOrCreateActiveDiagnostic(user.id);
+  if (!diagnostic) redirect("/diagnostico/concluido");
 
   const step = getStepBySlug(slug);
   if (!step) notFound();
-  if (revisao && step.type === "intention") redirect("/diagnostico/concluido");
   const exemplo = EXEMPLOS_DE_RESPOSTA[slug];
 
   const answers = diagnostic.answers as Record<string, unknown>;
-  const currentValue = step.type === "intention" ? diagnostic.intention : deepGet(answers, step.path);
+  const currentValue = step.type === "intention" ? undefined : deepGet(answers, step.path);
   const otherDetailValue =
     (step.type === "single-select" || step.type === "multi-select") && step.allowOther
       ? deepGet(answers, otherDetailPath(step.path))
       : undefined;
 
-  const index = getStepIndex(slug, bloco);
-  const totalSteps = getTotalSteps(bloco);
-  const prevSlug = getPrevSlug(slug, bloco);
+  const index = getStepIndex(slug);
+  const totalSteps = getTotalSteps();
+  const prevSlug = getPrevSlug(slug);
   const progressPct = Math.round(((index + 1) / totalSteps) * 100);
   const action = saveStep.bind(null, slug);
 
   // Primeira vez no diagnóstico: antes da pergunta 1, mostra como o app funciona.
-  const primeiraVez =
-    bloco === "A" &&
-    slug === "intencao" &&
-    !revisao &&
-    query.comecar !== "1" &&
-    diagnostic.intention === "NAO_SEI" &&
-    Object.keys(answers).length === 0;
+  const primeiraVez = slug === PRIMEIRA_PERGUNTA && !revisao && query.comecar !== "1" && Object.keys(answers).length === 0;
   if (primeiraVez) {
     return (
       <div className="mx-auto w-full max-w-[680px] flex-1 px-5 pb-20">
         <AppHeader progressLabel="DIAGNÓSTICO" />
-        <IntroDoDiagnostico comecarHref="/diagnostico/intencao?comecar=1" />
+        <IntroDoDiagnostico comecarHref={`/diagnostico/${PRIMEIRA_PERGUNTA}?comecar=1`} />
       </div>
     );
   }
@@ -81,7 +64,7 @@ export default async function DiagnosticStepPage({
     <div className="mx-auto w-full max-w-[680px] flex-1 px-5 pb-20">
       <AppHeader
         progressLabel={
-          revisao ? "REVISANDO UMA RESPOSTA" : `${bloco === "B" ? "PERGUNTAS EXTRAS" : "PERGUNTA"} ${index + 1}/${totalSteps}`
+          revisao ? "REVISANDO UMA RESPOSTA" : `PERGUNTA ${index + 1}/${totalSteps}`
         }
       />
 

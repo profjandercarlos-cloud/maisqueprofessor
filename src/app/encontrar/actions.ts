@@ -4,33 +4,22 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { db } from "@/lib/db";
 import { requireActiveAccess } from "@/lib/auth/require-active-access";
-import { triggerGenerationStep } from "@/lib/ai-engine/trigger-generation-step";
-import { getResumeSlug } from "@/lib/diagnostico/steps";
 import { criarPlanoDoNegocio } from "@/lib/plano/criar-plano";
 import { executarRodadaDoCatalogo } from "@/lib/rodadas/executar-catalogo";
 import { carregarFluxo } from "@/lib/rodadas/fluxo";
-import { criarRodadaDeRefino } from "@/lib/rodadas/livre";
 import {
   NEGOCIOS_POR_RODADA,
+  RODADA_DA_TROCA,
   RODADA_DO_CATALOGO,
   codificarMotivos,
   motivoValido,
-  podeArquivar,
-  podeRestaurar,
+  podeTrocar,
+  type MotivoDeDispensa,
 } from "@/lib/rodadas/regras";
 
 const VOLTAR = "/encontrar";
 
-// Só mexe em negócio que veio de uma rodada do diagnóstico desta pessoa.
-async function negocioDaPessoa(userId: string, possibilityId: string) {
-  const p = await db.possibility.findUnique({
-    where: { id: possibilityId },
-    include: { round: { include: { diagnostic: { select: { userId: true } } } }, plan: { select: { id: true } } },
-  });
-  return p?.round && p.round.diagnostic.userId === userId ? p : null;
-}
-
-// Primeira rodada: sai da tela de conferência do diagnóstico. 4 negócios do catálogo.
+// Primeira rodada: sai da tela de conferência do diagnóstico. 5 ideias do catálogo.
 export async function gerarPrimeiraRodada() {
   const user = await requireActiveAccess();
   const diagnostic = await db.diagnostic.findFirst({
@@ -55,73 +44,69 @@ export async function gerarPrimeiraRodada() {
   redirect(VOLTAR);
 }
 
-// Arquivar: sai da lista (dá para trazer de volta) e o motivo orienta o refino.
-export async function arquivarNegocio(possibilityId: string, formData: FormData) {
+// Trocar ideias (uma vez): a pessoa marca quais quer trocar e o motivo de cada uma. Só essas saem da lista
+// e só o mesmo número de ideias novas é escolhido, sem repetir nenhuma que ela já viu. As mantidas ficam.
+export async function trocarIdeias(formData: FormData) {
   const user = await requireActiveAccess();
-  const motivos = formData.getAll("motivo").map(String).filter(motivoValido);
-  const texto = String(formData.get("motivo_texto") ?? "");
-  const p = await negocioDaPessoa(user.id, possibilityId);
-  if (!p) redirect(VOLTAR);
-  if (motivos.length === 0) redirect(`/encontrar/${possibilityId}?erro=motivo`);
+  const fluxo = await carregarFluxo(user.id);
+  if (!fluxo.diagnostic || !fluxo.podeTrocar || fluxo.rodadaEmGeracao) redirect(VOLTAR);
 
-  if (podeArquivar({ id: p.id, status: p.status, temPlano: p.plan !== null })) {
-    await db.possibility.update({
-      where: { id: possibilityId },
-      data: { status: "REJEITADA", motivoDispensa: codificarMotivos(motivos, texto), dispensadaEm: new Date() },
+  const marcadas = new Set(formData.getAll("trocar").map(String));
+  const escolhidas = fluxo.visiveis.filter((n) => marcadas.has(n.id) && podeTrocar({ id: n.id, status: n.status, temPlano: n.plan !== null }));
+  if (escolhidas.length === 0) redirect(`${VOLTAR}/trocar?erro=${encodeURIComponent("Marque pelo menos uma ideia para trocar.")}`);
+
+  const motivosPorIdeia = new Map<string, { motivos: MotivoDeDispensa[]; texto: string }>();
+  for (const n of escolhidas) {
+    const motivos = formData.getAll(`motivo_${n.id}`).map(String).filter(motivoValido);
+    if (motivos.length === 0) {
+      redirect(`${VOLTAR}/trocar?erro=${encodeURIComponent(`Diga o motivo da troca de "${n.titulo}".`)}`);
+    }
+    motivosPorIdeia.set(n.id, { motivos, texto: String(formData.get(`texto_${n.id}`) ?? "") });
+  }
+
+  const todosOsMotivos = [...new Set([...motivosPorIdeia.values()].flatMap((m) => m.motivos))];
+  const round = await db.$transaction(async (tx) => {
+    const agora = new Date();
+    for (const n of escolhidas) {
+      const m = motivosPorIdeia.get(n.id)!;
+      await tx.possibility.update({
+        where: { id: n.id },
+        data: { status: "REJEITADA", motivoDispensa: codificarMotivos(m.motivos, m.texto), dispensadaEm: agora },
+      });
+    }
+    return tx.generationRound.create({
+      data: {
+        diagnosticId: fluxo.diagnostic!.id,
+        roundNumber: RODADA_DA_TROCA,
+        tipo: "CATALOGO",
+        vagas: escolhidas.length,
+        motivosDaRodada: todosOsMotivos,
+        status: "PENDENTE",
+      },
     });
-  }
+  });
+  after(() => executarRodadaDoCatalogo(round.id));
   redirect(VOLTAR);
 }
 
-export async function restaurarNegocio(possibilityId: string) {
-  const user = await requireActiveAccess();
-  const p = await negocioDaPessoa(user.id, possibilityId);
-  if (p && podeRestaurar(p)) {
-    await db.possibility.update({ where: { id: possibilityId }, data: { status: "PENDENTE", reabertaEm: new Date() } });
-  }
-  redirect(VOLTAR);
-}
-
-// "Começar este negócio": monta o plano de ações (1 a 2 minutos) e abre o plano.
+// "Começar com esta ideia": monta o plano de ações (1 a 2 minutos) e abre o plano.
 export async function comecarNegocio(possibilityId: string) {
   const user = await requireActiveAccess();
   const r = await criarPlanoDoNegocio(user.id, possibilityId);
-  if (r.tipo === "criado") redirect(`/planos/${r.planId}?novo=1`);
+  if (r.tipo === "criado") redirect(`/planos/${r.planId}?novo=${r.ativo ? "1" : "pausado"}`);
   if (r.tipo === "ja_existe") redirect(`/planos/${r.planId}`);
   if (r.tipo === "conflito") redirect(`${VOLTAR}?conflito=${encodeURIComponent(r.aviso)}`);
   redirect(`${VOLTAR}?erro=${encodeURIComponent(r.mensagem)}`);
 }
 
-// "Refinar a busca": primeiro as 6 perguntas; depois a confirmação.
-export async function refinarBusca() {
-  const user = await requireActiveAccess();
-  const fluxo = await carregarFluxo(user.id);
-  if (!fluxo.diagnostic || !fluxo.podeRefinar) redirect(VOLTAR);
-  if (!fluxo.blocoBRespondido) {
-    const slug = getResumeSlug(fluxo.diagnostic.intention, fluxo.diagnostic.answers as Record<string, unknown>, "B");
-    if (slug !== "concluido") redirect(`/diagnostico/${slug}`);
-  }
-  redirect("/diagnostico/aprofundado");
-}
-
-export async function iniciarRefino() {
-  const user = await requireActiveAccess();
-  const roundId = await criarRodadaDeRefino(user.id);
-  if (!roundId) redirect(VOLTAR);
-  after(() => triggerGenerationStep(roundId));
-  redirect(VOLTAR);
-}
-
-// Se a geração do catálogo falhou por erro técnico, tenta a mesma rodada de novo.
+// Se a escolha das ideias falhou por erro técnico, tenta a mesma rodada de novo.
 export async function repetirRodadaQueFalhou(roundId: string) {
   const user = await requireActiveAccess();
   const round = await db.generationRound.findUnique({
     where: { id: roundId },
     include: { diagnostic: { select: { userId: true } } },
   });
-  if (!round || round.diagnostic.userId !== user.id || round.status !== "FALHOU" || round.tipo !== "CATALOGO") {
-    redirect(VOLTAR);
-  }
+  if (!round || round.diagnostic.userId !== user.id || round.status !== "FALHOU") redirect(VOLTAR);
   await db.generationRound.update({ where: { id: roundId }, data: { status: "PENDENTE", claimedAt: null } });
   after(() => executarRodadaDoCatalogo(roundId));
   redirect(VOLTAR);

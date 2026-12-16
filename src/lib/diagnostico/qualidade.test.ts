@@ -97,11 +97,4 @@ describe("avisos de qualidade (não bloqueiam)", () => {
     expect(avisosDeQualidade(criacao, "CRIACAO_VALOR").map((x) => x.slug)).toContain("formatos-aceitos");
     expect(avisosDeQualidade(criacao, "CARREIRA").map((x) => x.slug)).not.toContain("formatos-aceitos");
   });
-  it("começar sozinho, mas não aceitar trabalhar sozinho", () => {
-    const a = base({
-      blocoRefino: { formaConstrucao: "sozinho_pequeno" },
-      blocoD: { preferenciasEstruturais: { trabalhoSozinho: "nao_aceito" } },
-    });
-    expect(avisosDeQualidade(a, "CRIACAO_VALOR").map((x) => x.slug)).toContain("preferencias-estruturais");
-  });
 });

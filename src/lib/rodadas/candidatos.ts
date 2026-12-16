@@ -27,6 +27,21 @@ export type CondicoesDaPessoa = {
   naoAceitaExposicao: boolean;
   /** Máximo de horas por semana que a pessoa disse ter; null se não respondeu. */
   horasMaximas: number | null;
+  /** Quer ideias completamente fora da educação. */
+  foraDaEducacao: boolean;
+  /** Aceita trabalho remoto e não marcou presencial nem híbrido. */
+  soRemoto: boolean;
+  /** Formas de ganhar dinheiro que a pessoa prefere evitar, já no vocabulário da ficha (comoGanha). */
+  evitaGanhos: string[];
+};
+
+// "O que evitar" da pergunta de formas de receber, traduzido para o campo "como ganha" da ficha.
+// "Cobrar por hora" não tem equivalente: nenhuma ideia do catálogo é definida por hora.
+const GANHO_EVITADO: Record<string, string> = {
+  por_trabalho_fechado: "projeto",
+  mensalidade: "mensalidade",
+  venda_de_produtos: "produto",
+  comissao_indicacao: "comissao",
 };
 
 const HORAS_MAXIMAS: Record<string, number> = { ate_3: 3, de_4_a_6: 6, de_7_a_10: 10, de_11_a_15: 15, mais_de_15: 60 };
@@ -40,7 +55,14 @@ export function lerCondicoes(answers: Record<string, unknown> | null | undefined
   const idiomas = deepGet(answers, ["blocoPraticas", "idiomas"]);
   const pref = (deepGet(answers, ["blocoD", "preferenciasEstruturais"]) ?? {}) as Record<string, string>;
   const horas = deepGet(answers, ["blocoPraticas", "horasPorSemana"]);
+  const distancia = deepGet(answers, ["blocoA", "distanciaEducacao"]);
+  const formatos = deepGet(answers, ["blocoD", "formatosAceitos"]);
+  const evitadas = deepGet(answers, ["blocoRota", "formasDeReceitaEvitadas"]);
+  const marcados = Array.isArray(formatos) ? (formatos as string[]) : [];
   return {
+    foraDaEducacao: distancia === "completamente_fora",
+    soRemoto: marcados.includes("remoto") && !marcados.includes("presencial") && !marcados.includes("hibrido"),
+    evitaGanhos: (Array.isArray(evitadas) ? (evitadas as string[]) : []).map((v) => GANHO_EVITADO[v]).filter(Boolean),
     horasMaximas: typeof horas === "string" ? (HORAS_MAXIMAS[horas] ?? null) : null,
     investimento: typeof inv === "string" && nivel(inv) >= 0 ? (inv as CondicoesDaPessoa["investimento"]) : null,
     soOnline: typeof cidade === "string" && cidade.endsWith("_online"),
@@ -52,17 +74,52 @@ export function lerCondicoes(answers: Record<string, unknown> | null | undefined
 
 type Regra = (c: CandidatoDoCatalogo) => boolean; // true = a ideia PODE ser oferecida
 
-function regrasReais(cond: CondicoesDaPessoa): Regra[] {
-  const regras: Regra[] = [];
+export type RegraNomeada = { id: string; rotulo: string; regra: Regra };
+
+// A ordem é a prioridade: quando sobram poucas ideias, as últimas são afrouxadas primeiro.
+export function regrasReaisNomeadas(cond: CondicoesDaPessoa): RegraNomeada[] {
+  const regras: RegraNomeada[] = [];
   if (cond.investimento) {
     const teto = nivel(cond.investimento);
-    regras.push((c) => nivel(c.ficha.investimentoInicial) <= teto);
+    regras.push({ id: "investimento", rotulo: "o quanto você pode investir", regra: (c) => nivel(c.ficha.investimentoInicial) <= teto });
   }
-  if (cond.soOnline) regras.push((c) => c.ficha.formatoEntrega !== "presencial");
-  if (cond.soPortugues) regras.push((c) => !c.ficha.exigeOutroIdioma);
-  if (cond.naoAceitaVender) regras.push((c) => c.ficha.exigeVender !== "alta");
-  if (cond.naoAceitaExposicao) regras.push((c) => c.ficha.exigeAparecer !== "alta");
+  if (cond.soOnline) regras.push({ id: "online", rotulo: "atender só online", regra: (c) => c.ficha.formatoEntrega !== "presencial" });
+  if (cond.soPortugues) regras.push({ id: "idioma", rotulo: "falar só português", regra: (c) => !c.ficha.exigeOutroIdioma });
+  if (cond.naoAceitaVender) regras.push({ id: "vender", rotulo: "não aceitar vender", regra: (c) => c.ficha.exigeVender !== "alta" });
+  if (cond.naoAceitaExposicao) regras.push({ id: "expor", rotulo: "não aceitar se expor", regra: (c) => c.ficha.exigeAparecer !== "alta" });
+  if (cond.horasMaximas !== null) {
+    const horas = cond.horasMaximas;
+    regras.push({ id: "horas", rotulo: "as horas por semana que você tem", regra: (c) => c.ficha.horasSemanaInicio.minimo <= horas });
+  }
+  if (cond.foraDaEducacao) {
+    regras.push({ id: "educacao", rotulo: "querer ideias fora da educação", regra: (c) => c.ficha.distanciaDaEducacao !== "proxima" });
+  }
+  if (cond.soRemoto) regras.push({ id: "remoto", rotulo: "aceitar só trabalho remoto", regra: (c) => c.ficha.formatoEntrega !== "presencial" });
+  if (cond.evitaGanhos.length > 0) {
+    const evita = new Set(cond.evitaGanhos);
+    regras.push({
+      id: "ganhos",
+      rotulo: "evitar certas formas de ganhar dinheiro",
+      regra: (c) => !c.ficha.comoGanha?.length || !evita.has(c.ficha.comoGanha[0]),
+    });
+  }
   return regras;
+}
+
+function regrasReais(cond: CondicoesDaPessoa): Regra[] {
+  return regrasReaisNomeadas(cond).map((r) => r.regra);
+}
+
+// Quantas ideias cada condição elimina sozinha, da que mais elimina para a que menos elimina.
+// Serve para a pessoa (e o administrador) entenderem o que mais limitou a escolha.
+export function impactoDosFiltros(
+  todos: CandidatoDoCatalogo[],
+  cond: CondicoesDaPessoa,
+): { id: string; rotulo: string; elimina: number }[] {
+  return regrasReaisNomeadas(cond)
+    .map((r) => ({ id: r.id, rotulo: r.rotulo, elimina: todos.filter((c) => !r.regra(c)).length }))
+    .filter((x) => x.elimina > 0)
+    .sort((a, b) => b.elimina - a.elimina);
 }
 
 // Os motivos sem dado no catálogo (pouco mercado, retorno demorado, não me vejo, outro) ficam para a IA.
@@ -70,10 +127,7 @@ function regrasDeMotivo(motivos: MotivoDeDispensa[], condicoes: CondicoesDaPesso
   const regras: Regra[] = [];
   for (const m of motivos) {
     if (m === "RETORNO_BAIXO" && pisoDeRetorno !== null) regras.push((c) => (c.remuneracaoEstimada ?? 0) > pisoDeRetorno);
-    if (m === "EXIGE_TEMPO" && condicoes.horasMaximas !== null) {
-      const horas = condicoes.horasMaximas;
-      regras.push((c) => c.ficha.horasSemanaInicio.minimo <= horas);
-    }
+    if (m === "EXIGE_TEMPO" && condicoes.horasMaximas === null) regras.push((c) => c.ficha.horasSemanaInicio.minimo <= 8);
     if (m === "PERTO_DEMAIS_DA_SALA") regras.push((c) => c.ficha.distanciaDaEducacao !== "proxima");
     if (m === "TECNICO_DEMAIS") regras.push((c) => c.ficha.barreiraTecnica !== "alta");
     if (m === "DEPENDE_DE_VENDER_PARA_EMPRESAS") regras.push((c) => c.ficha.exigeVender !== "alta");

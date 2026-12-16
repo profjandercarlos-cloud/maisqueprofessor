@@ -19,17 +19,16 @@ describe("respostas do diagnóstico na tela", () => {
     ]);
   });
 
-  it("a direção reúne a intenção e as perguntas do bloco 1, sem repetir nenhuma", () => {
+  it("a direção reúne as perguntas do bloco 1, sem repetir nenhuma", () => {
     const perguntas = blocos[0].itens.map((i) => i.pergunta);
     expect(new Set(perguntas).size).toBe(perguntas.length);
-    expect(perguntas.length).toBeGreaterThanOrEqual(3);
+    expect(perguntas.length).toBeGreaterThanOrEqual(2);
   });
 
   it("não perde nenhuma pergunta em relação ao que a IA recebe", () => {
     const naTela = blocos.reduce((n, b) => n + b.itens.length, 0);
     const paraIA = formatDiagnosticInput(diagnostico).split("\n").filter((l) => l.startsWith("[")).length;
-    // a única diferença é a intenção, que a IA recebe numa linha à parte e a tela mostra como pergunta
-    expect(naTela).toBe(paraIA + 1);
+    expect(naTela).toBe(paraIA);
   });
 
   it("os blocos que a IA recebe continuam com os títulos originais", () => {

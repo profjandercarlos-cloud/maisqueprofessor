@@ -1,7 +1,7 @@
 import type { Diagnostic } from "@/generated/prisma/client";
 import { deepGet } from "@/lib/wizard/deep-set";
 import { otherDetailPath, type WizardStep } from "@/lib/wizard/step-types";
-import { getStepsDoBloco, getStepsForRoute } from "@/lib/diagnostico/steps";
+import { getSteps } from "@/lib/diagnostico/steps";
 
 const BLOCK_TITLES: Record<number, string> = {
   1: "DIREÇÃO DA BUSCA",
@@ -13,20 +13,10 @@ const BLOCK_TITLES: Record<number, string> = {
   7: "CONDIÇÕES PRÁTICAS",
 };
 
-const INTENTION_LABELS: Record<string, string> = {
-  SAIR: "Quero construir uma saída da sala de aula.",
-  COMPLEMENTAR: "Quero continuar na educação, mas desenvolver outra atividade.",
-  NAO_SEI: "Ainda não sei se quero sair.",
-  JA_FORA_DA_SALA: "Já estou fora da sala de aula e quero encontrar uma nova direção.",
-};
-
 // Perguntas na ordem dos blocos (o diagnóstico é dividido em A e B, que misturam blocos).
 function emOrdemDeBloco(steps: WizardStep[]): WizardStep[] {
   return [...steps].sort((a, b) => a.block - b.block);
 }
-
-// "A" = só o Bloco A (o que todos respondem); "AB" = também o Bloco B (criação livre).
-export type PerguntasLidas = "A" | "AB";
 
 const SEM_RESPOSTA = "não informado";
 const SKIP_SENTINEL = "__SEM_RESPOSTA__";
@@ -84,17 +74,12 @@ function formatAnswer(step: WizardStep, answers: Record<string, unknown>): strin
 
 // Monta a mensagem de usuário legível que o motor de IA recebe — formato
 // sugerido em Questionario_Descoberta_Unificado_MaisQueProfessor.docx.
-export function formatDiagnosticInput(
-  diagnostic: Pick<Diagnostic, "intention" | "answers">,
-  perguntas: PerguntasLidas = "A",
-) {
+export function formatDiagnosticInput(diagnostic: Pick<Diagnostic, "answers">) {
   const answers = diagnostic.answers as Record<string, unknown>;
-  const lines: string[] = [`INTENÇÃO DECLARADA: ${INTENTION_LABELS[diagnostic.intention]}`];
-  // O produto só trata de criação de negócio. As instruções do motor livre ainda leem esta linha da rota.
-  lines.push("ROTA PROFISSIONAL ESCOLHIDA: Nova forma de atuação — serviços, produtos, ferramentas, conteúdo ou negócio.");
+  const lines: string[] = [];
 
   let currentBlock = 0;
-  const steps = emOrdemDeBloco(perguntas === "A" ? getStepsDoBloco("A") : getStepsForRoute());
+  const steps = emOrdemDeBloco(getSteps());
   for (const step of steps) {
     if (step.type === "intention") continue;
 
@@ -132,20 +117,11 @@ export type BlocoDeRespostas = {
 
 // As mesmas respostas que o motor de IA recebe, mas separadas por bloco e por
 // pergunta, para a pessoa reler o que respondeu (tela "Minhas respostas").
-export function listarRespostas(diagnostic: Pick<Diagnostic, "intention" | "answers">): BlocoDeRespostas[] {
+export function listarRespostas(diagnostic: Pick<Diagnostic, "answers">): BlocoDeRespostas[] {
   const answers = diagnostic.answers as Record<string, unknown>;
-  const blocos: BlocoDeRespostas[] = [
-    {
-      titulo: "Sua direção",
-      itens: [
-        { pergunta: "O que você deseja em relação à sala de aula neste momento?", resposta: INTENTION_LABELS[diagnostic.intention] },
-      ],
-    },
-  ];
+  const blocos: BlocoDeRespostas[] = [{ titulo: "Sua direção", itens: [] }];
 
-  // As perguntas extras (Bloco B) só entram se a pessoa chegou a respondê-las.
-  const respondeuB = getStepsDoBloco("B").some((s) => s.type !== "intention" && deepGet(answers, s.path) !== undefined);
-  const lidas = emOrdemDeBloco(respondeuB ? getStepsForRoute() : getStepsDoBloco("A"));
+  const lidas = emOrdemDeBloco(getSteps());
 
   let atual: BlocoDeRespostas | null = null;
   let blocoAtual = 0;

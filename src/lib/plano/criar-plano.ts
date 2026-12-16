@@ -18,7 +18,7 @@ import { LIMITE_DE_PLANOS, MOTIVO_NAO_CABE } from "@/lib/rodadas/regras";
 import { deepGet } from "@/lib/wizard/deep-set";
 
 export type ResultadoDoPlano =
-  | { tipo: "criado"; planId: string }
+  | { tipo: "criado"; planId: string; ativo: boolean }
   | { tipo: "ja_existe"; planId: string }
   | { tipo: "conflito"; aviso: string }
   | { tipo: "erro"; mensagem: string };
@@ -42,7 +42,7 @@ export async function criarPlanoDoNegocio(userId: string, possibilityId: string)
     return { tipo: "erro", mensagem: "Falta a resposta sobre o quanto você pode investir. Revise o diagnóstico." };
   }
 
-  const diagnosticInput = formatDiagnosticInput(diagnostic, "AB");
+  const diagnosticInput = formatDiagnosticInput(diagnostic);
 
   // Negócio do catálogo: o primeiro serviço REVISADO é a base; a adaptação ao caso da pessoa vem junto.
   const conteudo = possibility.ideia ? lerConteudo(possibility.ideia.conteudo) : null;
@@ -79,8 +79,9 @@ export async function criarPlanoDoNegocio(userId: string, possibilityId: string)
     return { tipo: "conflito", aviso: plano.encaixe.explicacao };
   }
 
-  // Só 1 negócio fica em execução por vez: pausa o que estiver ativo antes de ativar este.
-  await db.plan.updateMany({ where: { userId, status: "ATIVO" }, data: { status: "PAUSADO", pausedAt: new Date() } });
+  // Só 1 plano fica em execução por vez: o primeiro nasce ativo; os seguintes nascem pausados (a pessoa
+  // escolhe quando trocar o ativo).
+  const jaTemAtivo = (await db.plan.count({ where: { userId, status: "ATIVO" } })) > 0;
 
   const acoes = acoesDoPlano(plano);
 
@@ -88,6 +89,8 @@ export async function criarPlanoDoNegocio(userId: string, possibilityId: string)
     data: {
       userId,
       possibilityId: possibility.id,
+      status: jaTemAtivo ? "PAUSADO" : "ATIVO",
+      pausedAt: jaTemAtivo ? new Date() : null,
       investimentoFaixa: orcamento,
       classificacaoEncaixe: plano.encaixe.classificacao,
       resultadoMinimoViavel: plano.resumo.versao_pequena,
@@ -125,5 +128,5 @@ export async function criarPlanoDoNegocio(userId: string, possibilityId: string)
   });
 
   await db.possibility.update({ where: { id: possibility.id }, data: { status: "APROVADA" } });
-  return { tipo: "criado", planId: plan.id };
+  return { tipo: "criado", planId: plan.id, ativo: !jaTemAtivo };
 }

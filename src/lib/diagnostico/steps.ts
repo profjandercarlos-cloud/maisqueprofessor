@@ -1,12 +1,9 @@
 // Conteúdo transcrito de Questionario_Descoberta_Unificado_MaisQueProfessor.docx
 // — não alterar a redação das perguntas/opções sem revisar o documento fonte.
 //
-// Estrutura: duas partes do diagnóstico (ver o fim deste arquivo).
-// Bloco A (21 perguntas): o que todos respondem, para casar a pessoa com um negócio do catálogo.
-// Bloco B (6 perguntas, todas de marcar): só se ela não encontrar o que procura e for para a criação livre.
-// O produto trata só de criação de negócio: não há mais pergunta de rota nem trilhas de carreira.
+// Questionário único de 22 perguntas: casa a pessoa com 5 ideias do catálogo e adapta o plano.
+// O produto trata só de criação de negócio: não há pergunta de rota nem trilhas de carreira.
 
-import type { RotaProfissional } from "@/generated/prisma/client";
 import type { StepOption, WizardStep } from "@/lib/wizard/step-types";
 import { deepGet } from "@/lib/wizard/deep-set";
 
@@ -38,18 +35,6 @@ const SITUATION_FIELDS_1 = [
 
 export const SHARED_STEPS: WizardStep[] = [
   // ===== Bloco A — Direção da busca =====
-  {
-    slug: "intencao",
-    block: 1,
-    type: "intention",
-    question: "O que você deseja em relação à sala de aula neste momento?",
-    options: [
-      { value: "SAIR", label: "Quero construir uma saída da sala de aula." },
-      { value: "COMPLEMENTAR", label: "Quero continuar na educação, mas desenvolver outra atividade." },
-      { value: "NAO_SEI", label: "Ainda não sei se quero sair." },
-      { value: "JA_FORA_DA_SALA", label: "Já estou fora da sala de aula e quero encontrar uma nova direção." },
-    ],
-  },
   {
     slug: "distancia-educacao",
     block: 1,
@@ -185,17 +170,13 @@ export const SHARED_STEPS: WizardStep[] = [
     helper:
       'Classifique apenas preferências duradouras. Condições temporárias, como falta de tempo ou dinheiro hoje, serão tratadas depois. Leia cada linha como "eu não quero isso": "Não me incomoda" quer dizer que pode fazer parte, e "Não aceito" tira essa condição das possibilidades.',
     rows: [
-      { value: "atendimentoConstante", label: "Atendimento constante ao público." },
       { value: "exposicaoPublica", label: "Exposição pública frequente." },
       { value: "vendas", label: "Vendas e prospecção ativa." },
       { value: "rendaVariavel", label: "Renda predominantemente variável." },
-      { value: "rotinaRepetitiva", label: "Rotina muito repetitiva." },
       { value: "trabalhoSentado", label: "Trabalho predominantemente sentado." },
       { value: "atividadeFisica", label: "Atividade predominantemente física." },
       { value: "horarioNoturnoFimSemana", label: "Trabalho frequente à noite ou aos finais de semana." },
       { value: "deslocamentos", label: "Deslocamentos ou viagens frequentes." },
-      { value: "horariosRigidos", label: "Horários muito rígidos e pouca autonomia." },
-      { value: "trabalhoSozinho", label: "Trabalho predominantemente sozinho." },
       { value: "gestaoEquipesGrandes", label: "Gestão de equipes grandes." },
     ],
     levels: [
@@ -245,19 +226,6 @@ export const ECONOMIC_STEPS: WizardStep[] = [
     optional: true,
     maxChars: 200,
     path: ["blocoEconomico", "metaFinanceiraMensal"],
-  },
-  {
-    slug: "prazo-meta-financeira",
-    block: 6,
-    type: "single-select",
-    question: "Em quanto tempo você considera aceitável buscar esse patamar?",
-    options: [
-      { value: "ate_12_meses", label: "Até 12 meses" },
-      { value: "entre_1_e_2_anos", label: "Entre 1 e 2 anos" },
-      { value: "entre_2_e_4_anos", label: "Entre 2 e 4 anos" },
-      { value: "longo_prazo", label: "Aceito construir no longo prazo" },
-    ],
-    path: ["blocoEconomico", "prazoMeta"],
   },
   {
     slug: "publicos-acessiveis",
@@ -378,31 +346,10 @@ export const PRATICAS_STEPS: WizardStep[] = [
   },
 ];
 
-// ===== Refino da busca (Bloco B) =====
-// Só pedidas quando a pessoa não encontra o que procura no catálogo. Todas de marcar; "Outro" abre um
-// campo curto. Caminhos próprios ("blocoRefino"), para nunca misturar com respostas antigas.
-export const REFINO_STEPS: WizardStep[] = [
-  {
-    slug: "problemas-mobilizadores",
-    block: 3,
-    type: "multi-select",
-    question: "Que tipo de problema você mais tem vontade de resolver?",
-    helper: "Escolha até três.",
-    options: [
-      { value: "desorganizacao", label: "Coisas desorganizadas, com perda de tempo ou retrabalho" },
-      { value: "decisao_sem_informacao", label: "Gente que precisa decidir e não tem informação clara" },
-      { value: "nao_chega_as_pessoas", label: "Boas ideias ou serviços que não chegam às pessoas" },
-      { value: "precisam_aprender", label: "Pessoas ou equipes que precisam aprender algo" },
-      { value: "acesso_inclusao", label: "Dificuldade de acesso ou de inclusão" },
-      { value: "tecnologia_resolve", label: "Tarefas que a tecnologia poderia resolver" },
-      { value: "grupos_experiencias", label: "Grupos desconectados, encontros e experiências sem graça" },
-      { value: "outro", label: "Outro" },
-    ],
-    minSelect: 1,
-    maxSelect: 3,
-    allowOther: true,
-    path: ["blocoRefino", "problemas"],
-  },
+// ===== Quem atender, o que entregar e o ritmo =====
+// Três perguntas de marcar que casam a pessoa com o cliente, a forma de entrega e o ritmo das ideias. "Outro" abre
+// um campo curto. Os caminhos ficaram em "blocoRefino" para continuar lendo respostas já dadas.
+export const PERFIL_STEPS: WizardStep[] = [
   {
     slug: "publico-desejado",
     block: 3,
@@ -422,28 +369,6 @@ export const REFINO_STEPS: WizardStep[] = [
     maxSelect: 2,
     allowOther: true,
     path: ["blocoRefino", "publico"],
-  },
-  {
-    slug: "temas-de-interesse",
-    block: 3,
-    type: "multi-select",
-    question: "Sobre quais temas você busca informação por interesse próprio?",
-    helper: "Escolha até três.",
-    options: [
-      { value: "educacao", label: "Educação e aprendizagem" },
-      { value: "tecnologia", label: "Tecnologia e inteligência artificial" },
-      { value: "financas", label: "Dinheiro e finanças" },
-      { value: "saude", label: "Saúde e bem-estar" },
-      { value: "comunicacao", label: "Comunicação e redes sociais" },
-      { value: "cultura", label: "Cultura, artes e eventos" },
-      { value: "meio_ambiente", label: "Meio ambiente" },
-      { value: "gestao_carreira", label: "Gestão e carreira" },
-      { value: "outro", label: "Outro" },
-    ],
-    minSelect: 1,
-    maxSelect: 3,
-    allowOther: true,
-    path: ["blocoRefino", "temas"],
   },
   {
     slug: "entrega-preferida",
@@ -477,34 +402,15 @@ export const REFINO_STEPS: WizardStep[] = [
     ],
     path: ["blocoRefino", "prioridade"],
   },
-  {
-    slug: "criacao-forma-construcao",
-    block: 5,
-    type: "single-select",
-    question: "Como você imagina construir esse negócio?",
-    options: [
-      { value: "sozinho_pequeno", label: "Sozinho, mantendo pequeno" },
-      { value: "sozinho_crescer", label: "Sozinho, com a ideia de crescer" },
-      { value: "com_parceiros", label: "Com um sócio ou parceiro" },
-      { value: "dentro_empresa_existente", label: "Dentro de um negócio que já existe" },
-      { value: "ainda_nao_sei", label: "Ainda não sei" },
-      { value: "outro", label: "Outro" },
-    ],
-    allowOther: true,
-    path: ["blocoRefino", "formaConstrucao"],
-  },
 ];
 
-// ===== Os dois blocos do diagnóstico =====
-// Bloco A: o que todos respondem (casa a pessoa com o catálogo de negócios e adapta o plano).
-// Bloco B: só pedido se a pessoa não encontrar o que procura no catálogo e for para a criação livre.
-const TODAS: WizardStep[] = [...SHARED_STEPS, ...CRIACAO_STEPS, ...PRATICAS_STEPS, ...ECONOMIC_STEPS, ...REFINO_STEPS];
+// ===== O questionário =====
+// 22 perguntas, na ordem em que a pessoa responde. Cada uma casa com algo no banco de ideias ou orienta a
+// IA que escolhe e personaliza (ver docs na auditoria das perguntas).
+const TODAS: WizardStep[] = [...SHARED_STEPS, ...CRIACAO_STEPS, ...PRATICAS_STEPS, ...ECONOMIC_STEPS, ...PERFIL_STEPS];
 const PORSLUG = new Map(TODAS.map((st) => [st.slug, st]));
 
-export type BlocoDoDiagnostico = "A" | "B";
-
-const SLUGS_BLOCO_A = [
-  "intencao",
+const SLUGS = [
   "disciplina-etapa",
   "distancia-educacao",
   "mudancas-prioritarias",
@@ -513,9 +419,12 @@ const SLUGS_BLOCO_A = [
   "situacao-real-1",
   "capacidades-selecionadas",
   "areas-para-aprender",
+  "publico-desejado",
   "formatos-aceitos",
+  "entrega-preferida",
   "preferencias-estruturais",
   "criacao-modelos-receita",
+  "prioridade-agora",
   "horas-por-semana",
   "investimento-inicial",
   "ferramentas-digitais",
@@ -523,102 +432,61 @@ const SLUGS_BLOCO_A = [
   "cidade-presencial",
   "ja-cobrou",
   "meta-financeira-mensal",
-  "prazo-meta-financeira",
   "publicos-acessiveis",
 ];
 
-const SLUGS_BLOCO_B = [
-  "problemas-mobilizadores",
-  "publico-desejado",
-  "temas-de-interesse",
-  "entrega-preferida",
-  "prioridade-agora",
-  "criacao-forma-construcao",
-];
+export const PRIMEIRA_PERGUNTA = SLUGS[0];
 
-function resolver(slugs: string[]): WizardStep[] {
-  return slugs.map((slug) => {
-    const st = PORSLUG.get(slug);
-    if (!st) throw new Error(`Pergunta do diagnóstico inexistente: ${slug}`);
-    return st;
-  });
-}
+const PERGUNTAS: WizardStep[] = SLUGS.map((slug) => {
+  const st = PORSLUG.get(slug);
+  if (!st) throw new Error(`Pergunta do diagnóstico inexistente: ${slug}`);
+  return st;
+});
 
-const PERGUNTAS_A = resolver(SLUGS_BLOCO_A);
-const PERGUNTAS_B = resolver(SLUGS_BLOCO_B);
-
-// Garante que toda pergunta definida acima pertence a exatamente um bloco.
+// Garante que toda pergunta definida acima está na lista (e uma vez só).
 {
-  const usadas = new Set([...SLUGS_BLOCO_A, ...SLUGS_BLOCO_B]);
-  const orfas = TODAS.filter((st) => !usadas.has(st.slug)).map((st) => st.slug);
-  if (orfas.length > 0 || usadas.size !== SLUGS_BLOCO_A.length + SLUGS_BLOCO_B.length) {
-    throw new Error(`Perguntas fora dos blocos A/B (ou repetidas): ${orfas.join(", ")}`);
+  const orfas = TODAS.filter((st) => !SLUGS.includes(st.slug)).map((st) => st.slug);
+  if (orfas.length > 0 || new Set(SLUGS).size !== SLUGS.length) {
+    throw new Error(`Perguntas fora da lista (ou repetidas): ${orfas.join(", ")}`);
   }
 }
 
-export function getStepsDoBloco(bloco: BlocoDoDiagnostico): WizardStep[] {
-  return bloco === "A" ? PERGUNTAS_A : PERGUNTAS_B;
+export function getSteps(): WizardStep[] {
+  return PERGUNTAS;
 }
 
-// Todas as perguntas, A e depois B (para o texto que a IA lê e para localizar uma pergunta por slug).
-// O parâmetro da rota ficou só por compatibilidade: não existe mais escolha de rota.
-export function getStepsForRoute(_rota?: RotaProfissional | null): WizardStep[] {
-  void _rota;
-  return [...PERGUNTAS_A, ...PERGUNTAS_B];
-}
-
-export function getStepBySlug(slug: string, _rota?: RotaProfissional | null) {
-  void _rota;
+export function getStepBySlug(slug: string) {
   return PORSLUG.get(slug);
 }
 
-export function getStepIndex(slug: string, bloco: BlocoDoDiagnostico = "A") {
-  return getStepsDoBloco(bloco).findIndex((st) => st.slug === slug);
+export function ehPergunta(slug: string): boolean {
+  return SLUGS.includes(slug);
 }
 
-export function getNextSlug(slug: string, bloco: BlocoDoDiagnostico = "A"): string | null {
-  const steps = getStepsDoBloco(bloco);
-  const idx = steps.findIndex((st) => st.slug === slug);
-  if (idx === -1 || idx === steps.length - 1) return null;
-  return steps[idx + 1].slug;
+export function getStepIndex(slug: string) {
+  return PERGUNTAS.findIndex((st) => st.slug === slug);
 }
 
-export function getPrevSlug(slug: string, bloco: BlocoDoDiagnostico = "A"): string | null {
-  const steps = getStepsDoBloco(bloco);
-  const idx = steps.findIndex((st) => st.slug === slug);
-  if (idx <= 0) return null;
-  return steps[idx - 1].slug;
+export function getNextSlug(slug: string): string | null {
+  const idx = getStepIndex(slug);
+  return idx === -1 || idx === PERGUNTAS.length - 1 ? null : PERGUNTAS[idx + 1].slug;
 }
 
-export function getTotalSteps(bloco: BlocoDoDiagnostico = "A"): number {
-  return getStepsDoBloco(bloco).length;
+export function getPrevSlug(slug: string): string | null {
+  const idx = getStepIndex(slug);
+  return idx <= 0 ? null : PERGUNTAS[idx - 1].slug;
 }
 
-export function blocoDaPergunta(slug: string): BlocoDoDiagnostico | null {
-  if (SLUGS_BLOCO_A.includes(slug)) return "A";
-  if (SLUGS_BLOCO_B.includes(slug)) return "B";
-  return null;
+export function getTotalSteps(): number {
+  return PERGUNTAS.length;
 }
 
-// Acha a primeira pergunta ainda não respondida do bloco, para retomar de onde parou. A intenção
-// (Bloco A) nasce com um valor padrão ("NAO_SEI"), então só a consideramos "não respondida" se nada
-// depois dela também foi preenchido. Devolve "concluido" quando o bloco inteiro está respondido.
-export function getResumeSlug(
-  intention: string,
-  answers: Record<string, unknown> | null | undefined,
-  bloco: BlocoDoDiagnostico = "A",
-): string {
-  const steps = getStepsDoBloco(bloco);
-  for (const step of steps) {
-    if (step.type === "intention") {
-      const nextStep = steps[1];
-      const nextAnswered = deepGetLocal(answers, nextStep.type === "intention" ? [] : nextStep.path);
-      if (intention === "NAO_SEI" && (nextAnswered === undefined || nextAnswered === "")) {
-        return step.slug;
-      }
-      continue;
-    }
-    const value = deepGetLocal(answers, step.path);
+// Acha a primeira pergunta ainda não respondida, para retomar de onde parou.
+// Devolve "concluido" quando tudo está respondido.
+export function getResumeSlug(answers: Record<string, unknown> | null | undefined): string {
+  for (const step of PERGUNTAS) {
+    if (step.type === "intention") continue;
+    const value = deepGet(answers, step.path);
     const isEmpty =
       value === undefined ||
       value === "" ||
@@ -626,13 +494,7 @@ export function getResumeSlug(
       (step.type === "situation" &&
         (!value || step.fields.some((f) => !(value as Record<string, string>)[f.key])));
     const isOptional = "optional" in step && step.optional;
-    if (!isOptional && isEmpty) {
-      return step.slug;
-    }
+    if (!isOptional && isEmpty) return step.slug;
   }
   return "concluido";
-}
-
-function deepGetLocal(obj: Record<string, unknown> | null | undefined, path: string[]): unknown {
-  return deepGet(obj, path);
 }

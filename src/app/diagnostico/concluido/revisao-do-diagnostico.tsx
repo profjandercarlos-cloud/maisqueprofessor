@@ -2,7 +2,7 @@ import type { Diagnostic } from "@/generated/prisma/client";
 import { SubmitButton } from "@/components/submit-button";
 import { avisosDeQualidade, type AvisoDeQualidade } from "@/lib/diagnostico/qualidade";
 import { obterRevisao } from "@/lib/diagnostico/revisao";
-import { getStepBySlug, getStepsDoBloco } from "@/lib/diagnostico/steps";
+import { getStepBySlug, getSteps } from "@/lib/diagnostico/steps";
 import { gerarPrimeiraRodada } from "@/app/encontrar/actions";
 
 export function CarregandoRevisao() {
@@ -30,7 +30,7 @@ export async function RevisaoDoDiagnostico({ diagnostic }: { diagnostic: Diagnos
     ...(resumo?.pontosFracos ?? []).filter((p) => !jaApontados.has(p.slug)),
   ].slice(0, 5);
 
-  const perguntasCorrigiveis = getStepsDoBloco("A").filter((s) => s.type !== "intention");
+  const perguntasCorrigiveis = getSteps();
 
   return (
     <div className="flex flex-col gap-5">
@@ -99,7 +99,7 @@ export async function RevisaoDoDiagnostico({ diagnostic }: { diagnostic: Diagnos
           pendingText="Escolhendo suas ideias de negócio..."
           className="rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90"
         >
-          Está certo, ver minhas 4 ideias de negócio →
+          Está certo, ver minhas 5 ideias de negócio →
         </SubmitButton>
       </form>
     </div>

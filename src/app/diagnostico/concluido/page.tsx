@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { FaixaDaJornada } from "@/components/faixa-da-jornada";
 import { db } from "@/lib/db";
+import { getSteps } from "@/lib/diagnostico/steps";
+import { trocaDisponivel } from "@/lib/rodadas/regras";
 import { requireActiveAccess } from "@/lib/auth/require-active-access";
 import { CarregandoRevisao, RevisaoDoDiagnostico } from "./revisao-do-diagnostico";
 
@@ -32,11 +34,43 @@ export default async function DiagnosticoConcluidoPage({
 
   // Já existe uma rodada de negócios para este diagnóstico: eles ficam em "Encontrar meu negócio".
   // Reoferecer a geração criaria uma rodada duplicada sem a pessoa perceber.
-  const latestRound = await db.generationRound.findFirst({
+  const rodadas = await db.generationRound.findMany({
     where: { diagnosticId: diagnostic.id },
-    orderBy: { roundNumber: "desc" },
+    select: { roundNumber: true, tipo: true, status: true },
   });
-  if (latestRound) redirect("/encontrar");
+  if (rodadas.length > 0) {
+    // A única exceção: a pessoa vai trocar ideias e pode corrigir as respostas antes.
+    if (!trocaDisponivel(rodadas)) redirect("/encontrar");
+    return (
+      <div className="mx-auto w-full max-w-[680px] flex-1 px-5 pb-20">
+        <AppHeader progressLabel="CORRIGIR RESPOSTAS" />
+        <a href="/encontrar/trocar" className="mb-5 inline-block text-[13px] font-semibold text-petrol hover:underline">
+          ← Voltar para trocar ideias
+        </a>
+        <h1 className="mb-3 font-serif text-[clamp(24px,5vw,30px)] leading-[1.15] font-medium tracking-tight text-petrol">
+          Corrigir minhas respostas
+        </h1>
+        <p className="mb-6 max-w-[54ch] text-[15px] leading-[1.6] text-ink-muted">
+          Escolha a pergunta que quer corrigir. As ideias novas vão considerar a resposta corrigida. As ideias que você manteve não mudam.
+        </p>
+        <ul className="mb-7 flex flex-col gap-2">
+          {getSteps().map((s) => (
+            <li key={s.slug}>
+              <a href={`/diagnostico/${s.slug}?revisao=1`} className="text-[14px] leading-[1.5] text-ink hover:underline">
+                {s.question}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <a
+          href="/encontrar/trocar"
+          className="inline-block rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90"
+        >
+          Voltar e escolher as ideias a trocar →
+        </a>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto w-full max-w-[680px] flex-1 px-5 pb-20">

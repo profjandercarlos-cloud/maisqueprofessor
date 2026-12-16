@@ -138,7 +138,7 @@ export function avisosDeQualidade(
 ): AvisoDeQualidade[] {
   const avisos: AvisoDeQualidade[] = [];
   const resposta = (slug: string): unknown => {
-    const step = getStepBySlug(slug, rota);
+    const step = getStepBySlug(slug);
     return step && step.type !== "intention" ? deepGet(answers, step.path) : undefined;
   };
   const texto = (slug: string): string => {
@@ -217,17 +217,6 @@ export function avisosDeQualidade(
         motivo: "Você quer criar uma atuação própria, mas nos formatos de trabalho marcou só empregos e locais de trabalho.",
       });
     }
-  }
-
-  const construcao = resposta("criacao-forma-construcao");
-  if (
-    (construcao === "sozinho_pequeno" || construcao === "sozinho_crescer") &&
-    preferencias?.trabalhoSozinho === "nao_aceito"
-  ) {
-    avisos.push({
-      slug: "preferencias-estruturais",
-      motivo: 'Você disse que pretende começar sozinho, mas marcou que não aceita "Trabalho predominantemente sozinho".',
-    });
   }
 
   return avisos;

@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import type { Diagnostic } from "@/generated/prisma/client";
+import { trocaDisponivel } from "@/lib/rodadas/regras";
 
 // Retorna o diagnóstico em andamento pra continuar, cria um novo só quando a
 // pessoa nunca começou nenhum, e devolve null quando o mais recente já está
@@ -14,16 +15,19 @@ import type { Diagnostic } from "@/generated/prisma/client";
 // (possibilidades e plano já gerados a partir do diagnóstico concluído
 // continuavam existindo, só ficavam "escondidos" atrás do diagnóstico novo).
 // Diagnóstico que ainda pode ser corrigido a partir da tela de conferência: o mais recente, já
-// concluído, e que ainda não gerou nenhuma rodada de negócios. Depois que os negócios são gerados
-// as respostas ficam como foram dadas, porque os negócios nasceram delas.
+// concluído, e que ainda não gerou ideias ou que ainda pode trocar algumas (a troca só vale uma vez).
+// Depois da troca, as respostas ficam como foram dadas, porque as ideias nasceram delas.
 export async function getDiagnosticoParaRevisao(userId: string): Promise<Diagnostic | null> {
   const mostRecent = await db.diagnostic.findFirst({
     where: { userId },
     orderBy: { createdAt: "desc" },
   });
   if (!mostRecent || mostRecent.status !== "CONCLUIDO") return null;
-  const rodadas = await db.generationRound.count({ where: { diagnosticId: mostRecent.id } });
-  return rodadas === 0 ? mostRecent : null;
+  const rodadas = await db.generationRound.findMany({
+    where: { diagnosticId: mostRecent.id },
+    select: { roundNumber: true, tipo: true, status: true },
+  });
+  return rodadas.length === 0 || trocaDisponivel(rodadas) ? mostRecent : null;
 }
 
 export async function getOrCreateActiveDiagnostic(userId: string): Promise<Diagnostic | null> {
@@ -44,14 +48,4 @@ export async function getOrCreateActiveDiagnostic(userId: string): Promise<Diagn
       answers: {},
     },
   });
-}
-
-// As perguntas do Bloco B (criação livre) são respondidas DEPOIS do diagnóstico concluído e das
-// primeiras rodadas de negócios. Devolve o diagnóstico mais recente já concluído, ou null.
-export async function getDiagnosticoParaBlocoB(userId: string): Promise<Diagnostic | null> {
-  const mostRecent = await db.diagnostic.findFirst({
-    where: { userId },
-    orderBy: { createdAt: "desc" },
-  });
-  return mostRecent?.status === "CONCLUIDO" ? mostRecent : null;
 }

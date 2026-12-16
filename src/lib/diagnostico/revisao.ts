@@ -7,7 +7,7 @@ import type { Diagnostic, Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { formatDiagnosticInput } from "@/lib/ai-engine/format-diagnostic-input";
 import { resumirDiagnosticoOpenAI, type ResumoDaRevisao } from "@/lib/ai-engine/revisao-diagnostico-openai";
-import { getStepsDoBloco } from "./steps";
+import { getSteps } from "./steps";
 
 type RevisaoSalva = { assinatura: string; resumo: ResumoDaRevisao };
 
@@ -28,7 +28,7 @@ export async function obterRevisao(diagnostic: Diagnostic): Promise<ResumoDaRevi
   if (salva && salva.assinatura === assinatura && salva.resumo) return salva.resumo;
 
   try {
-    const slugsAbertos = getStepsDoBloco("A")
+    const slugsAbertos = getSteps()
       .filter((s) => s.type === "textarea" || s.type === "situation")
       .map((s) => s.slug);
     const resumo = await resumirDiagnosticoOpenAI(entrada, slugsAbertos);

@@ -48,11 +48,13 @@ export function ComparacaoDeNegocios({ grupos }: { grupos: GrupoDeComparacao[] }
         </thead>
         {grupos.map((g) => (
           <tbody key={g.titulo}>
-            <tr>
-              <td colSpan={comGanho ? 7 : 6} className="pt-3 pb-1 font-mono text-[10.5px] tracking-[0.06em] text-gold uppercase">
-                {g.titulo}
-              </td>
-            </tr>
+            {g.titulo ? (
+              <tr>
+                <td colSpan={comGanho ? 7 : 6} className="pt-3 pb-1 font-mono text-[10.5px] tracking-[0.06em] text-gold uppercase">
+                  {g.titulo}
+                </td>
+              </tr>
+            ) : null}
             {g.itens.map(({ negocio: n, dados: c }) => (
               <tr key={n.id} className="border-t border-line align-top">
                 <td className="py-2.5 pr-2">
@@ -76,7 +78,7 @@ export function ComparacaoDeNegocios({ grupos }: { grupos: GrupoDeComparacao[] }
       <div className="flex flex-col gap-4 sm:hidden">
         {grupos.map((g) => (
           <div key={g.titulo} className="flex flex-col gap-2">
-            <p className="font-mono text-[10.5px] tracking-[0.06em] text-gold uppercase">{g.titulo}</p>
+            {g.titulo ? <p className="font-mono text-[10.5px] tracking-[0.06em] text-gold uppercase">{g.titulo}</p> : null}
             {g.itens.map(({ negocio: n, dados: c }) => (
               <a key={n.id} href={`/encontrar/${n.id}`} className="block rounded-lg border border-line bg-paper p-3">
                 <span className="block text-[14.5px] font-semibold text-petrol">

@@ -1,16 +1,15 @@
-// Regras dos negócios do professor. Funções puras, sem banco nem IA.
+// Regras das ideias de negócio do professor. Funções puras, sem banco nem IA.
 //
-// A pessoa recebe no máximo 8 negócios, em duas rodadas:
-//   Rodada 1: 4 escolhidos do catálogo aprovado, depois do diagnóstico;
-//   Rodada 2 (refino, opcional e quando quiser): mais 4, pela criação livre, depois de 6 perguntas.
-// Não há outras buscas. Ela pode ARQUIVAR um negócio (dizendo o motivo) e trazer de volta, e
-// criar até 3 planos de ações, um em execução por vez. Negócio com plano não pode ser arquivado.
-// No banco, "arquivado" é o status REJEITADA.
+// A pessoa recebe 5 ideias do catálogo aprovado, depois do questionário. Uma única vez ela pode TROCAR
+// algumas: marca quais quer trocar (dizendo o motivo de cada uma), corrige as respostas que quiser e recebe
+// só as novas, no lugar. As que ela manteve continuam. Ideia que já tem plano não pode ser trocada.
+// Ela pode criar até 5 planos de ações, um em execução por vez.
+// No banco, uma ideia trocada é a de status REJEITADA.
 
-export const NEGOCIOS_POR_RODADA = 4;
+export const NEGOCIOS_POR_RODADA = 5;
 export const RODADA_DO_CATALOGO = 1;
-export const RODADA_DE_REFINO = 2;
-export const LIMITE_DE_PLANOS = 3;
+export const RODADA_DA_TROCA = 2;
+export const LIMITE_DE_PLANOS = 5;
 
 export const GRUPOS_DE_MOTIVOS = ["Sobre o retorno", "Sobre o que exige", "Sobre você"] as const;
 
@@ -31,8 +30,7 @@ export const MOTIVOS_DE_DISPENSA = [
 export type MotivoDeDispensa = (typeof MOTIVOS_DE_DISPENSA)[number]["value"];
 
 // Motivo interno (nunca escolhido pela pessoa).
-export const MOTIVO_NAO_CABE = "NAO_CABE_NAS_CONDICOES"; // a geração do plano concluiu que o negócio não cabe nas condições dela
-export const MOTIVO_SOBRA_DA_RODADA = "SOBRA_DA_RODADA"; // a criação livre gera 5 e mostra 4: o outro nunca foi visto
+export const MOTIVO_NAO_CABE = "NAO_CABE_NAS_CONDICOES"; // a geração do plano concluiu que a ideia não cabe nas condições dela
 
 export function motivoValido(valor: string): valor is MotivoDeDispensa {
   return MOTIVOS_DE_DISPENSA.some((m) => m.value === valor);
@@ -53,7 +51,6 @@ export function lerMotivos(salvo: string | null | undefined): { codigos: string[
 }
 
 export type StatusDoNegocio = "PENDENTE" | "APROVADA" | "REJEITADA";
-export type TipoDaRodada = "CATALOGO" | "LIVRE";
 
 export type NegocioDoFluxo = {
   id: string;
@@ -63,29 +60,27 @@ export type NegocioDoFluxo = {
 
 export type RodadaDoFluxo = {
   roundNumber: number;
-  tipo: TipoDaRodada;
+  tipo: string;
   status: string;
 };
 
-export const estaArquivado = (n: Pick<NegocioDoFluxo, "status">) => n.status === "REJEITADA";
-export const podeArquivar = (n: NegocioDoFluxo) => !estaArquivado(n) && !n.temPlano;
-export const podeRestaurar = (n: Pick<NegocioDoFluxo, "status"> & { motivoDispensa?: string | null }) =>
-  estaArquivado(n) && !lerMotivos(n.motivoDispensa).codigos.some((c) => c === MOTIVO_SOBRA_DA_RODADA || c === MOTIVO_NAO_CABE);
+export const foiTrocada = (n: Pick<NegocioDoFluxo, "status">) => n.status === "REJEITADA";
+export const podeTrocar = (n: NegocioDoFluxo) => !foiTrocada(n) && !n.temPlano;
 export const podeCriarPlano = (n: NegocioDoFluxo, planosCriados: number) =>
-  !estaArquivado(n) && !n.temPlano && planosCriados < LIMITE_DE_PLANOS;
+  !foiTrocada(n) && !n.temPlano && planosCriados < LIMITE_DE_PLANOS;
 
 const CONCLUIDA = ["CONCLUIDO", "PRONTO"];
 
-// O refino aparece depois que a primeira rodada ficou pronta, enquanto não existir uma rodada de
-// refino válida (uma que falhou por erro técnico não conta: pode ser tentada de novo).
-export function refinoDisponivel(rodadas: RodadaDoFluxo[]): boolean {
+// A troca aparece depois que a primeira rodada ficou pronta, enquanto não existir uma rodada de troca válida
+// (uma que falhou por erro técnico não conta: pode ser tentada de novo).
+export function trocaDisponivel(rodadas: RodadaDoFluxo[]): boolean {
   const primeiraPronta = rodadas.some((r) => r.roundNumber === RODADA_DO_CATALOGO && CONCLUIDA.includes(r.status));
-  const jaRefinou = rodadas.some((r) => r.roundNumber === RODADA_DE_REFINO && r.status !== "FALHOU");
-  return primeiraPronta && !jaRefinou;
+  const jaTrocou = rodadas.some((r) => r.roundNumber === RODADA_DA_TROCA && r.status !== "FALHOU");
+  return primeiraPronta && !jaTrocou;
 }
 
-// Os motivos de arquivamento, que orientam o refino (sem repetir, só os escolhidos pela pessoa).
-export function motivosArquivados(negocios: { status: StatusDoNegocio; motivoDispensa?: string | null }[]): MotivoDeDispensa[] {
+// Os motivos das ideias trocadas, que orientam as novas (sem repetir).
+export function motivosDasTrocas(negocios: { status: StatusDoNegocio; motivoDispensa?: string | null }[]): MotivoDeDispensa[] {
   const motivos = new Set<MotivoDeDispensa>();
   for (const n of negocios) {
     if (n.status !== "REJEITADA") continue;

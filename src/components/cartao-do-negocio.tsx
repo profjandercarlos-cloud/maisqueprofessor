@@ -1,16 +1,16 @@
 import { PapelIcon } from "@/components/papel-icon";
 import { SubmitButton } from "@/components/submit-button";
 import { activatePlan } from "@/app/planos/actions";
-import { arquivarNegocio, comecarNegocio } from "@/app/encontrar/actions";
+import { comecarNegocio } from "@/app/encontrar/actions";
 import type { NegocioDaPessoa } from "@/lib/rodadas/fluxo";
 import { numerosDoCartao } from "@/lib/rodadas/numeros-do-cartao";
-import { GRUPOS_DE_MOTIVOS, LIMITE_DE_PLANOS, MOTIVOS_DE_DISPENSA } from "@/lib/rodadas/regras";
+import { LIMITE_DE_PLANOS } from "@/lib/rodadas/regras";
 
 const bloco = "mb-1 font-mono text-[10.5px] tracking-[0.06em] text-gold uppercase";
 const texto = "text-[14px] leading-[1.6] text-ink";
 
-// Um dos (no máximo 3) negócios da pessoa: o que é, por que combina com ela, o ponto de atenção e
-// como começar no caso dela. Os botões dependem do estado: oferecido, guardado ou com plano.
+// Uma das 5 ideias da pessoa: o que é, por que combina com ela, como ganha dinheiro e como começar no caso
+// dela. Os botões dependem do estado: oferecida ou com plano.
 export function CartaoDoNegocio({ negocio: n, planosCriados }: { negocio: NegocioDaPessoa; planosCriados: number }) {
   const plano = n.plan;
   const numeros = numerosDoCartao(n.ideia);
@@ -105,7 +105,7 @@ export function CartaoDoNegocio({ negocio: n, planosCriados }: { negocio: Negoci
                   pendingText="Abrindo..."
                   className="rounded-lg border border-petrol px-4 py-2 text-[13px] font-semibold text-petrol transition-colors hover:bg-gold-soft"
                 >
-                  Tornar este o negócio em execução
+                  Tornar este o plano em execução
                 </SubmitButton>
               </form>
             ) : null}
@@ -124,33 +124,6 @@ export function CartaoDoNegocio({ negocio: n, planosCriados }: { negocio: Negoci
                 </SubmitButton>
               </form>
             )}
-            <details className="group">
-              <summary className="cursor-pointer text-[13px] font-semibold text-ink-muted hover:text-ink">Arquivar</summary>
-              <form action={arquivarNegocio.bind(null, n.id)} className="mt-3 flex flex-col gap-2.5 rounded-lg border border-line bg-paper p-4">
-                <p className="text-[13.5px] font-semibold text-ink">Por que você vai arquivar? Marque o que se aplica. Dá para trazer de volta quando quiser.</p>
-                {GRUPOS_DE_MOTIVOS.map((grupo) => (
-                  <fieldset key={grupo} className="flex flex-col gap-2">
-                    <legend className="mb-1.5 font-mono text-[10.5px] tracking-[0.06em] text-gold uppercase">{grupo}</legend>
-                    {MOTIVOS_DE_DISPENSA.filter((m) => m.grupo === grupo).map((m) => (
-                      <label key={m.value} className="flex items-start gap-2.5 text-[13.5px] text-ink">
-                        <input type="checkbox" name="motivo" value={m.value} className="mt-[3px] accent-[var(--petrol)]" />
-                        <span>{m.label}</span>
-                      </label>
-                    ))}
-                  </fieldset>
-                ))}
-                <label className="flex flex-col gap-1 text-[13px] text-ink-muted">
-                  Se marcou &quot;Outro motivo&quot;, conte qual (opcional)
-                  <input name="motivo_texto" maxLength={200} className="rounded-md border border-line bg-paper-raised px-3 py-2 text-[13.5px] text-ink" />
-                </label>
-                <SubmitButton
-                  pendingText="Arquivando..."
-                  className="mt-1 self-start rounded-lg border border-petrol px-4 py-2 text-[13px] font-semibold text-petrol transition-colors hover:bg-gold-soft"
-                >
-                  Arquivar esta ideia
-                </SubmitButton>
-              </form>
-            </details>
           </>
         )}
       </div>

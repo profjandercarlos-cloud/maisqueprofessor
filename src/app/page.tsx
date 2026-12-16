@@ -12,7 +12,7 @@ import { contextoDaPessoa } from "@/lib/presenca/contexto";
 import { diaLocal } from "@/lib/presenca/dias";
 import { diasDePresenca, estadoDeHoje } from "@/lib/presenca/servico";
 import { carregarFluxo } from "@/lib/rodadas/fluxo";
-import { LIMITE_DE_PLANOS, MOTIVO_SOBRA_DA_RODADA, NEGOCIOS_POR_RODADA, lerMotivos } from "@/lib/rodadas/regras";
+import { LIMITE_DE_PLANOS } from "@/lib/rodadas/regras";
 
 const botaoPrincipal =
   "inline-block rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90";
@@ -62,8 +62,7 @@ export default async function Home({
   ]);
 
   const { diagnostic } = fluxo;
-  const gerados = fluxo.todos.filter((n) => !lerMotivos(n.motivoDispensa).codigos.includes(MOTIVO_SOBRA_DA_RODADA)).length;
-  const maximo = NEGOCIOS_POR_RODADA * 2;
+  const ideias = fluxo.visiveis.length;
   const trilha = lerTrilha(planoAtivo?.trilha);
   const passo = planoAtivo ? proximoPasso(planoAtivo.acoes, trilha) : null;
   const primeiroNome = dbUser?.name?.split(/\s+/)[0] ?? user.email;
@@ -75,13 +74,13 @@ export default async function Home({
       ? {
           texto: "O diagnóstico está em andamento. Suas respostas estão salvas.",
           botao: "Continuar o diagnóstico",
-          href: `/diagnostico/${getResumeSlug(diagnostic.intention, diagnostic.answers as Record<string, unknown>)}`,
+          href: `/diagnostico/${getResumeSlug(diagnostic.answers as Record<string, unknown>)}`,
         }
       : fluxo.rodadas.length === 0
         ? { texto: "Diagnóstico concluído. Falta conferir e ver as suas ideias de negócio.", botao: "Conferir e ver", href: "/diagnostico/concluido" }
         : {
-            texto: `Você já tem ${gerados} de ${maximo} ideias de negócio.${
-              fluxo.podeRefinar ? " Refine a busca quando quiser para ver mais 4." : ""
+            texto: `Você tem ${ideias} ideias de negócio para comparar.${
+              fluxo.podeTrocar ? " Se alguma não servir, dá para trocá-la uma vez." : ""
             }`,
             botao: "Ver as minhas ideias de negócio",
             href: "/encontrar",

@@ -5,7 +5,7 @@
 import { db } from "@/lib/db";
 import { Prisma } from "@/generated/prisma/client";
 import { formatDiagnosticInput } from "@/lib/ai-engine/format-diagnostic-input";
-import { claimPhase } from "@/lib/ai-engine/run-generation-pipeline";
+import { claimPhase } from "./fase";
 import {
   escolherNoCatalogoOpenAI,
   validarEscolhas,
@@ -24,9 +24,12 @@ import { negocioDeIdeia } from "@/lib/ideias/para-negocio";
 import { deepGet } from "@/lib/wizard/deep-set";
 import { filtrarCandidatos, lerCondicoes, type CandidatoDoCatalogo } from "./candidatos";
 import { lerMotivos, motivoValido, type MotivoDeDispensa } from "./regras";
+import { lerPerfil, preSelecionar } from "./pontuacao";
 
 // Quantas ideias precisam sobrar depois dos filtros para a IA ter o que escolher.
 const MINIMO_DE_CANDIDATOS = 12;
+// Quantas ideias, depois dos filtros, a IA lê para escolher.
+const PRE_SELECAO = 25;
 
 export async function carregarCatalogoAprovado(): Promise<(CandidatoDoCatalogo & { conteudo: NonNullable<ReturnType<typeof lerConteudo>> })[]> {
   const ideias = await db.ideiaNegocio.findMany({
@@ -104,19 +107,23 @@ export async function executarRodadaDoCatalogo(roundId: string): Promise<void> {
 
     const quantidade = Math.min(round.vagas, candidatos.length);
     const textosDosMotivos = jaMostrados.map((p) => lerMotivos(p.motivoDispensa).texto).filter(Boolean);
-    const guardados = jaMostrados.filter((p) => p.status === "APROVADA").map((p) => p.titulo);
+    // As ideias que a pessoa manteve: as novas devem ser diferentes ou complementares a elas.
+    const mantidas = jaMostrados.filter((p) => p.status !== "REJEITADA").map((p) => p.titulo);
+
+    // Das que passaram nos filtros, só as de mais pontos vão para a leitura da IA (que ainda escolhe e escreve).
+    const preSelecionados = preSelecionar(candidatos, lerPerfil(answers), PRE_SELECAO).map((x) => x.candidato);
 
     let escolhas = validarEscolhas(
       await escolherNoCatalogoOpenAI({
-        perfilDaPessoa: formatDiagnosticInput(diagnostic, "A"),
-        candidatos,
+        perfilDaPessoa: formatDiagnosticInput(diagnostic),
+        candidatos: preSelecionados,
         quantidade,
-        guardados,
+        guardados: mantidas,
         motivos,
         textosDosMotivos,
         afrouxouRestricoes,
       }),
-      candidatos,
+      preSelecionados,
       quantidade,
     );
 
@@ -124,7 +131,7 @@ export async function executarRodadaDoCatalogo(roundId: string): Promise<void> {
       const usados = new Set(escolhas.map((e) => e.id));
       const extras = completarPorCapacidades(
         quantidade - escolhas.length,
-        candidatos.filter((c) => !usados.has(c.origemId)),
+        preSelecionados.filter((c) => !usados.has(c.origemId)),
         answers,
       );
       escolhas = [...escolhas, ...extras];
@@ -140,7 +147,7 @@ export async function executarRodadaDoCatalogo(roundId: string): Promise<void> {
     });
     let textos: TextosDoCartao[] = [];
     try {
-      textos = await escreverCartoesOpenAI({ perfilDaPessoa: formatDiagnosticInput(diagnostic, "A"), negocios: paraEscrever });
+      textos = await escreverCartoesOpenAI({ perfilDaPessoa: formatDiagnosticInput(diagnostic), negocios: paraEscrever });
     } catch (err) {
       // A escolha já foi feita: sem os textos pessoais, os cartões saem com o texto do catálogo.
       await logDebugError("executar-catalogo:cartoes", err);
