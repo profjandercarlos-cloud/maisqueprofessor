@@ -33,6 +33,8 @@ export type CondicoesDaPessoa = {
   soRemoto: boolean;
   /** Formas de ganhar dinheiro que a pessoa prefere evitar, já no vocabulário da ficha (comoGanha). */
   evitaGanhos: string[];
+  /** Marcou "não aceito" para renda predominantemente variável: ideias de receita avulsa saem. */
+  naoAceitaRendaVariavel: boolean;
 };
 
 // "O que evitar" da pergunta de formas de receber, traduzido para o campo "como ganha" da ficha.
@@ -69,6 +71,7 @@ export function lerCondicoes(answers: Record<string, unknown> | null | undefined
     soPortugues: idiomas === "so_portugues",
     naoAceitaVender: pref.vendas === "nao_aceito",
     naoAceitaExposicao: pref.exposicaoPublica === "nao_aceito",
+    naoAceitaRendaVariavel: pref.rendaVariavel === "nao_aceito",
   };
 }
 
@@ -86,6 +89,7 @@ export function regrasReaisNomeadas(cond: CondicoesDaPessoa): RegraNomeada[] {
   if (cond.soOnline) regras.push({ id: "online", rotulo: "atender só online", regra: (c) => c.ficha.formatoEntrega !== "presencial" });
   if (cond.soPortugues) regras.push({ id: "idioma", rotulo: "falar só português", regra: (c) => !c.ficha.exigeOutroIdioma });
   if (cond.naoAceitaVender) regras.push({ id: "vender", rotulo: "não aceitar vender", regra: (c) => c.ficha.exigeVender !== "alta" });
+  if (cond.naoAceitaRendaVariavel) regras.push({ id: "renda", rotulo: "não aceitar renda variável", regra: (c) => c.ficha.recorrencia !== "avulsa" });
   if (cond.naoAceitaExposicao) regras.push({ id: "expor", rotulo: "não aceitar se expor", regra: (c) => c.ficha.exigeAparecer !== "alta" });
   if (cond.horasMaximas !== null) {
     const horas = cond.horasMaximas;
@@ -101,7 +105,7 @@ export function regrasReaisNomeadas(cond: CondicoesDaPessoa): RegraNomeada[] {
     regras.push({
       id: "ganhos",
       rotulo: "evitar certas formas de ganhar dinheiro",
-      regra: (c) => !c.ficha.comoGanha?.length || !evita.has(c.ficha.comoGanha[0]),
+      regra: (c) => !evita.has(c.ficha.comoGanha[0]),
     });
   }
   return regras;

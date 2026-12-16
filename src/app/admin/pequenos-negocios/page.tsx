@@ -87,7 +87,8 @@ export default async function IdeiasAdminPage({ searchParams }: { searchParams: 
     porStatus.set(i.status, (porStatus.get(i.status) ?? 0) + 1);
     porCategoria.set(i.categoria, (porCategoria.get(i.categoria) ?? 0) + 1);
   }
-  const semFicha = todas.filter((i) => i.status !== "PROPOSTA" && i.ficha === null).length;
+  // Sem ficha ou com ficha no formato antigo (que o sistema não lê mais): as duas precisam ser geradas de novo.
+  const semFicha = todas.filter((i) => i.status !== "PROPOSTA" && !lerFicha(i.ficha)).length;
 
   const grupos = CATEGORIAS_IDEIAS.map((c) => ({ categoria: c, itens: ideias.filter((i) => i.categoria === c.id) })).filter((g) => g.itens.length > 0);
   const temProposta = ideias.some((i) => i.status === "PROPOSTA");
@@ -200,7 +201,7 @@ export default async function IdeiasAdminPage({ searchParams }: { searchParams: 
               formAction={gerarFichasFaltantes.bind(null, RETORNO)}
               className={`${botao} border border-petrol text-petrol hover:bg-gold-soft`}
             >
-              Gerar as {semFicha} fichas que faltam
+              Gerar as {semFicha} fichas que faltam ou estão desatualizadas
             </SubmitButton>
           ) : null}
           <span className="text-[12.5px] text-ink-muted">{ideias.length} ideia(s) nesta lista</span>

@@ -3,12 +3,20 @@ import { FICHA_SYSTEM_PROMPT } from "./ficha-prompt";
 import { logAiUsage } from "./log-ai-usage";
 import {
   AREAS_VALORES,
+  CANAIS,
   CAPACIDADES_VALORES,
   CLIENTES,
+  DEPENDENCIAS_DE_LUGAR,
   DIFICULDADES,
+  DISCIPLINAS,
   DISTANCIAS,
   FAMILIAS,
+  FICHA_FORMATO,
   FICHA_VERSAO,
+  FORMALIZACOES,
+  PRAZOS_PRIMEIRA_RECEITA,
+  RECORRENCIAS,
+  evidenciaDasFontes,
   FORMATOS,
   GANHOS,
   INVESTIMENTOS,
@@ -23,6 +31,13 @@ const MODELO_DA_FICHA = "gpt-5.6-luna";
 
 const enumDe = (l: readonly { value: string }[]) => ({ type: "string", enum: l.map((x) => x.value) });
 
+const faixaDeHoras = {
+  type: "object",
+  properties: { minimo: { type: "number" }, maximo: { type: "number" } },
+  required: ["minimo", "maximo"],
+  additionalProperties: false,
+} as const;
+
 const JSON_SCHEMA = {
   type: "object",
   properties: {
@@ -35,29 +50,33 @@ const JSON_SCHEMA = {
     exigeAparecer: enumDe(NIVEIS),
     barreiraTecnica: enumDe(NIVEIS),
     investimentoInicial: enumDe(INVESTIMENTOS),
-    horasSemanaInicio: {
-      type: "object",
-      properties: { minimo: { type: "number" }, maximo: { type: "number" } },
-      required: ["minimo", "maximo"],
-      additionalProperties: false,
-    },
+    horasSemanaInicio: faixaDeHoras,
+    horasRitmoNormal: faixaDeHoras,
     exigeOutroIdioma: { type: "boolean" },
     distanciaDaEducacao: enumDe(DISTANCIAS),
     dificuldadeParaIniciante: enumDe(DIFICULDADES),
     especialidadesRelacionadas: { type: "array", items: { type: "string" } },
     perfilCompacto: { type: "string" },
     comoGanha: { type: "array", items: { type: "string", enum: GANHOS.map((g) => g.value) } },
+    recorrencia: enumDe(RECORRENCIAS),
+    semanasAtePrimeiraReceita: enumDe(PRAZOS_PRIMEIRA_RECEITA),
+    canaisDoPrimeiroCliente: { type: "array", items: { type: "string", enum: CANAIS.map((c) => c.value) } },
+    disciplinasQueAjudam: { type: "array", items: { type: "string", enum: DISCIPLINAS.map((d) => d.value) } },
+    formalizacao: enumDe(FORMALIZACOES),
+    dependenciaDeLugar: enumDe(DEPENDENCIAS_DE_LUGAR),
   },
   required: [
     "familia", "clienteTipico", "formatoEntrega", "capacidades", "areasParaAprender", "exigeVender",
     "exigeAparecer", "barreiraTecnica", "investimentoInicial", "horasSemanaInicio", "exigeOutroIdioma",
     "distanciaDaEducacao", "dificuldadeParaIniciante", "especialidadesRelacionadas", "perfilCompacto", "comoGanha",
+    "horasRitmoNormal", "recorrencia", "semanasAtePrimeiraReceita", "canaisDoPrimeiroCliente", "disciplinasQueAjudam",
+    "formalizacao", "dependenciaDeLugar",
   ],
   additionalProperties: false,
 } as const;
 
-export async function gerarFichaOpenAI(args: { categoria: string; conteudo: ConteudoIdeia }): Promise<FichaIdeia> {
-  const { categoria, conteudo: c } = args;
+export async function gerarFichaOpenAI(args: { categoria: string; conteudo: ConteudoIdeia; fontes: number }): Promise<FichaIdeia> {
+  const { categoria, conteudo: c, fontes } = args;
   const dados = {
     nome: c.nome,
     categoria,
@@ -87,9 +106,21 @@ export async function gerarFichaOpenAI(args: { categoria: string; conteudo: Cont
 
   const content = completion.choices[0]?.message?.content;
   if (!content) throw new Error("Resposta da OpenAI (ficha da ideia) não contém texto.");
-  const ficha = fichaSchema.parse({ versao: FICHA_VERSAO, ...JSON.parse(content) });
-  if (ficha.horasSemanaInicio.minimo > ficha.horasSemanaInicio.maximo) {
-    ficha.horasSemanaInicio = { minimo: ficha.horasSemanaInicio.maximo, maximo: ficha.horasSemanaInicio.minimo };
+  const ficha = fichaSchema.parse({
+    versao: FICHA_VERSAO,
+    formato: FICHA_FORMATO,
+    ...JSON.parse(content),
+    evidenciaDeDemanda: evidenciaDasFontes(fontes),
+  });
+  for (const campo of ["horasSemanaInicio", "horasRitmoNormal"] as const) {
+    const h = ficha[campo];
+    if (h.minimo > h.maximo) ficha[campo] = { minimo: h.maximo, maximo: h.minimo };
+  }
+  // O ritmo normal nunca é menor que o piloto.
+  const piloto = ficha.horasSemanaInicio;
+  const ritmo = ficha.horasRitmoNormal;
+  if (ritmo.minimo < piloto.minimo || ritmo.maximo < piloto.maximo) {
+    ficha.horasRitmoNormal = { minimo: Math.max(ritmo.minimo, piloto.minimo), maximo: Math.max(ritmo.maximo, piloto.maximo) };
   }
   return ficha;
 }

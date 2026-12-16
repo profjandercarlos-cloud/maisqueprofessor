@@ -9,7 +9,7 @@ import { logDebugError } from "@/lib/debug-error-log";
 import { reescreverIdeiaOpenAI } from "@/lib/ai-engine/ideias-openai";
 import { gerarFichaOpenAI } from "@/lib/ai-engine/ficha-openai";
 import { categoriaDaIdeia, categoriaValida } from "@/lib/ideias/categorias";
-import { FICHA_VERSAO, fichaSchema } from "@/lib/ideias/ficha";
+import { FICHA_FORMATO, FICHA_VERSAO, evidenciaDasFontes, fichaSchema, lerFicha } from "@/lib/ideias/ficha";
 import {
   conteudoDoOriginal,
   lerConteudo,
@@ -172,11 +172,16 @@ export async function importarRepositorio(returnTo: string, modo: "teste" | "tod
 // ---------------------------------------------------------------------------
 
 async function gerarEGravarFicha(id: string): Promise<void> {
-  const ideia = await db.ideiaNegocio.findUnique({ where: { id }, select: { categoria: true, conteudo: true } });
+  const ideia = await db.ideiaNegocio.findUnique({ where: { id }, select: { categoria: true, conteudo: true, dados: true } });
   if (!ideia) throw new Error("Ideia não encontrada.");
   const conteudo = lerConteudo(ideia.conteudo);
   if (!conteudo) throw new Error("O conteúdo desta ideia está inválido.");
-  const ficha = await gerarFichaOpenAI({ categoria: categoriaDaIdeia(ideia.categoria)?.nome ?? ideia.categoria, conteudo });
+  const fontes = (ideia.dados as { fontes?: unknown } | null)?.fontes;
+  const ficha = await gerarFichaOpenAI({
+    categoria: categoriaDaIdeia(ideia.categoria)?.nome ?? ideia.categoria,
+    conteudo,
+    fontes: Array.isArray(fontes) ? fontes.length : 0,
+  });
   // Ficha nova da IA: ainda não revisada.
   await db.ideiaNegocio.update({ where: { id }, data: { ficha: json(ficha), fichaRevisadaEm: null } });
 }
@@ -197,7 +202,9 @@ export async function gerarFichaIdeia(returnTo: string, id: string) {
 // Em lotes pequenos em paralelo; se o tempo da função acabar, basta clicar de novo.
 export async function gerarFichasFaltantes(returnTo: string) {
   await requireAdmin();
-  const faltantes = await db.ideiaNegocio.findMany({ where: { ficha: { equals: Prisma.DbNull } }, select: { id: true }, orderBy: { ordem: "asc" } });
+  // Sem ficha, ou com ficha no formato antigo. Ficha válida (inclusive a já revisada) nunca é sobrescrita.
+  const candidatas = await db.ideiaNegocio.findMany({ where: { status: { not: "PROPOSTA" } }, select: { id: true, ficha: true }, orderBy: { ordem: "asc" } });
+  const faltantes = candidatas.filter((i) => !lerFicha(i.ficha));
   let ok = 0;
   let falhas = 0;
   const LOTE = 6;
@@ -227,8 +234,12 @@ const lista = (fd: FormData, nome: string) => fd.getAll(nome).map(String);
 export async function salvarFichaIdeia(returnTo: string, id: string, formData: FormData) {
   await requireAdmin();
   const num = (n: string) => Number(String(formData.get(n) ?? "").replace(",", "."));
+  const atual = await db.ideiaNegocio.findUnique({ where: { id }, select: { dados: true } });
+  const fontes = (atual?.dados as { fontes?: unknown } | null)?.fontes;
+  const texto = (n: string) => String(formData.get(n) ?? "");
   const candidata = {
     versao: FICHA_VERSAO,
+    formato: FICHA_FORMATO,
     familia: String(formData.get("familia") ?? ""),
     clienteTipico: String(formData.get("clienteTipico") ?? ""),
     formatoEntrega: String(formData.get("formatoEntrega") ?? ""),
@@ -239,6 +250,7 @@ export async function salvarFichaIdeia(returnTo: string, id: string, formData: F
     barreiraTecnica: String(formData.get("barreiraTecnica") ?? ""),
     investimentoInicial: String(formData.get("investimentoInicial") ?? ""),
     horasSemanaInicio: { minimo: num("horasMin"), maximo: num("horasMax") },
+    horasRitmoNormal: { minimo: num("ritmoMin"), maximo: num("ritmoMax") },
     exigeOutroIdioma: formData.get("exigeOutroIdioma") === "on",
     distanciaDaEducacao: String(formData.get("distanciaDaEducacao") ?? ""),
     dificuldadeParaIniciante: String(formData.get("dificuldadeParaIniciante") ?? ""),
@@ -248,13 +260,21 @@ export async function salvarFichaIdeia(returnTo: string, id: string, formData: F
       .filter(Boolean),
     perfilCompacto: String(formData.get("perfilCompacto") ?? "").trim(),
     comoGanha: [...new Set([String(formData.get("ganha1") ?? ""), String(formData.get("ganha2") ?? "")].filter(Boolean))],
+    recorrencia: texto("recorrencia"),
+    semanasAtePrimeiraReceita: texto("semanasAtePrimeiraReceita"),
+    canaisDoPrimeiroCliente: lista(formData, "canaisDoPrimeiroCliente"),
+    disciplinasQueAjudam: lista(formData, "disciplinasQueAjudam"),
+    formalizacao: texto("formalizacao"),
+    dependenciaDeLugar: texto("dependenciaDeLugar"),
+    evidenciaDeDemanda: evidenciaDasFontes(Array.isArray(fontes) ? fontes.length : 0),
   };
   const r = fichaSchema.safeParse(candidata);
   if (!r.success) {
     comErro(returnTo, `A ficha tem campo inválido: ${r.error.issues.slice(0, 2).map((i) => i.path.join(".")).join(", ")}.`);
     return;
   }
-  if (r.data.horasSemanaInicio.minimo > r.data.horasSemanaInicio.maximo) {
+  const { horasSemanaInicio: p, horasRitmoNormal: n } = r.data;
+  if (p.minimo > p.maximo || n.minimo > n.maximo) {
     comErro(returnTo, "Nas horas por semana, o mínimo não pode ser maior que o máximo.");
     return;
   }

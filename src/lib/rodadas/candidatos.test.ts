@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { CAMPOS_DO_FORMATO_2 } from "@/lib/ideias/ficha-exemplo";
 import type { FichaIdeia } from "@/lib/ideias/ficha";
 import { filtrarCandidatos, impactoDosFiltros, lerCondicoes, type CandidatoDoCatalogo } from "./candidatos";
 
 const ficha = (extra: Partial<FichaIdeia> = {}): FichaIdeia => ({
   versao: 1,
+  ...CAMPOS_DO_FORMATO_2,
   familia: "marketing_vendas",
   clienteTipico: "empresas",
   formatoEntrega: "remoto",
@@ -48,6 +50,7 @@ describe("lerCondicoes", () => {
       foraDaEducacao: false,
       soRemoto: false,
       evitaGanhos: [],
+      naoAceitaRendaVariavel: false,
     });
   });
 
@@ -62,6 +65,7 @@ describe("lerCondicoes", () => {
       foraDaEducacao: false,
       soRemoto: false,
       evitaGanhos: [],
+      naoAceitaRendaVariavel: false,
     });
   });
 });
@@ -176,5 +180,20 @@ describe("filtros novos: horas, distância da educação, formatos e formas de g
       ["vender", 3],
       ["investimento", 2],
     ]);
+  });
+});
+
+describe("renda variável", () => {
+  it("quem não aceita renda variável não recebe ideias de receita avulsa", () => {
+    const cond = lerCondicoes({ blocoD: { preferenciasEstruturais: { rendaVariavel: "nao_aceito" } } });
+    expect(cond.naoAceitaRendaVariavel).toBe(true);
+    const r = filtrarCandidatos({
+      todos: [c("a", { recorrencia: "avulsa" }), c("b", { recorrencia: "mista" }), c("c", { recorrencia: "recorrente" })],
+      jaOferecidas: new Set(),
+      condicoes: cond,
+      motivos: [],
+      minimo: 1,
+    });
+    expect(r.candidatos.map((x) => x.origemId)).toEqual(["b", "c"]);
   });
 });

@@ -7,6 +7,9 @@
 import { z } from "zod";
 
 export const FICHA_VERSAO = 1;
+// Formato do conteúdo da ficha. A versão acima fica em 1 de propósito: o código anterior só aceita 1 e
+// ignora campos que não conhece, então fichas no formato 2 continuam legíveis por ele até a troca.
+export const FICHA_FORMATO = 2;
 
 export const FAMILIAS = [
   { value: "ensino_formacao", label: "Ensinar e treinar" },
@@ -26,6 +29,60 @@ export const GANHOS = [
   { value: "produto", label: "Venda de produto" },
   { value: "comissao", label: "Comissão ou taxa por intermediar" },
   { value: "evento", label: "Ingressos, inscrições e patrocínio" },
+] as const;
+
+// A receita se repete sem o cliente ser reconquistado? Responde à preferência por renda previsível.
+export const RECORRENCIAS = [
+  { value: "avulsa", label: "Avulsa (cada entrega precisa de nova venda)" },
+  { value: "mista", label: "Mista (projetos com acompanhamento ou renovação frequente)" },
+  { value: "recorrente", label: "Recorrente (mensalidade ou contrato contínuo)" },
+] as const;
+
+// Do início do preparo até a primeira receita.
+export const PRAZOS_PRIMEIRA_RECEITA = [
+  { value: "ate_4", label: "Até 4 semanas" },
+  { value: "de_5_a_8", label: "De 5 a 8 semanas" },
+  { value: "de_9_a_16", label: "De 9 a 16 semanas" },
+  { value: "mais_de_16", label: "Mais de 16 semanas" },
+] as const;
+
+// Como o primeiro cliente costuma chegar. Os valores são os mesmos da pergunta "primeiros clientes" do diagnóstico.
+export const CANAIS = [
+  { value: "conhecidos", label: "Pessoas que a pessoa já conhece (indicação)" },
+  { value: "escolas", label: "Escolas e instituições de contato direto" },
+  { value: "redes", label: "Redes sociais e conteúdo" },
+  { value: "empresas", label: "Abordagem direta a empresas" },
+  { value: "plataformas", label: "Plataformas que já reúnem clientes" },
+  { value: "parcerias", label: "Parcerias com quem já tem clientes" },
+] as const;
+
+// Grupos de disciplina em que a experiência de sala de aula ajuda a entregar a ideia. Lista vazia = qualquer disciplina.
+export const DISCIPLINAS = [
+  { value: "linguagens", label: "Linguagens (português, literatura, redação, idiomas)" },
+  { value: "exatas", label: "Matemática e física" },
+  { value: "ciencias_natureza", label: "Ciências da natureza (biologia, química, ciências)" },
+  { value: "humanas", label: "Ciências humanas (história, geografia, filosofia, sociologia)" },
+  { value: "artes_corpo", label: "Artes, música e educação física" },
+  { value: "primeira_infancia", label: "Educação infantil, alfabetização e anos iniciais" },
+  { value: "tecnica_tecnologia", label: "Informática e cursos técnicos" },
+] as const;
+
+export const FORMALIZACOES = [
+  { value: "nao_exige", label: "Pode começar sem CNPJ (atende principalmente pessoas)" },
+  { value: "emite_nota", label: "O cliente costuma pedir nota fiscal ou CNPJ" },
+  { value: "exige_registro", label: "Exige registro, licença ou autorização específica" },
+] as const;
+
+export const DEPENDENCIAS_DE_LUGAR = [
+  { value: "nenhuma", label: "Funciona de qualquer cidade" },
+  { value: "mercado_local", label: "Depende de clientes da região" },
+  { value: "cidade_grande", label: "Depende de mercado de cidade grande" },
+] as const;
+
+export const EVIDENCIAS = [
+  { value: "forte", label: "Duas ou mais fontes de mercado" },
+  { value: "indicios", label: "Uma fonte de mercado" },
+  { value: "hipotese", label: "Sem fonte de mercado (hipótese)" },
 ] as const;
 
 export const CLIENTES = [
@@ -80,24 +137,38 @@ const vals = <T extends readonly { value: string }[]>(l: T) => l.map((x) => x.va
 
 export const fichaSchema = z.object({
   versao: z.literal(FICHA_VERSAO),
+  formato: z.literal(FICHA_FORMATO),
   familia: z.enum(vals(FAMILIAS)),
   clienteTipico: z.enum(vals(CLIENTES)),
   formatoEntrega: z.enum(vals(FORMATOS)),
-  capacidades: z.array(z.enum(CAPACIDADES_VALORES)).min(2).max(5),
+  capacidades: z.array(z.enum(CAPACIDADES_VALORES)).min(2).max(4),
   areasParaAprender: z.array(z.enum(AREAS_VALORES)).min(1).max(3),
   exigeVender: z.enum(vals(NIVEIS)),
   exigeAparecer: z.enum(vals(NIVEIS)),
   barreiraTecnica: z.enum(vals(NIVEIS)),
   investimentoInicial: z.enum(vals(INVESTIMENTOS)),
+  // Horas do piloto (o mínimo para entregar o primeiro serviço) e do ritmo normal depois de rodando.
   horasSemanaInicio: z.object({ minimo: z.number().min(1).max(60), maximo: z.number().min(1).max(60) }),
+  horasRitmoNormal: z.object({ minimo: z.number().min(1).max(60), maximo: z.number().min(1).max(60) }),
   exigeOutroIdioma: z.boolean(),
   distanciaDaEducacao: z.enum(vals(DISTANCIAS)),
   dificuldadeParaIniciante: z.enum(vals(DIFICULDADES)),
   especialidadesRelacionadas: z.array(z.string().min(1).max(60)).max(4),
   perfilCompacto: z.string().min(20).max(320),
-  // Opcional: as fichas feitas antes deste campo continuam válidas.
-  comoGanha: z.array(z.enum(vals(GANHOS))).min(1).max(2).optional(),
+  comoGanha: z.array(z.enum(vals(GANHOS))).min(1).max(2),
+  recorrencia: z.enum(vals(RECORRENCIAS)),
+  semanasAtePrimeiraReceita: z.enum(vals(PRAZOS_PRIMEIRA_RECEITA)),
+  canaisDoPrimeiroCliente: z.array(z.enum(vals(CANAIS))).min(1).max(2),
+  disciplinasQueAjudam: z.array(z.enum(vals(DISCIPLINAS))).max(3),
+  formalizacao: z.enum(vals(FORMALIZACOES)),
+  dependenciaDeLugar: z.enum(vals(DEPENDENCIAS_DE_LUGAR)),
+  // Não vem da IA: o código calcula pelas fontes de mercado da ideia (ver evidenciaDasFontes).
+  evidenciaDeDemanda: z.enum(vals(EVIDENCIAS)),
 });
+
+export function evidenciaDasFontes(quantidade: number): (typeof EVIDENCIAS)[number]["value"] {
+  return quantidade >= 2 ? "forte" : quantidade === 1 ? "indicios" : "hipotese";
+}
 
 export type FichaIdeia = z.infer<typeof fichaSchema>;
 

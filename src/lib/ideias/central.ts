@@ -112,7 +112,7 @@ export async function desenvolverProposta(id: string): Promise<void> {
         conteudoEditadoEm: null,
       },
     });
-    const ficha = await gerarFichaOpenAI({ categoria: area.nome, conteudo });
+    const ficha = await gerarFichaOpenAI({ categoria: area.nome, conteudo, fontes: 0 });
     await db.ideiaNegocio.update({ where: { id }, data: { ficha: json(ficha), fichaRevisadaEm: null } });
     return;
   }

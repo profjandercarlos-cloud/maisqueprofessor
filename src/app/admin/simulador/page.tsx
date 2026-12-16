@@ -28,6 +28,7 @@ const CAMPOS = [
   "entrega-preferida",
   "prioridade-agora",
   "ja-cobrou",
+  "primeiros-clientes",
 ] as const;
 
 const NIVEIS = [
@@ -49,7 +50,11 @@ function respostasDoFormulario(p: Params): Record<string, unknown> {
   answers = deepSet(answers, ["blocoD", "preferenciasEstruturais"], {
     vendas: typeof p.pref_vendas === "string" ? p.pref_vendas : "nao_incomoda",
     exposicaoPublica: typeof p.pref_exposicao === "string" ? p.pref_exposicao : "nao_incomoda",
+    rendaVariavel: typeof p.pref_renda === "string" ? p.pref_renda : "nao_incomoda",
   });
+  if (typeof p.disciplina === "string" && p.disciplina.trim()) {
+    answers = deepSet(answers, ["blocoPraticas", "disciplinaEtapa"], p.disciplina.trim());
+  }
   return answers;
 }
 
@@ -206,6 +211,25 @@ export default async function SimuladorPage({ searchParams }: { searchParams: Pr
                 </option>
               ))}
             </select>
+          </fieldset>
+          <fieldset className="flex flex-col gap-1 text-[13px]">
+            <legend className="mb-1 font-semibold text-petrol">Renda predominantemente variável</legend>
+            <select name="pref_renda" defaultValue={pref.rendaVariavel ?? "nao_incomoda"} className={caixa}>
+              {NIVEIS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </fieldset>
+          <fieldset className="flex flex-col gap-1 text-[13px]">
+            <legend className="mb-1 font-semibold text-petrol">Disciplina e etapa (texto livre)</legend>
+            <input
+              name="disciplina"
+              defaultValue={String(deepGet(answers, ["blocoPraticas", "disciplinaEtapa"]) ?? "")}
+              placeholder="Ex.: Matemática no ensino médio"
+              className={caixa}
+            />
           </fieldset>
         </div>
 

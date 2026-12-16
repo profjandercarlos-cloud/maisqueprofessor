@@ -2,7 +2,20 @@ import { z } from "zod";
 import { openai } from "./openai-client";
 import { SELECAO_SYSTEM_PROMPT } from "./selecao-catalogo-prompt";
 import { logAiUsage } from "./log-ai-usage";
-import { CLIENTES, DIFICULDADES, DISTANCIAS, FAMILIAS, FORMATOS, INVESTIMENTOS, NIVEIS } from "@/lib/ideias/ficha";
+import {
+  CLIENTES,
+  DEPENDENCIAS_DE_LUGAR,
+  DIFICULDADES,
+  DISTANCIAS,
+  EVIDENCIAS,
+  FAMILIAS,
+  FORMALIZACOES,
+  FORMATOS,
+  INVESTIMENTOS,
+  NIVEIS,
+  PRAZOS_PRIMEIRA_RECEITA,
+  RECORRENCIAS,
+} from "@/lib/ideias/ficha";
 import type { CandidatoDoCatalogo } from "@/lib/rodadas/candidatos";
 import { MOTIVOS_DE_DISPENSA, type MotivoDeDispensa } from "@/lib/rodadas/regras";
 
@@ -25,7 +38,15 @@ export function linhaDoCandidato(c: CandidatoDoCatalogo): string {
     `se expor: ${rotulo(NIVEIS, f.exigeAparecer)}`,
     `técnica: ${rotulo(NIVEIS, f.barreiraTecnica)}`,
     `investimento inicial: ${rotulo(INVESTIMENTOS, f.investimentoInicial)}`,
-    `horas/semana no início: ${h.minimo}-${h.maximo}`,
+    `horas/semana no piloto: ${h.minimo}-${h.maximo}`,
+    `horas/semana no ritmo normal: ${f.horasRitmoNormal.minimo}-${f.horasRitmoNormal.maximo}`,
+    `receita: ${rotulo(RECORRENCIAS, f.recorrencia)}`,
+    `tempo até a primeira receita: ${rotulo(PRAZOS_PRIMEIRA_RECEITA, f.semanasAtePrimeiraReceita)}`,
+    `primeiro cliente costuma vir de: ${f.canaisDoPrimeiroCliente.join(", ")}`,
+    `disciplinas que ajudam: ${f.disciplinasQueAjudam.length ? f.disciplinasQueAjudam.join(", ") : "qualquer uma"}`,
+    `formalização: ${rotulo(FORMALIZACOES, f.formalizacao)}`,
+    `lugar: ${rotulo(DEPENDENCIAS_DE_LUGAR, f.dependenciaDeLugar)}`,
+    `evidência de demanda: ${rotulo(EVIDENCIAS, f.evidenciaDeDemanda)}`,
     `outro idioma: ${f.exigeOutroIdioma ? "sim" : "não"}`,
     `distância da educação: ${rotulo(DISTANCIAS, f.distanciaDaEducacao)}`,
     `para iniciante: ${rotulo(DIFICULDADES, f.dificuldadeParaIniciante)}`,

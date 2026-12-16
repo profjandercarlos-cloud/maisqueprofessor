@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CAMPOS_DO_FORMATO_2 } from "@/lib/ideias/ficha-exemplo";
 import { conteudoDoOriginal, conteudoSchema } from "./conteudo";
 import { resumoDaCobertura } from "./cobertura";
 import { montarNegocioOriginal, simulacaoFecha, type IdeiaDesenvolvida } from "./desenvolver";
@@ -83,6 +84,7 @@ describe("ideia desenvolvida", () => {
 describe("cobertura do banco", () => {
   const ficha = (extra: Partial<FichaIdeia>): FichaIdeia => ({
     versao: 1,
+    ...CAMPOS_DO_FORMATO_2,
     familia: "marketing_vendas",
     clienteTipico: "empresas",
     formatoEntrega: "remoto",

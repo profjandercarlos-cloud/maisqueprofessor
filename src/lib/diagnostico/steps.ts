@@ -1,7 +1,7 @@
 // Conteúdo transcrito de Questionario_Descoberta_Unificado_MaisQueProfessor.docx
 // — não alterar a redação das perguntas/opções sem revisar o documento fonte.
 //
-// Questionário único de 22 perguntas: casa a pessoa com 5 ideias do catálogo e adapta o plano.
+// Questionário único de 23 perguntas: casa a pessoa com 5 ideias do catálogo e adapta o plano.
 // O produto trata só de criação de negócio: não há pergunta de rota nem trilhas de carreira.
 
 import type { StepOption, WizardStep } from "@/lib/wizard/step-types";
@@ -344,6 +344,25 @@ export const PRATICAS_STEPS: WizardStep[] = [
     ],
     path: ["blocoPraticas", "jaCobrou"],
   },
+  {
+    slug: "primeiros-clientes",
+    block: 7,
+    type: "multi-select",
+    question: "Como você imagina conseguir seus primeiros clientes?",
+    helper: "Escolha até duas. Os valores combinam com a forma como cada ideia costuma chegar ao primeiro cliente.",
+    options: [
+      { value: "conhecidos", label: "Por pessoas que já conheço (colegas, famílias, ex-alunos)" },
+      { value: "escolas", label: "Por escolas e instituições com as quais já tenho contato" },
+      { value: "redes", label: "Divulgando meu trabalho nas redes sociais ou em conteúdos" },
+      { value: "empresas", label: "Procurando empresas diretamente, com mensagens e propostas" },
+      { value: "plataformas", label: "Por plataformas que já reúnem clientes (sites de serviços, marketplaces)" },
+      { value: "parcerias", label: "Por parcerias com profissionais ou negócios que já têm clientes" },
+      { value: "nao_sei", label: "Ainda não sei" },
+    ],
+    minSelect: 1,
+    maxSelect: 2,
+    path: ["blocoPraticas", "primeirosClientes"],
+  },
 ];
 
 // ===== Quem atender, o que entregar e o ritmo =====
@@ -405,7 +424,7 @@ export const PERFIL_STEPS: WizardStep[] = [
 ];
 
 // ===== O questionário =====
-// 22 perguntas, na ordem em que a pessoa responde. Cada uma casa com algo no banco de ideias ou orienta a
+// 23 perguntas, na ordem em que a pessoa responde. Cada uma casa com algo no banco de ideias ou orienta a
 // IA que escolhe e personaliza (ver docs na auditoria das perguntas).
 const TODAS: WizardStep[] = [...SHARED_STEPS, ...CRIACAO_STEPS, ...PRATICAS_STEPS, ...ECONOMIC_STEPS, ...PERFIL_STEPS];
 const PORSLUG = new Map(TODAS.map((st) => [st.slug, st]));
@@ -431,6 +450,7 @@ const SLUGS = [
   "idiomas",
   "cidade-presencial",
   "ja-cobrou",
+  "primeiros-clientes",
   "meta-financeira-mensal",
   "publicos-acessiveis",
 ];
