@@ -26,9 +26,6 @@ const vazio = <span className="text-ink-muted">sem dado</span>;
 // Comparação sem nota e sem ranking: as mesmas informações, sempre no mesmo lugar. Tabela no
 // computador; cartões curtos no celular.
 export function ComparacaoDeNegocios({ grupos }: { grupos: GrupoDeComparacao[] }) {
-  // "Como ganha" só entra quando as ideias da lista diferem nisso; com todas iguais, só ocuparia espaço.
-  const formas = new Set(grupos.flatMap((g) => g.itens.map((i) => i.dados?.ganha ?? null)).filter(Boolean));
-  const comGanho = formas.size > 1;
   return (
     <section
       className="rounded-[var(--radius-app)] border border-line bg-paper-raised p-4 shadow-[var(--shadow)]"
@@ -37,20 +34,20 @@ export function ComparacaoDeNegocios({ grupos }: { grupos: GrupoDeComparacao[] }
       <table className="hidden w-full table-fixed border-collapse text-left text-[13px] sm:table">
         <thead>
           <tr className="align-bottom text-ink-muted">
-            <th className={`${comGanho ? "w-[25%]" : "w-[32%]"} pr-2 pb-2 font-normal`}>Ideia de negócio</th>
-            <th className={`${comGanho ? "w-[11%]" : "w-[13%]"} pb-2 font-normal`}>Horas por semana</th>
-            <th className={`${comGanho ? "w-[12%]" : "w-[15%]"} pb-2 font-normal`}>Para começar</th>
-            <th className={`${comGanho ? "w-[10%]" : "w-[11%]"} pb-2 font-normal`}>Precisa vender</th>
-            <th className={`${comGanho ? "w-[10%]" : "w-[11%]"} pb-2 font-normal`}>Parte técnica</th>
-            {comGanho ? <th className="w-[15%] pb-2 font-normal">Como ganha</th> : null}
-            <th className={`${comGanho ? "w-[17%]" : "w-[18%]"} pb-2 font-normal`}>Onde</th>
+            <th className="w-[21%] pr-2 pb-2 font-normal">Ideia de negócio</th>
+            <th className="w-[9%] pb-2 font-normal">Horas por semana</th>
+            <th className="w-[10%] pb-2 font-normal">Para começar</th>
+            <th className="w-[8%] pb-2 font-normal">Precisa vender</th>
+            <th className="w-[8%] pb-2 font-normal">Parte técnica</th>
+            <th className="w-[28%] pr-3 pb-2 font-normal">Como gerar receita</th>
+            <th className="w-[16%] pb-2 font-normal">Onde</th>
           </tr>
         </thead>
         {grupos.map((g) => (
           <tbody key={g.titulo}>
             {g.titulo ? (
               <tr>
-                <td colSpan={comGanho ? 7 : 6} className="pt-3 pb-1 font-mono text-[10.5px] tracking-[0.06em] text-gold uppercase">
+                <td colSpan={7} className="pt-3 pb-1 font-mono text-[10.5px] tracking-[0.06em] text-gold uppercase">
                   {g.titulo}
                 </td>
               </tr>
@@ -67,7 +64,7 @@ export function ComparacaoDeNegocios({ grupos }: { grupos: GrupoDeComparacao[] }
                 <td className="py-2.5 text-ink">{c ? c.investimento : vazio}</td>
                 <td className="py-2.5">{c ? <Nivel valor={c.vender} nome="Precisa vender" /> : vazio}</td>
                 <td className="py-2.5">{c ? <Nivel valor={c.tecnica} nome="Parte técnica" /> : vazio}</td>
-                {comGanho ? <td className="py-2.5 pr-2 text-ink">{c ? (c.ganha ?? vazio) : vazio}</td> : null}
+                <td className="py-2.5 pr-3 text-[12.5px] leading-[1.5] text-ink">{n.comoGerarReceita || vazio}</td>
                 <td className="py-2.5 text-ink">{c ? c.onde : vazio}</td>
               </tr>
             ))}
@@ -103,10 +100,10 @@ export function ComparacaoDeNegocios({ grupos }: { grupos: GrupoDeComparacao[] }
                       <span className="text-ink-muted">Técnica: </span>
                       <Nivel valor={c.tecnica} nome="Parte técnica" />
                     </span>
-                    {comGanho && c.ganha ? (
+                    {n.comoGerarReceita ? (
                       <span className="col-span-2">
-                        <span className="text-ink-muted">Como ganha: </span>
-                        {c.ganha}
+                        <span className="text-ink-muted">Como gerar receita: </span>
+                        {n.comoGerarReceita}
                       </span>
                     ) : null}
                     <span className="col-span-2">

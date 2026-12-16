@@ -43,7 +43,7 @@ export function CartaoDoNegocio({ negocio: n, planosCriados }: { negocio: Negoci
           </div>
         ) : null}
         <div>
-          <p className={bloco}>Como essa ideia de negócio ganha dinheiro</p>
+          <p className={bloco}>Como gerar receita com esta ideia</p>
           <p className={texto}>{n.comoGerarReceita}</p>
         </div>
 
