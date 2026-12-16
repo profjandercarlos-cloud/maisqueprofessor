@@ -94,7 +94,8 @@ export function regrasReaisNomeadas(cond: CondicoesDaPessoa): RegraNomeada[] {
   if (cond.foraDaEducacao) {
     regras.push({ id: "educacao", rotulo: "querer ideias fora da educação", regra: (c) => c.ficha.distanciaDaEducacao !== "proxima" });
   }
-  if (cond.soRemoto) regras.push({ id: "remoto", rotulo: "aceitar só trabalho remoto", regra: (c) => c.ficha.formatoEntrega !== "presencial" });
+  // "Só remoto" e "só online" eliminam as mesmas ideias: não repete a condição.
+  if (cond.soRemoto && !cond.soOnline) regras.push({ id: "remoto", rotulo: "aceitar só trabalho remoto", regra: (c) => c.ficha.formatoEntrega !== "presencial" });
   if (cond.evitaGanhos.length > 0) {
     const evita = new Set(cond.evitaGanhos);
     regras.push({

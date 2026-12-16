@@ -65,7 +65,8 @@ export default async function PlanPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { planId } = await params;
-  const planoNovo = (await searchParams).novo === "1";
+  const novo = (await searchParams).novo;
+  const planoNovo = novo === "1" || novo === "pausado";
   const user = await requireActiveAccess();
 
   const plan = await db.plan.findUnique({
@@ -105,7 +106,10 @@ export default async function PlanPage({
 
       {planoNovo ? (
         <p className="mb-5 rounded-lg bg-gold-soft px-4 py-3 text-[13.5px] leading-[1.55] text-ink">
-          <span className="font-semibold">Seu plano está pronto.</span> São três metas. Comece pela primeira.
+          <span className="font-semibold">Seu plano está pronto.</span>{" "}
+          {novo === "pausado"
+            ? "Ele ficou pausado, porque você já tem outro plano em execução. Para fazer deste o ativo, use \"Tornar este o plano em execução\" em Criar minha renda."
+            : "São três metas. Comece pela primeira."}
         </p>
       ) : null}
 

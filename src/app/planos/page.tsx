@@ -11,7 +11,7 @@ import { activatePlan } from "./actions";
 const botaoPrincipal =
   "inline-block rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90";
 
-// "Criar minha renda": só os planos de ações (até 3, um em execução por vez). Escolher o negócio é
+// "Criar minha renda": só os planos de ações (até 5, um em execução por vez). Escolher o negócio é
 // na outra área, "Encontrar meu negócio".
 export default async function CriarMinhaRendaPage() {
   const user = await requireActiveAccess();

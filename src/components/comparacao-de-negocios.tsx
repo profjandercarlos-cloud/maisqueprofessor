@@ -122,8 +122,7 @@ export function ComparacaoDeNegocios({ grupos }: { grupos: GrupoDeComparacao[] }
       </div>
 
       <p className="mt-3 text-[12px] text-ink-muted">
-        Mais bolinhas cheias significa que a ideia exige mais. Toque no nome para ver o cartão completo, começar ou
-        arquivar.
+        Mais bolinhas cheias significa que a ideia exige mais. Toque no nome para ver o cartão completo e começar.
       </p>
     </section>
   );

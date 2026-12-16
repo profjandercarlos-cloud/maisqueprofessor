@@ -2,17 +2,17 @@ const PASSOS: { titulo: string; texto: string }[] = [
   {
     titulo: "Diagnóstico",
     texto:
-      "São 21 perguntas sobre a sua experiência, as suas habilidades e competências, o que você quer e o seu momento de vida. A maioria é objetiva, de marcar, e dá para parar e continuar depois: tudo fica salvo. São essas respostas que norteiam a escolha dos negócios.",
+      "São 22 perguntas sobre a sua experiência, as suas habilidades e competências, o que você quer e o seu momento de vida. A maioria é objetiva, de marcar, e dá para parar e continuar depois: tudo fica salvo. São essas respostas que norteiam a escolha dos negócios.",
   },
   {
     titulo: "Ideias de negócio",
     texto:
-      "A sua experiência, as suas habilidades e competências e o seu momento de vida mostram 4 ideias de negócio adequadas para você, lado a lado para comparar. Se quiser, refine a busca e veja mais 4.",
+      "A sua experiência, as suas habilidades e competências e o seu momento de vida mostram 5 ideias de negócio adequadas para você, lado a lado para comparar. Se alguma não servir, você pode trocá-la uma vez.",
   },
   {
     titulo: "Começar",
     texto:
-      "Das ideias de negócio que você recebeu, escolha até 3 para criar o plano de ações: três metas, cada uma com uma tentativa e uma avaliação. Um fica em execução por vez.",
+      "Das ideias de negócio que você recebeu, escolha até 5 para criar o plano de ações: três metas, cada uma com uma tentativa e uma avaliação. Um fica em execução por vez.",
   },
   {
     titulo: "Execução",
