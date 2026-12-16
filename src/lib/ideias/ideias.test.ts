@@ -13,7 +13,7 @@ describe("importação do repositório real", () => {
   });
 
   it("são 15 por categoria, nas 7 categorias conhecidas", () => {
-    expect(Object.keys(rel.porCategoria).sort()).toEqual(CATEGORIAS_IDEIAS.map((c) => c.id).sort());
+    expect(Object.keys(rel.porCategoria).sort()).toEqual(CATEGORIAS_IDEIAS.slice(0, 7).map((c) => c.id).sort());
     for (const qtd of Object.values(rel.porCategoria)) expect(qtd).toBe(15);
   });
 

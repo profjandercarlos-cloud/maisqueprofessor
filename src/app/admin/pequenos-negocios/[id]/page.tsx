@@ -8,18 +8,20 @@ import { categoriaDaIdeia } from "@/lib/ideias/categorias";
 import { fonteOriginalSchema, lerConteudo } from "@/lib/ideias/conteudo";
 import { lerFicha } from "@/lib/ideias/ficha";
 import { z } from "zod";
-import { ajustarIdeia, gerarFichaIdeia, regenerarIdeia, revisarIdeia, reverterIdeia, salvarFichaIdeia } from "../actions";
+import { ajustarIdeia, desenvolverUmaIdeia, gerarFichaIdeia, regenerarIdeia, revisarIdeia, reverterIdeia, salvarFichaIdeia } from "../actions";
 
 // Ajustar e regenerar chamam a IA (dezenas de segundos até ~1 min).
 export const maxDuration = 300;
 
 const STATUS_LABELS: Record<string, string> = {
+  PROPOSTA: "Proposta (só nome e resumo)",
   PENDENTE_REVISAO: "Pendente de revisão",
   APROVADO: "Aprovado",
   REJEITADO: "Rejeitado",
 };
 
 const STATUS_BADGE_COLORS: Record<string, string> = {
+  PROPOSTA: "bg-blue-200 text-blue-900",
   PENDENTE_REVISAO: "bg-yellow-200 text-yellow-900",
   APROVADO: "bg-green-200 text-green-900",
   REJEITADO: "bg-red-200 text-red-900",
@@ -50,6 +52,66 @@ export default async function IdeiaAdminPage({
     .catch([])
     .parse((ideia.dados as { fontes?: unknown } | null)?.fontes);
 
+  const dados = (ideia.dados ?? {}) as { motivo?: string; aviso?: string };
+
+  // Ideia que ainda é só proposta (ou foi retirada antes de ser desenvolvida): não há conteúdo para revisar.
+  if (!conteudo) {
+    return (
+      <div className="flex flex-col gap-5">
+        <a href="/admin/pequenos-negocios" className="text-[13px] font-semibold text-petrol hover:underline">
+          ← Todas as ideias de negócios
+        </a>
+        {error ? <p className="rounded-lg border border-role-3 bg-paper px-4 py-2.5 text-[13.5px] text-role-3">{error}</p> : null}
+        {msg ? <p className="rounded-lg border border-gold bg-gold-soft px-4 py-2.5 text-[13.5px] text-ink">{msg}</p> : null}
+        <section className="rounded-[var(--radius-app)] border border-blue-300 bg-blue-50 p-5">
+          <span className={`rounded-full px-2.5 py-[3px] font-mono text-[10.5px] tracking-wide uppercase ${STATUS_BADGE_COLORS[ideia.status]}`}>
+            {STATUS_LABELS[ideia.status]}
+          </span>
+          <h1 className="mt-3 mb-1 font-serif text-2xl font-medium tracking-tight text-petrol">{ideia.nome}</h1>
+          <p className="mb-1 text-[12.5px] text-ink-muted">{categoriaDaIdeia(ideia.categoria)?.nome}</p>
+          <p className="mb-3 text-[14.5px] leading-[1.6] text-ink">{ideia.resumo}</p>
+          {dados.motivo ? (
+            <p className="mb-4 text-[13.5px] text-ink-muted">
+              <span className="font-semibold text-ink">Por que entra no banco:</span> {dados.motivo}
+            </p>
+          ) : null}
+          <form className="flex flex-wrap gap-2.5">
+            {ideia.status === "PROPOSTA" ? (
+              <>
+                <SubmitButton
+                  pendingText="Desenvolvendo (cerca de 1 minuto)..."
+                  formAction={desenvolverUmaIdeia.bind(null, returnTo, id)}
+                  className={`${botaoClass} bg-gold text-paper hover:opacity-90`}
+                >
+                  Desenvolver esta ideia
+                </SubmitButton>
+                <SubmitButton
+                  pendingText="Retirando..."
+                  formAction={revisarIdeia.bind(null, returnTo, id, "REJEITADO")}
+                  className={`${botaoClass} border border-role-3 text-role-3 hover:bg-paper`}
+                >
+                  Retirar
+                </SubmitButton>
+              </>
+            ) : (
+              <SubmitButton
+                pendingText="Salvando..."
+                formAction={revisarIdeia.bind(null, returnTo, id, "PROPOSTA")}
+                className={`${botaoClass} border border-line text-ink hover:border-petrol hover:text-petrol`}
+              >
+                Voltar a proposta
+              </SubmitButton>
+            )}
+          </form>
+          <p className="mt-3 text-[12.5px] text-ink-muted">
+            Desenvolver escreve o conteúdo completo (o que a empresa faz, primeiro serviço, cenário de cinco anos) e a ficha, com
+            uma simulação hipotética que você revisa antes de aprovar.
+          </p>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-5">
       <a href="/admin/pequenos-negocios" className="text-[13px] font-semibold text-petrol hover:underline">
@@ -75,13 +137,14 @@ export default async function IdeiaAdminPage({
         </span>
       </div>
 
-      {conteudo ? (
-        <IdeiaView conteudo={conteudo} categoria={categoriaDaIdeia(ideia.categoria)?.nome ?? ""} />
-      ) : (
-        <p className="rounded-lg border border-role-3 bg-paper px-4 py-2.5 text-[13.5px] text-role-3">
-          O conteúdo desta ideia está inválido. Use &quot;Reverter ao original&quot; abaixo.
+      {dados.aviso ? (
+        <p className="rounded-lg border border-yellow-300 bg-yellow-50 px-4 py-2.5 text-[13.5px] leading-[1.55] text-ink">
+          <span className="font-semibold">Atenção: </span>
+          {dados.aviso}
         </p>
-      )}
+      ) : null}
+
+      <IdeiaView conteudo={conteudo} categoria={categoriaDaIdeia(ideia.categoria)?.nome ?? ""} />
 
       <section className="rounded-[var(--radius-app)] border border-gold bg-paper-raised p-5">
         <p className="mb-1 font-serif text-lg font-medium tracking-tight text-petrol">Revisão</p>

@@ -1,199 +1,304 @@
-import { BotaoConfirmar } from "@/components/botao-confirmar";
 import { SubmitButton } from "@/components/submit-button";
 import { db } from "@/lib/db";
 import { CATEGORIAS_IDEIAS, categoriaValida } from "@/lib/ideias/categorias";
-import { Prisma, type CaminhoRendaStatus } from "@/generated/prisma/client";
-import { gerarFichasFaltantes, importarRepositorio } from "./actions";
+import { textoDoGanho } from "@/lib/rodadas/comparativo";
+import { lerFicha } from "@/lib/ideias/ficha";
+import type { CaminhoRendaStatus } from "@/generated/prisma/client";
+import { desenvolverIdeias, desenvolverUmaIdeia, gerarFichasFaltantes, gerarNovasIdeias, revisarIdeia } from "./actions";
 
-// Importar cria 105 registros e pode apagar o repositório antigo.
+// Desenvolver ideias e gerar propostas chamam a IA (até alguns minutos).
 export const maxDuration = 300;
 
-const STATUS_LABELS: Record<CaminhoRendaStatus, string> = {
-  PENDENTE_REVISAO: "Pendente",
-  APROVADO: "Aprovado",
-  REJEITADO: "Rejeitado",
-};
+const RETORNO = "/admin/pequenos-negocios";
 
+const STATUS_LABELS: Record<CaminhoRendaStatus, string> = {
+  PROPOSTA: "Proposta",
+  PENDENTE_REVISAO: "Pendente",
+  APROVADO: "Aprovada",
+  REJEITADO: "Rejeitada",
+};
 const STATUS_FILTER_MAP: Record<string, CaminhoRendaStatus> = {
+  proposta: "PROPOSTA",
   pendente: "PENDENTE_REVISAO",
   aprovado: "APROVADO",
   rejeitado: "REJEITADO",
 };
-
+const FILTRO_DO_STATUS: Record<CaminhoRendaStatus, string> = {
+  PROPOSTA: "proposta",
+  PENDENTE_REVISAO: "pendente",
+  APROVADO: "aprovado",
+  REJEITADO: "rejeitado",
+};
 const STATUS_ROW_COLORS: Record<CaminhoRendaStatus, string> = {
+  PROPOSTA: "border-blue-300 bg-blue-50",
   PENDENTE_REVISAO: "border-yellow-300 bg-yellow-50",
   APROVADO: "border-green-300 bg-green-50",
   REJEITADO: "border-red-300 bg-red-50",
 };
-
 const STATUS_BADGE_COLORS: Record<CaminhoRendaStatus, string> = {
+  PROPOSTA: "bg-blue-200 text-blue-900",
   PENDENTE_REVISAO: "bg-yellow-200 text-yellow-900",
   APROVADO: "bg-green-200 text-green-900",
   REJEITADO: "bg-red-200 text-red-900",
 };
+const ORDEM_DOS_STATUS: CaminhoRendaStatus[] = ["PROPOSTA", "PENDENTE_REVISAO", "APROVADO", "REJEITADO"];
 
-function filtroHref(status?: string, categoria?: string) {
+function href(status?: string, categoria?: string, q?: string) {
   const p = new URLSearchParams();
   if (status) p.set("status", status);
   if (categoria) p.set("categoria", categoria);
+  if (q) p.set("q", q);
   const qs = p.toString();
-  return `/admin/pequenos-negocios${qs ? `?${qs}` : ""}`;
+  return `${RETORNO}${qs ? `?${qs}` : ""}`;
 }
 
-export default async function IdeiasAdminPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const query = await searchParams;
-  const statusParam = typeof query.status === "string" ? query.status : undefined;
-  const categoriaParam = typeof query.categoria === "string" ? query.categoria : undefined;
-  const status = statusParam ? STATUS_FILTER_MAP[statusParam] : undefined;
-  const categoria = categoriaParam && categoriaValida(categoriaParam) ? categoriaParam : undefined;
-  const msg = typeof query.msg === "string" ? query.msg : undefined;
-  const error = typeof query.error === "string" ? query.error : undefined;
+const chip = (ativo: boolean) =>
+  `rounded-full border px-3 py-1 text-[12.5px] font-medium transition-colors ${
+    ativo ? "border-petrol bg-petrol text-white" : "border-line text-ink hover:border-petrol hover:text-petrol"
+  }`;
+const botao = "rounded-lg px-3 py-1.5 text-[12.5px] font-semibold";
+const campo = "rounded-md border border-line bg-paper px-2.5 py-1.5 text-[13px]";
 
-  const [ideias, porStatus, porCategoria, antigos, comFicha, fichasRevisadas] = await Promise.all([
+export default async function IdeiasAdminPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const query = await searchParams;
+  const str = (k: string) => (typeof query[k] === "string" ? (query[k] as string) : undefined);
+  const status = str("status") ? STATUS_FILTER_MAP[str("status")!] : undefined;
+  const categoria = str("categoria") && categoriaValida(str("categoria")!) ? str("categoria") : undefined;
+  const q = str("q")?.trim() || undefined;
+  const msg = str("msg");
+  const error = str("error");
+
+  const [ideias, todas] = await Promise.all([
     db.ideiaNegocio.findMany({
-      where: { ...(status ? { status } : {}), ...(categoria ? { categoria } : {}) },
+      where: {
+        ...(status ? { status } : {}),
+        ...(categoria ? { categoria } : {}),
+        ...(q ? { nome: { contains: q, mode: "insensitive" as const } } : {}),
+      },
       orderBy: [{ ordem: "asc" }],
-      select: { id: true, nome: true, resumo: true, categoria: true, status: true, conteudoEditadoEm: true, ficha: true, fichaRevisadaEm: true },
+      select: { id: true, nome: true, resumo: true, categoria: true, status: true, ficha: true, fichaRevisadaEm: true, dados: true, conteudo: true },
     }),
-    db.ideiaNegocio.groupBy({ by: ["status"], _count: true }),
-    db.ideiaNegocio.groupBy({ by: ["categoria"], _count: true }),
-    db.pequenoNegocio.count(),
-    db.ideiaNegocio.count({ where: { ficha: { not: Prisma.DbNull } } }),
-    db.ideiaNegocio.count({ where: { fichaRevisadaEm: { not: null } } }),
+    db.ideiaNegocio.findMany({ select: { status: true, categoria: true, ficha: true } }),
   ]);
 
-  const countStatus = Object.fromEntries(porStatus.map((c) => [c.status, c._count])) as Record<string, number>;
-  const countCategoria = Object.fromEntries(porCategoria.map((c) => [c.categoria, c._count])) as Record<string, number>;
-  const total = Object.values(countStatus).reduce((a, b) => a + b, 0);
-  const returnTo = filtroHref(statusParam, categoriaParam);
+  const porStatus = new Map<CaminhoRendaStatus, number>();
+  const porCategoria = new Map<string, number>();
+  for (const i of todas) {
+    porStatus.set(i.status, (porStatus.get(i.status) ?? 0) + 1);
+    porCategoria.set(i.categoria, (porCategoria.get(i.categoria) ?? 0) + 1);
+  }
+  const semFicha = todas.filter((i) => i.status !== "PROPOSTA" && i.ficha === null).length;
 
-  const chip = (ativo: boolean) =>
-    `rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
-      ativo ? "border-petrol text-petrol" : "border-line text-ink hover:border-petrol"
-    }`;
-
-  const grupos = CATEGORIAS_IDEIAS.map((cat) => ({ cat, itens: ideias.filter((i) => i.categoria === cat.id) })).filter(
-    (g) => g.itens.length > 0,
-  );
+  const grupos = CATEGORIAS_IDEIAS.map((c) => ({ categoria: c, itens: ideias.filter((i) => i.categoria === c.id) })).filter((g) => g.itens.length > 0);
+  const temProposta = ideias.some((i) => i.status === "PROPOSTA");
 
   return (
-    <div>
-      <h1 className="mb-1 font-serif text-2xl font-medium tracking-tight text-petrol">Ideias de negócios</h1>
-      <p className="mb-6 max-w-[65ch] text-[13.5px] text-ink-muted">
-        Cada ideia aparece para os professores quando está aprovada. Abra uma para ler os 5 cards, ajustar o texto e
-        aprovar, deixar pendente ou rejeitar.
-      </p>
-
-      {msg ? (
-        <p className="mb-4 rounded-lg border border-gold bg-gold-soft px-4 py-2.5 text-[13.5px] text-ink">{msg}</p>
-      ) : null}
-      {error ? (
-        <p className="mb-4 rounded-lg border border-role-3 bg-paper px-4 py-2.5 text-[13.5px] text-role-3">{error}</p>
-      ) : null}
-
-      <section className="mb-6 rounded-lg border border-line bg-paper-raised p-4">
-        <p className="mb-1 font-serif text-[17px] font-medium text-petrol">Importar repositório</p>
-        <p className="mb-3 text-[13px] text-ink-muted">
-          {total} ideia(s) no banco · {antigos} negócio(s) do repositório antigo ainda guardado(s). Ideias já importadas
-          nunca são sobrescritas. Tudo entra como pendente.
+    <div className="flex flex-col gap-6">
+      <section>
+        <h1 className="mb-1 font-serif text-2xl font-medium tracking-tight text-petrol">Ideias de negócios</h1>
+        <p className="max-w-[78ch] text-[13.5px] leading-[1.55] text-ink-muted">
+          Tudo o que está no banco, por área. Só as <b>aprovadas</b> aparecem para os professores. Você pode mudar a decisão
+          quando quiser, inclusive reprovar uma ideia já aprovada. As <b>propostas</b> têm só nome e resumo: desenvolva as que
+          valem a pena e depois aprove ou rejeite.
         </p>
-        <form className="flex flex-wrap items-center gap-2.5">
+      </section>
+
+      {msg ? <p className="rounded-lg border border-gold bg-gold-soft px-4 py-2.5 text-[13.5px] text-ink">{msg}</p> : null}
+      {error ? <p className="rounded-lg border border-role-3 bg-paper px-4 py-2.5 text-[13.5px] text-role-3">{error}</p> : null}
+
+      <details className="rounded-[var(--radius-app)] border border-gold bg-paper-raised p-4" open={!ideias.length || Boolean(str("gerar"))}>
+        <summary className="cursor-pointer font-serif text-[16px] font-medium text-petrol">Gerar ideias novas com a IA</summary>
+        <form action={gerarNovasIdeias.bind(null, RETORNO)} className="mt-4 flex flex-col gap-3">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1 text-[13px]">
+              <span className="font-semibold text-petrol">Área</span>
+              <select name="area" defaultValue="" className={campo}>
+                <option value="">Qualquer área (a IA escolhe)</option>
+                {CATEGORIAS_IDEIAS.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nome}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-[13px]">
+              <span className="font-semibold text-petrol">Quantas</span>
+              <input name="quantidade" type="number" min={1} max={10} defaultValue={5} className={`${campo} w-20`} />
+            </label>
+          </div>
+          <label className="flex flex-col gap-1 text-[13px]">
+            <span className="font-semibold text-petrol">Foco (opcional)</span>
+            <input
+              name="foco"
+              maxLength={400}
+              placeholder="Ex.: professores de línguas; quem tem até 4 horas por semana; serviços para famílias"
+              className={campo}
+            />
+          </label>
+          <label className="flex items-center gap-2 text-[13px]">
+            <input type="checkbox" name="lacunas" defaultChecked />
+            <span>Priorizar as lacunas do banco (clientes, pouca venda, poucas horas, entrada fácil)</span>
+          </label>
           <SubmitButton
-            pendingText="Importando..."
-            formAction={importarRepositorio.bind(null, returnTo, "teste")}
-            className="rounded-lg border border-petrol px-4 py-2 text-[13.5px] font-semibold text-petrol hover:bg-gold-soft"
+            pendingText="Gerando ideias (cerca de 30 segundos)..."
+            className={`${botao} self-start bg-gold text-paper hover:opacity-90`}
           >
-            Importar 5 de teste
+            Gerar propostas
           </SubmitButton>
-          <BotaoConfirmar
-            pendingText="Importando e apagando..."
-            confirmacao="Importar as 105 ideias e APAGAR o repositório antigo de negócios? Isso não pode ser desfeito."
-            formAction={importarRepositorio.bind(null, returnTo, "todos")}
-            className="rounded-lg border border-role-3 px-4 py-2 text-[13.5px] font-semibold text-role-3 hover:bg-paper"
-          >
-            Importar as 105 e apagar os antigos
-          </BotaoConfirmar>
+          <p className="text-[12.5px] text-ink-muted">
+            A IA sugere só nome e resumo, sem repetir o que já existe (custo de poucos centavos). Quando você manda
+            desenvolver, ela escreve o conteúdo completo e a ficha, com uma simulação hipotética que você revisa.
+          </p>
+        </form>
+      </details>
+
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-wrap gap-2">
+          <a href={href(undefined, categoria, q)} className={chip(!status)}>
+            Todas ({todas.length})
+          </a>
+          {ORDEM_DOS_STATUS.map((s) => (
+            <a key={s} href={href(FILTRO_DO_STATUS[s], categoria, q)} className={chip(status === s)}>
+              {STATUS_LABELS[s]}s ({porStatus.get(s) ?? 0})
+            </a>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <a href={href(status ? FILTRO_DO_STATUS[status] : undefined, undefined, q)} className={chip(!categoria)}>
+            Todas as áreas
+          </a>
+          {CATEGORIAS_IDEIAS.map((c) => (
+            <a key={c.id} href={href(status ? FILTRO_DO_STATUS[status] : undefined, c.id, q)} className={chip(categoria === c.id)}>
+              {c.curto} ({porCategoria.get(c.id) ?? 0})
+            </a>
+          ))}
+        </div>
+        <form method="get" className="flex flex-wrap items-center gap-2">
+          {status ? <input type="hidden" name="status" value={FILTRO_DO_STATUS[status]} /> : null}
+          {categoria ? <input type="hidden" name="categoria" value={categoria} /> : null}
+          <input name="q" defaultValue={q} placeholder="Buscar pelo nome" className={`${campo} w-64`} />
+          <button type="submit" className={`${botao} border border-line text-ink hover:border-petrol`}>
+            Buscar
+          </button>
         </form>
       </section>
 
-      <section className="mb-6 rounded-lg border border-line bg-paper-raised p-4">
-        <p className="mb-1 font-serif text-[17px] font-medium text-petrol">Fichas de compatibilidade</p>
-        <p className="mb-3 text-[13px] text-ink-muted">
-          {comFicha} de {total} ideia(s) têm ficha · {fichasRevisadas} revisada(s). A ficha diz à IA do diagnóstico para quem cada
-          ideia serve; o professor nunca a vê. Fichas já existentes nunca são sobrescritas.
-        </p>
-        <form>
-          <SubmitButton
-            pendingText="Gerando fichas (pode levar alguns minutos)..."
-            formAction={gerarFichasFaltantes.bind(null, returnTo)}
-            className="rounded-lg border border-petrol px-4 py-2 text-[13.5px] font-semibold text-petrol hover:bg-gold-soft"
-          >
-            Gerar as fichas que faltam
-          </SubmitButton>
-        </form>
-      </section>
+      <form className="flex flex-col gap-7">
+        <div className="flex flex-wrap items-center gap-3">
+          {temProposta ? (
+            <SubmitButton
+              pendingText="Desenvolvendo (cerca de 1 minuto)..."
+              formAction={desenvolverIdeias.bind(null, RETORNO)}
+              className={`${botao} bg-gold text-paper hover:opacity-90`}
+            >
+              Desenvolver as propostas marcadas (até 3 por vez)
+            </SubmitButton>
+          ) : null}
+          {semFicha > 0 ? (
+            <SubmitButton
+              pendingText="Gerando fichas..."
+              formAction={gerarFichasFaltantes.bind(null, RETORNO)}
+              className={`${botao} border border-petrol text-petrol hover:bg-gold-soft`}
+            >
+              Gerar as {semFicha} fichas que faltam
+            </SubmitButton>
+          ) : null}
+          <span className="text-[12.5px] text-ink-muted">{ideias.length} ideia(s) nesta lista</span>
+        </div>
 
-      <div className="mb-3 flex flex-wrap gap-2">
-        <a href={filtroHref(undefined, categoriaParam)} className={chip(!status)}>
-          Todas ({total})
-        </a>
-        {Object.entries(STATUS_FILTER_MAP).map(([key, valor]) => (
-          <a key={key} href={filtroHref(key, categoriaParam)} className={chip(statusParam === key)}>
-            {STATUS_LABELS[valor]} ({countStatus[valor] ?? 0})
-          </a>
-        ))}
-      </div>
-      <div className="mb-6 flex flex-wrap gap-2">
-        <a href={filtroHref(statusParam, undefined)} className={chip(!categoria)}>
-          Todas as categorias
-        </a>
-        {CATEGORIAS_IDEIAS.map((cat) => (
-          <a key={cat.id} href={filtroHref(statusParam, cat.id)} className={chip(categoriaParam === cat.id)}>
-            {cat.curto} ({countCategoria[cat.id] ?? 0})
-          </a>
-        ))}
-      </div>
+        {grupos.length === 0 ? <p className="text-[13.5px] text-ink-muted">Nenhuma ideia com esses filtros.</p> : null}
 
-      <div className="flex flex-col gap-8">
-        {grupos.map((g) => (
-          <section key={g.cat.id}>
-            <h2 className="mb-3 font-serif text-lg font-medium tracking-tight text-petrol">
-              {g.cat.nome} ({g.itens.length})
-            </h2>
-            <div className="flex flex-col gap-2">
-              {g.itens.map((i) => (
-                <a
-                  key={i.id}
-                  href={`/admin/pequenos-negocios/${i.id}`}
-                  className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-[13.5px] transition-colors hover:border-petrol ${STATUS_ROW_COLORS[i.status]}`}
-                >
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="truncate font-medium text-ink">{i.nome}</span>
-                    <span className="truncate text-[12px] text-ink-muted">
-                      {i.resumo}
-                      {i.conteudoEditadoEm ? " · texto ajustado" : ""}
-                    </span>
-                  </span>
-                  <span
-                    className={`shrink-0 rounded-full px-2.5 py-[3px] font-mono text-[10.5px] tracking-wide uppercase ${STATUS_BADGE_COLORS[i.status]}`}
-                  >
-                    {STATUS_LABELS[i.status]}
-                  </span>
-                </a>
-              ))}
-            </div>
+        {grupos.map(({ categoria: c, itens }) => (
+          <section key={c.id}>
+            <h2 className="font-serif text-lg font-medium tracking-tight text-petrol">{c.nome}</h2>
+            <p className="mb-3 text-[12.5px] text-ink-muted">
+              {itens.length} nesta lista
+              {ORDEM_DOS_STATUS.map((s) => {
+                const n = itens.filter((i) => i.status === s).length;
+                return n > 0 ? ` · ${n} ${STATUS_LABELS[s].toLowerCase()}${n > 1 ? "s" : ""}` : "";
+              }).join("")}
+            </p>
+            <ul className="flex flex-col gap-2">
+              {itens.map((i) => {
+                const ficha = lerFicha(i.ficha);
+                const semConteudo = !i.conteudo || Object.keys(i.conteudo as object).length === 0;
+                const dados = (i.dados ?? {}) as { origem?: string };
+                const iaCriada = dados.origem === "gerada_por_ia" || dados.origem === "gerador" || dados.origem === "proposta";
+                return (
+                  <li key={i.id} className={`rounded-lg border px-4 py-3 ${STATUS_ROW_COLORS[i.status]}`}>
+                    <div className="flex flex-wrap items-start gap-3">
+                      {i.status === "PROPOSTA" ? (
+                        <input type="checkbox" name="ideia" value={i.id} aria-label={`Marcar ${i.nome}`} className="mt-1" />
+                      ) : null}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <a href={`${RETORNO}/${i.id}`} className="text-[14.5px] font-semibold text-petrol hover:underline">
+                            {i.nome}
+                          </a>
+                          <span className={`rounded-full px-2 py-[2px] font-mono text-[10px] tracking-wide uppercase ${STATUS_BADGE_COLORS[i.status]}`}>
+                            {STATUS_LABELS[i.status]}
+                          </span>
+                          {iaCriada ? <span className="rounded-full bg-white/70 px-2 py-[2px] text-[10.5px] text-ink-muted">Criada pela IA</span> : null}
+                          {ficha ? (
+                            <span className="text-[11.5px] text-ink-muted">
+                              {textoDoGanho(ficha.comoGanha) ?? "sem forma de ganhar"} · vender {ficha.exigeVender} · {ficha.horasSemanaInicio.minimo} a{" "}
+                              {ficha.horasSemanaInicio.maximo} h
+                              {i.fichaRevisadaEm ? "" : " · ficha não revisada"}
+                            </span>
+                          ) : i.status !== "PROPOSTA" && !semConteudo ? (
+                            <span className="text-[11.5px] text-role-3">sem ficha</span>
+                          ) : null}
+                        </div>
+                        <p className="mt-0.5 text-[13px] leading-[1.5] text-ink-muted">{i.resumo}</p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {i.status === "PROPOSTA" ? (
+                          <>
+                            <SubmitButton
+                              pendingText="Desenvolvendo (1 minuto)..."
+                              formAction={desenvolverUmaIdeia.bind(null, RETORNO, i.id)}
+                              className={`${botao} bg-gold text-paper hover:opacity-90`}
+                            >
+                              Desenvolver
+                            </SubmitButton>
+                            <SubmitButton
+                              pendingText="..."
+                              formAction={revisarIdeia.bind(null, RETORNO, i.id, "REJEITADO")}
+                              className={`${botao} border border-role-3 text-role-3 hover:bg-white/60`}
+                            >
+                              Retirar
+                            </SubmitButton>
+                          </>
+                        ) : null}
+                        {i.status === "PENDENTE_REVISAO" || (i.status === "REJEITADO" && !semConteudo) ? (
+                          <SubmitButton pendingText="..." formAction={revisarIdeia.bind(null, RETORNO, i.id, "APROVADO")} className={`${botao} bg-gold text-paper hover:opacity-90`}>
+                            Aprovar
+                          </SubmitButton>
+                        ) : null}
+                        {i.status === "APROVADO" || i.status === "PENDENTE_REVISAO" ? (
+                          <SubmitButton pendingText="..." formAction={revisarIdeia.bind(null, RETORNO, i.id, "REJEITADO")} className={`${botao} border border-role-3 text-role-3 hover:bg-white/60`}>
+                            Rejeitar
+                          </SubmitButton>
+                        ) : null}
+                        {i.status === "APROVADO" || (i.status === "REJEITADO" && !semConteudo) ? (
+                          <SubmitButton pendingText="..." formAction={revisarIdeia.bind(null, RETORNO, i.id, "PENDENTE_REVISAO")} className={`${botao} border border-line text-ink hover:border-petrol`}>
+                            Deixar pendente
+                          </SubmitButton>
+                        ) : null}
+                        {i.status === "REJEITADO" && semConteudo ? (
+                          <SubmitButton pendingText="..." formAction={revisarIdeia.bind(null, RETORNO, i.id, "PROPOSTA")} className={`${botao} border border-line text-ink hover:border-petrol`}>
+                            Voltar a proposta
+                          </SubmitButton>
+                        ) : null}
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           </section>
         ))}
-        {grupos.length === 0 ? (
-          <p className="text-[14px] text-ink-muted">
-            Nenhuma ideia encontrada. Se ainda não importou, use &quot;Importar 5 de teste&quot; acima.
-          </p>
-        ) : null}
-      </div>
+      </form>
     </div>
   );
 }

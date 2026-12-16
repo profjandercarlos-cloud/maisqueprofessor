@@ -1,5 +1,5 @@
-// As 7 categorias do repositório "Ideias de negócios para professores". Fixas
-// (vêm do arquivo importado, com ids cat_01..cat_07), por isso ficam no código
+// As categorias (áreas) das ideias de negócios para professores. cat_01 a cat_07 vêm do arquivo importado;
+// cat_08 e cat_09 foram acrescentadas depois (escolas e famílias). Fixas, por isso ficam no código
 // e não numa tabela. `curto` aparece nos chips; `descricao` é a linha que
 // explica a categoria escolhida, porque os nomes não são óbvios para quem chega.
 export type CategoriaIdeia = {
@@ -58,6 +58,20 @@ export const CATEGORIAS_IDEIAS: CategoriaIdeia[] = [
     curto: "Eventos e comunidades",
     descricao:
       "Empresas que organizam encontros e experiências: eventos, congressos, feiras, comunidades, festivais e rodadas de negócios.",
+  },
+  {
+    id: "cat_08",
+    nome: "Serviços para escolas e instituições de ensino",
+    curto: "Escolas",
+    descricao:
+      "Empresas que atendem escolas, cursos e redes de ensino: captação de alunos, avaliação, planejamento pedagógico, dados escolares, inclusão e secretaria.",
+  },
+  {
+    id: "cat_09",
+    nome: "Serviços para estudantes e famílias",
+    curto: "Estudantes e famílias",
+    descricao:
+      "Empresas que atendem estudantes e famílias: organização de estudos, orientação de carreira, bolsas e financiamento, orçamento familiar e intercâmbio.",
   },
 ];
 

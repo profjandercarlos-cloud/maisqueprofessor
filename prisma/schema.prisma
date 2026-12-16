@@ -808,6 +808,7 @@ model AiUsageLog {
 // matching existe ainda — isso é só o catálogo + a tela de aprovação.
 // =========================================================================
 enum CaminhoRendaStatus {
+  PROPOSTA // ideia nova só com nome e resumo: o admin decide se desenvolve
   PENDENTE_REVISAO
   APROVADO
   REJEITADO

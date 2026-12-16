@@ -59,7 +59,7 @@ export default async function AdminDashboardPage({
       include: { user: { select: { email: true } } },
     }),
     db.caminhoRenda.count({ where: { status: "PENDENTE_REVISAO" } }),
-    db.ideiaNegocio.count({ where: { status: "PENDENTE_REVISAO" } }),
+    db.ideiaNegocio.count({ where: { status: { in: ["PENDENTE_REVISAO", "PROPOSTA"] } } }),
   ]);
 
   return (
@@ -121,7 +121,7 @@ export default async function AdminDashboardPage({
           </a>
           <a href="/admin/pequenos-negocios" className={`${cardClass} transition-colors hover:border-petrol`}>
             <div className={kpiValueClass}>{negociosPendentes}</div>
-            <div className={kpiLabelClass}>Ideias de negócios pendentes →</div>
+            <div className={kpiLabelClass}>Ideias de negócios para avaliar →</div>
           </a>
         </div>
       </section>

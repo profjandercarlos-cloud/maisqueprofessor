@@ -2,12 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { unstable_rethrow } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/require-active-access";
 import { logDebugError } from "@/lib/debug-error-log";
 import { reescreverIdeiaOpenAI } from "@/lib/ai-engine/ideias-openai";
 import { gerarFichaOpenAI } from "@/lib/ai-engine/ficha-openai";
-import { categoriaDaIdeia } from "@/lib/ideias/categorias";
+import { categoriaDaIdeia, categoriaValida } from "@/lib/ideias/categorias";
 import { FICHA_VERSAO, fichaSchema } from "@/lib/ideias/ficha";
 import {
   conteudoDoOriginal,
@@ -16,6 +17,7 @@ import {
   type ConteudoIdeia,
 } from "@/lib/ideias/conteudo";
 import { ORDENS_DO_TESTE, prepararImportacao } from "@/lib/ideias/importar";
+import { desenvolverProposta, gerarPropostasComIA } from "@/lib/ideias/central";
 import { Prisma, type CaminhoRendaStatus } from "@/generated/prisma/client";
 
 const comErro = (returnTo: string, msg: string): never =>
@@ -41,6 +43,13 @@ export async function revisarIdeia(
 ) {
   await requireAdmin();
   const nota = String(formData.get("observacao") ?? "").trim();
+
+  const atual = await db.ideiaNegocio.findUnique({ where: { id }, select: { conteudo: true } });
+  const semConteudo = !atual || !lerConteudo(atual.conteudo);
+  if (semConteudo && (novoStatus === "APROVADO" || novoStatus === "PENDENTE_REVISAO")) {
+    comErro(returnTo, "Esta ideia ainda é só uma proposta: desenvolva-a antes de aprovar.");
+  }
+  if (!semConteudo && novoStatus === "PROPOSTA") comErro(returnTo, "Esta ideia já foi desenvolvida e não volta a ser proposta.");
 
   const ideia = await db.ideiaNegocio.update({
     where: { id },
@@ -252,4 +261,72 @@ export async function salvarFichaIdeia(returnTo: string, id: string, formData: F
   await db.ideiaNegocio.update({ where: { id }, data: { ficha: json(r.data), fichaRevisadaEm: new Date() } });
   atualizarTelas(returnTo);
   comMsg(returnTo, "Ficha confirmada como revisada.");
+}
+
+// ---------------------------------------------------------------------------
+// Central de ideias: gerar propostas novas e desenvolver as propostas
+// ---------------------------------------------------------------------------
+
+// Pede à IA ideias novas (só nome e resumo) e grava as que não repetem o banco, como PROPOSTA.
+export async function gerarNovasIdeias(returnTo: string, formData: FormData) {
+  await requireAdmin();
+  const area = String(formData.get("area") ?? "");
+  const quantidade = Math.min(Math.max(Math.round(Number(formData.get("quantidade")) || 5), 1), 10);
+  const foco = String(formData.get("foco") ?? "").slice(0, 400);
+  const priorizarLacunas = formData.get("lacunas") === "on";
+
+  try {
+    const r = await gerarPropostasComIA({
+      quantidade,
+      categoria: categoriaValida(area) ? area : null,
+      foco,
+      priorizarLacunas,
+    });
+    atualizarTelas(returnTo);
+    comMsg(
+      returnTo,
+      r.criadas === 0
+        ? "A IA só sugeriu ideias parecidas com as que já existem. Tente outro foco ou outra área."
+        : `${r.criadas} ideia(s) nova(s) entraram como proposta${r.repetidas ? ` (${r.repetidas} repetida(s) descartada(s))` : ""}. Decida quais desenvolver.`,
+    );
+  } catch (err) {
+    unstable_rethrow(err);
+    await logDebugError("admin:gerarNovasIdeias", err);
+    comErro(returnTo, "Não foi possível gerar as ideias agora. Tente de novo em instantes.");
+  }
+}
+
+// Desenvolve até 3 propostas por vez (cada uma leva cerca de 1 minuto; rodam juntas).
+export async function desenvolverIdeias(returnTo: string, formData: FormData) {
+  await requireAdmin();
+  const ids = [...new Set(formData.getAll("ideia").map(String))];
+  if (ids.length === 0) comErro(returnTo, "Marque pelo menos uma proposta para desenvolver.");
+  const doLote = ids.slice(0, 3);
+
+  const resultados = await Promise.allSettled(doLote.map((id) => desenvolverProposta(id)));
+  let ok = 0;
+  for (const r of resultados) {
+    if (r.status === "fulfilled") ok++;
+    else await logDebugError("admin:desenvolverIdeias", r.reason);
+  }
+  atualizarTelas(returnTo);
+  const falhas = doLote.length - ok;
+  const sobraram = ids.length - doLote.length;
+  comMsg(
+    returnTo,
+    `${ok} ideia(s) desenvolvida(s) e agora pendentes de revisão${falhas ? `; ${falhas} falharam, tente de novo` : ""}${sobraram ? `. ${sobraram} marcada(s) ficaram para a próxima vez (o limite é 3 por vez).` : "."}`,
+  );
+}
+
+// Desenvolve uma proposta só (o botão da linha).
+export async function desenvolverUmaIdeia(returnTo: string, id: string) {
+  await requireAdmin();
+  try {
+    await desenvolverProposta(id);
+  } catch (err) {
+    await logDebugError("admin:desenvolverUmaIdeia", err);
+    comErro(returnTo, "Não foi possível desenvolver esta ideia agora. Tente de novo em instantes.");
+  }
+  atualizarTelas(returnTo);
+  comMsg(returnTo, "Ideia desenvolvida: agora está pendente de revisão.");
 }

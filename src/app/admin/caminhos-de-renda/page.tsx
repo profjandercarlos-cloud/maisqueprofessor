@@ -2,18 +2,21 @@ import { db } from "@/lib/db";
 import type { CaminhoRendaStatus } from "@/generated/prisma/client";
 
 const STATUS_LABELS: Record<CaminhoRendaStatus, string> = {
+  PROPOSTA: "Proposta",
   PENDENTE_REVISAO: "Pendente",
   APROVADO: "Aprovado",
   REJEITADO: "Rejeitado",
 };
 
 const STATUS_ROW_COLORS: Record<CaminhoRendaStatus, string> = {
+  PROPOSTA: "border-blue-300 bg-blue-50",
   PENDENTE_REVISAO: "border-yellow-300 bg-yellow-50",
   APROVADO: "border-green-300 bg-green-50",
   REJEITADO: "border-red-300 bg-red-50",
 };
 
 const STATUS_BADGE_COLORS: Record<CaminhoRendaStatus, string> = {
+  PROPOSTA: "bg-blue-200 text-blue-900",
   PENDENTE_REVISAO: "bg-yellow-200 text-yellow-900",
   APROVADO: "bg-green-200 text-green-900",
   REJEITADO: "bg-red-200 text-red-900",
