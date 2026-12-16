@@ -62,7 +62,7 @@ export default async function EncontrarMeuNegocioPage({ searchParams }: PageProp
       </a>
       <h1 className="mb-2 font-serif text-2xl font-medium tracking-tight text-petrol">Encontrar meu negócio</h1>
       <p className="mb-6 max-w-[62ch] text-[14.5px] leading-[1.6] text-ink-muted">
-        Compare os negócios encontrados a partir das suas respostas e escolha por qual começar. Dá para criar até 3 planos
+        Compare as ideias de negócio encontradas a partir das suas respostas e escolha por qual começar. Dá para criar até 3 planos
         de ações.
       </p>
 
@@ -73,7 +73,7 @@ export default async function EncontrarMeuNegocioPage({ searchParams }: PageProp
       ) : null}
       {avisoConflito ? (
         <p className="mb-5 rounded-lg bg-gold-soft px-4 py-3 text-[13.5px] leading-[1.55] text-ink">
-          <span className="font-semibold">Este negócio não coube nas suas condições. </span>
+          <span className="font-semibold">Esta ideia de negócio não coube nas suas condições. </span>
           {avisoConflito}
         </p>
       ) : null}
@@ -87,10 +87,10 @@ export default async function EncontrarMeuNegocioPage({ searchParams }: PageProp
             Suas respostas estão salvas.
           </h2>
           <p className="mb-5 max-w-[52ch] text-[15px] leading-[1.6] text-ink">
-            Confira como entendemos o que você contou e veja os negócios mais adequados para você.
+            Confira como entendemos o que você contou e veja as ideias de negócio mais adequadas para você.
           </p>
           <a href="/diagnostico/concluido" className={botaoPrincipal}>
-            Conferir e ver meus negócios →
+            Conferir e ver minhas ideias de negócio →
           </a>
         </section>
       ) : null}
@@ -109,7 +109,7 @@ export default async function EncontrarMeuNegocioPage({ searchParams }: PageProp
 
       {fluxo.rodadaQueFalhou?.tipo === "CATALOGO" ? (
         <section className="mt-6 rounded-[var(--radius-app)] border border-line bg-paper-raised p-5">
-          <p className="mb-1 font-semibold text-ink">Não conseguimos escolher seus negócios agora.</p>
+          <p className="mb-1 font-semibold text-ink">Não conseguimos escolher suas ideias de negócio agora.</p>
           <p className="mb-4 text-[14px] text-ink-muted">Algo deu errado do nosso lado. Nada do que você respondeu foi perdido.</p>
           <form action={repetirRodadaQueFalhou.bind(null, fluxo.rodadaQueFalhou.id)}>
             <SubmitButton pendingText="Tentando de novo..." className={botaoPrincipal}>

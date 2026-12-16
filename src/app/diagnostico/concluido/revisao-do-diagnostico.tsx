@@ -10,7 +10,7 @@ export function CarregandoRevisao() {
     <div className="mb-6 rounded-[var(--radius-app)] border border-line bg-paper-raised p-5" role="status">
       <p className="font-serif text-[18px] font-medium tracking-tight text-petrol">Lendo as suas respostas...</p>
       <p className="mt-1 text-[13.5px] text-ink-muted motion-safe:animate-pulse">
-        Estamos montando um resumo do que entendemos de você, para você conferir antes de ver os negócios mais adequados para você.
+        Estamos montando um resumo do que entendemos de você, para você conferir antes de ver as ideias de negócio mais adequadas para você.
       </p>
     </div>
   );
@@ -47,7 +47,7 @@ export async function RevisaoDoDiagnostico({ diagnostic }: { diagnostic: Diagnos
           </ul>
         ) : (
           <p className="text-[14px] leading-[1.55] text-ink-muted">
-            Não conseguimos montar o resumo agora, mas as suas respostas estão salvas e você pode gerar os negócios.
+            Não conseguimos montar o resumo agora, mas as suas respostas estão salvas e você pode gerar as ideias de negócio.
           </p>
         )}
         {resumo?.meta ? (
@@ -61,8 +61,8 @@ export async function RevisaoDoDiagnostico({ diagnostic }: { diagnostic: Diagnos
         <section className="rounded-[var(--radius-app)] border border-gold bg-gold-soft p-5">
           <h2 className="mb-1 font-serif text-[18px] font-medium tracking-tight text-petrol">Vale rever antes de gerar</h2>
           <p className="mb-4 text-[13.5px] leading-[1.55] text-ink-muted">
-            Não é obrigatório. Se a resposta está como você quis, pode seguir. Se não, corrigir agora deixa os negócios
-            mais certos para você.
+            Não é obrigatório. Se a resposta está como você quis, pode seguir. Se não, corrigir agora deixa as ideias de negócio
+            mais certas para você.
           </p>
           <ul className="flex flex-col gap-4">
             {avisos.map((aviso, i) => (
@@ -96,10 +96,10 @@ export async function RevisaoDoDiagnostico({ diagnostic }: { diagnostic: Diagnos
 
       <form action={gerarPrimeiraRodada} className="pt-1">
         <SubmitButton
-          pendingText="Escolhendo seus negócios..."
+          pendingText="Escolhendo suas ideias de negócio..."
           className="rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90"
         >
-          Está certo, ver meus 4 negócios →
+          Está certo, ver minhas 4 ideias de negócio →
         </SubmitButton>
       </form>
     </div>

@@ -35,7 +35,7 @@ export default async function MinhasRespostasPage() {
       </a>
       <h1 className="mb-2 font-serif text-2xl font-medium tracking-tight text-petrol">Minhas respostas</h1>
       <p className="mb-8 max-w-[60ch] text-[14.5px] text-ink-muted">
-        Estas são as respostas do seu diagnóstico, a base dos negócios que geramos para você. Elas ficam só para
+        Estas são as respostas do seu diagnóstico, a base das ideias de negócio que geramos para você. Elas ficam só para
         leitura.
       </p>
 

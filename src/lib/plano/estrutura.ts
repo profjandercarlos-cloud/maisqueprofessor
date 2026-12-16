@@ -86,7 +86,7 @@ function avaliacao(meta: Meta, caminho: Caminho | null = null, extras: Campo[] =
         { rotulo: "Continuar" },
         { rotulo: "Modificar um elemento" },
         { rotulo: "Coletar mais informação" },
-        { rotulo: "Interromper esta possibilidade" },
+        { rotulo: "Interromper esta ideia de negócio" },
       ]),
       longo("proxima", "Qual será a próxima ação, e por quê?"),
       { id: "data", rotulo: "Data da próxima ação", tipo: "data" },

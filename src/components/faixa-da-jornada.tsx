@@ -2,7 +2,7 @@ import { PASSOS_DA_JORNADA, type PassoDaJornada } from "@/lib/plano/jornada";
 
 const TITULOS: Record<PassoDaJornada, string> = {
   diagnostico: "Diagnóstico",
-  negocios: "Negócios",
+  negocios: "Ideias",
   planos: "Começar",
   execucao: "Execução",
 };

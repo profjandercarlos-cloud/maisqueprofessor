@@ -43,7 +43,7 @@ export function CartaoDoNegocio({ negocio: n, planosCriados }: { negocio: Negoci
           </div>
         ) : null}
         <div>
-          <p className={bloco}>Como esse negócio ganha dinheiro</p>
+          <p className={bloco}>Como essa ideia de negócio ganha dinheiro</p>
           <p className={texto}>{n.comoGerarReceita}</p>
         </div>
 
@@ -78,14 +78,14 @@ export function CartaoDoNegocio({ negocio: n, planosCriados }: { negocio: Negoci
               </table>
               <p className="mt-2 text-[12.5px] text-ink-muted">Investimento para começar: {numeros.comeco.investimento}.</p>
               <p className="mt-1 text-[12px] leading-[1.5] text-ink-muted">
-                * Expectativa caso o negócio cresça e vire empresa. É uma simulação, não uma promessa de ganho.
+                * Expectativa caso a ideia cresça e vire empresa. É uma simulação, não uma promessa de ganho.
               </p>
             </>
           ) : null}
         </div>
 
         <div>
-          <p className={bloco}>Seus desafios neste negócio</p>
+          <p className={bloco}>Seus desafios nesta ideia de negócio</p>
           <p className={texto}>{n.pontoDeAtencao}</p>
         </div>
       </div>
@@ -120,7 +120,7 @@ export function CartaoDoNegocio({ negocio: n, planosCriados }: { negocio: Negoci
                   pendingText="Montando o seu plano... leva de 1 a 2 minutos, não feche esta página"
                   className="rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90"
                 >
-                  Começar este negócio →
+                  Começar com esta ideia →
                 </SubmitButton>
               </form>
             )}
@@ -147,7 +147,7 @@ export function CartaoDoNegocio({ negocio: n, planosCriados }: { negocio: Negoci
                   pendingText="Arquivando..."
                   className="mt-1 self-start rounded-lg border border-petrol px-4 py-2 text-[13px] font-semibold text-petrol transition-colors hover:bg-gold-soft"
                 >
-                  Arquivar este negócio
+                  Arquivar esta ideia
                 </SubmitButton>
               </form>
             </details>

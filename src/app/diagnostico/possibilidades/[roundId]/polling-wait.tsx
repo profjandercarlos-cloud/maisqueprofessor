@@ -21,11 +21,11 @@ const GIVE_UP_AFTER_MS = 15 * 60 * 1000;
 const STALE_AFTER_MS = 320 * 1000;
 
 const STATUS_TEXT: Record<string, string> = {
-  PENDENTE: "Gerando seus negócios…",
+  PENDENTE: "Gerando suas ideias de negócio…",
   GERANDO: "Criando as opções para você…",
   VALIDANDO: "Revisando as opções…",
   CORRIGINDO: "Ajustando as opções…",
-  PROCESSANDO: "Gerando seus negócios…",
+  PROCESSANDO: "Gerando suas ideias de negócio…",
 };
 
 export function PollingWait({
@@ -85,9 +85,9 @@ export function PollingWait({
   return (
     <div className="flex flex-col items-center gap-4 rounded-[var(--radius-app)] border border-line bg-paper-raised px-6 py-16 text-center">
       <div className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-petrol" />
-      <p className="text-[14px] font-semibold text-ink">{STATUS_TEXT[status] ?? "Gerando seus negócios…"}</p>
+      <p className="text-[14px] font-semibold text-ink">{STATUS_TEXT[status] ?? "Gerando suas ideias de negócio…"}</p>
       <p className="max-w-[38ch] text-[13px] text-ink-muted">
-        Isso pode levar alguns minutos. Estamos escolhendo e revisando cada negócio com
+        Isso pode levar alguns minutos. Estamos escolhendo e revisando cada ideia de negócio com
         cuidado antes de mostrar a você.
       </p>
     </div>

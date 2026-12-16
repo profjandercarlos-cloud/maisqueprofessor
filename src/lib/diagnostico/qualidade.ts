@@ -197,8 +197,8 @@ export function avisosDeQualidade(
         slug: "preferencias-estruturais",
         motivo:
           niveis[0] === "nao_aceito"
-            ? 'Você marcou "Não aceito" em tudo. Cada "Não aceito" tira possibilidades da lista, então vale marcar só o que realmente não aceita.'
-            : "Você marcou a mesma resposta em todas as condições. Confira se é isso mesmo, porque elas ajudam a filtrar as possibilidades.",
+            ? 'Você marcou "Não aceito" em tudo. Cada "Não aceito" tira ideias de negócio da lista, então vale marcar só o que realmente não aceita.'
+            : "Você marcou a mesma resposta em todas as condições. Confira se é isso mesmo, porque elas ajudam a filtrar as ideias de negócio.",
       });
     }
   }

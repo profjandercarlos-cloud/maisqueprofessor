@@ -28,10 +28,10 @@ export async function criarPlanoDoNegocio(userId: string, possibilityId: string)
     where: { id: possibilityId },
     include: { round: { include: { diagnostic: true } }, plan: true, ideia: { select: { conteudo: true } } },
   });
-  if (!possibility || donoDoNegocio(possibility) !== userId) return { tipo: "erro", mensagem: "Negócio não encontrado." };
+  if (!possibility || donoDoNegocio(possibility) !== userId) return { tipo: "erro", mensagem: "Ideia de negócio não encontrada." };
   if (possibility.plan) return { tipo: "ja_existe", planId: possibility.plan.id };
-  if (possibility.status === "REJEITADA") return { tipo: "erro", mensagem: "Este negócio foi dispensado e não pode ser começado." };
-  if (!possibility.round) return { tipo: "erro", mensagem: "Este negócio não está ligado a um diagnóstico." };
+  if (possibility.status === "REJEITADA") return { tipo: "erro", mensagem: "Esta ideia foi arquivada e não pode ser começada." };
+  if (!possibility.round) return { tipo: "erro", mensagem: "Esta ideia de negócio não está ligada a um diagnóstico." };
   if ((await db.plan.count({ where: { userId } })) >= LIMITE_DE_PLANOS) {
     return { tipo: "erro", mensagem: `Você já criou os ${LIMITE_DE_PLANOS} planos de ações possíveis.` };
   }

@@ -95,7 +95,7 @@ export default async function ConfiguracoesPage({
         <p className={fieldLabel}>Seus dados</p>
         <p className="mb-3 text-[13px] text-ink-muted">
           Pela LGPD, você pode pedir uma cópia de tudo que guardamos sobre você. Este botão gera um
-          PDF com seu diagnóstico, os negócios gerados, o relatório e as ações para criar a sua renda,
+          PDF com seu diagnóstico, as ideias de negócio geradas, o relatório e as ações para criar a sua renda,
           incluindo o progresso de cada ação e o checklist.
         </p>
         <a

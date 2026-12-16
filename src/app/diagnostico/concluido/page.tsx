@@ -56,7 +56,7 @@ export default async function DiagnosticoConcluidoPage({
           Suas respostas foram salvas.
         </h1>
         <p className="mb-7 max-w-[52ch] text-[15.5px] text-ink-muted">
-          Antes de mostrar os negócios mais adequados para você, confira como entendemos o que você contou. Se algo estiver diferente do
+          Antes de mostrar as ideias de negócio mais adequadas para você, confira como entendemos o que você contou. Se algo estiver diferente do
           que você quis dizer, corrija agora: leva um minuto.
         </p>
         {error ? (

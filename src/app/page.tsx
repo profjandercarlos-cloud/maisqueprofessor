@@ -70,7 +70,7 @@ export default async function Home({
 
   // O que a pessoa já fez para encontrar o negócio, e o botão que leva ao próximo passo.
   const encontrar = !diagnostic
-    ? { texto: "Responda o diagnóstico para receber os negócios mais adequados a você.", botao: "Começar", href: "/encontrar" }
+    ? { texto: "Responda o diagnóstico para receber as ideias de negócio mais adequadas a você.", botao: "Começar", href: "/encontrar" }
     : !fluxo.diagnosticoConcluido
       ? {
           texto: "O diagnóstico está em andamento. Suas respostas estão salvas.",
@@ -78,12 +78,12 @@ export default async function Home({
           href: `/diagnostico/${getResumeSlug(diagnostic.intention, diagnostic.answers as Record<string, unknown>)}`,
         }
       : fluxo.rodadas.length === 0
-        ? { texto: "Diagnóstico concluído. Falta conferir e ver os seus negócios.", botao: "Conferir e ver", href: "/diagnostico/concluido" }
+        ? { texto: "Diagnóstico concluído. Falta conferir e ver as suas ideias de negócio.", botao: "Conferir e ver", href: "/diagnostico/concluido" }
         : {
-            texto: `Você já tem ${gerados} de ${maximo} possibilidades.${
+            texto: `Você já tem ${gerados} de ${maximo} ideias de negócio.${
               fluxo.podeRefinar ? " Refine a busca quando quiser para ver mais 4." : ""
             }`,
-            botao: "Ver os meus negócios",
+            botao: "Ver as minhas ideias de negócio",
             href: "/encontrar",
           };
 

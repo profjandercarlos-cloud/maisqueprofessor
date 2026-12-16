@@ -29,12 +29,12 @@ export function ComparacaoDeNegocios({ grupos }: { grupos: GrupoDeComparacao[] }
   return (
     <section
       className="rounded-[var(--radius-app)] border border-line bg-paper-raised p-4 shadow-[var(--shadow)]"
-      aria-label="Seus negócios"
+      aria-label="Suas ideias de negócio"
     >
       <table className="hidden w-full table-fixed border-collapse text-left text-[13px] sm:table">
         <thead>
           <tr className="align-bottom text-ink-muted">
-            <th className="w-[32%] pr-2 pb-2 font-normal">Negócio</th>
+            <th className="w-[32%] pr-2 pb-2 font-normal">Ideia de negócio</th>
             <th className="w-[13%] pb-2 font-normal">Horas por semana</th>
             <th className="w-[15%] pb-2 font-normal">Para começar</th>
             <th className="w-[11%] pb-2 font-normal">Precisa vender</th>
@@ -109,7 +109,7 @@ export function ComparacaoDeNegocios({ grupos }: { grupos: GrupoDeComparacao[] }
       </div>
 
       <p className="mt-3 text-[12px] text-ink-muted">
-        Mais bolinhas cheias significa que o negócio exige mais. Toque no nome para ver o cartão completo, começar ou
+        Mais bolinhas cheias significa que a ideia exige mais. Toque no nome para ver o cartão completo, começar ou
         arquivar.
       </p>
     </section>

@@ -39,11 +39,11 @@ export default async function CriarMinhaRendaPage() {
         <section className="rounded-[var(--radius-app)] border border-gold bg-gold-soft p-6">
           <h2 className="mb-2 font-serif text-[21px] font-medium tracking-tight text-petrol">Você ainda não criou um plano.</h2>
           <p className="mb-5 max-w-[52ch] text-[15px] leading-[1.6] text-ink">
-            Escolha um negócio em &quot;Encontrar meu negócio&quot; e toque em &quot;Começar este negócio&quot;. O plano de
+            Escolha uma ideia de negócio em &quot;Encontrar meu negócio&quot; e toque em &quot;Começar com esta ideia&quot;. O plano de
             ações aparece aqui.
           </p>
           <a href="/encontrar" className={botaoPrincipal}>
-            Escolher um negócio →
+            Escolher uma ideia de negócio →
           </a>
         </section>
       ) : (
@@ -103,7 +103,7 @@ export default async function CriarMinhaRendaPage() {
             <p className="text-[13.5px] text-ink-muted">
               Você ainda pode criar {restantes === 1 ? "mais 1 plano" : `mais ${restantes} planos`}.{" "}
               <a href="/encontrar" className="font-semibold text-petrol hover:underline">
-                Ver os meus negócios →
+                Ver as minhas ideias de negócio →
               </a>
             </p>
           ) : null}

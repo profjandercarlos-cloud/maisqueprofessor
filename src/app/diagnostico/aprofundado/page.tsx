@@ -29,7 +29,7 @@ export default async function AprofundadoPage() {
         Agora conhecemos você ainda melhor.
       </h1>
       <p className="mb-7 max-w-[54ch] text-[15.5px] leading-[1.6] text-ink-muted">
-        Com essas respostas a busca fica mais refinada: vamos criar 4 novas opções de negócio, mais ajustadas ao seu
+        Com essas respostas a busca fica mais refinada: vamos criar 4 novas ideias de negócio, mais ajustadas ao seu
         perfil e diferentes das que você já viu. Elas entram na mesma comparação. Leva alguns minutos.
       </p>
       <form action={iniciarRefino}>

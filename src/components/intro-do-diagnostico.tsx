@@ -5,14 +5,14 @@ const PASSOS: { titulo: string; texto: string }[] = [
       "São 21 perguntas sobre a sua experiência, as suas habilidades e competências, o que você quer e o seu momento de vida. A maioria é objetiva, de marcar, e dá para parar e continuar depois: tudo fica salvo. São essas respostas que norteiam a escolha dos negócios.",
   },
   {
-    titulo: "Negócios",
+    titulo: "Ideias de negócio",
     texto:
-      "A sua experiência, as suas habilidades e competências e o seu momento de vida mostram 4 negócios adequados para você, lado a lado para comparar. Se quiser, refine a busca e veja mais 4.",
+      "A sua experiência, as suas habilidades e competências e o seu momento de vida mostram 4 ideias de negócio adequadas para você, lado a lado para comparar. Se quiser, refine a busca e veja mais 4.",
   },
   {
     titulo: "Começar",
     texto:
-      "Dos negócios que você recebeu, escolha até 3 para criar o plano de ações: três metas, cada uma com uma tentativa e uma avaliação. Um fica em execução por vez.",
+      "Das ideias de negócio que você recebeu, escolha até 3 para criar o plano de ações: três metas, cada uma com uma tentativa e uma avaliação. Um fica em execução por vez.",
   },
   {
     titulo: "Execução",
@@ -62,7 +62,7 @@ export function IntroDoDiagnostico({
 
       <p className="mb-7 rounded-lg bg-gold-soft px-4 py-3 text-[13.5px] leading-[1.55] text-ink">
         <span className="font-semibold">Uma dica:</span> não existe resposta certa. Quanto mais concreto você for, contando
-        o que de fato aconteceu com você, mais certeiros ficam os negócios.
+        o que de fato aconteceu com você, mais certeiras ficam as ideias de negócio.
       </p>
 
       <a
