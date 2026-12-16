@@ -67,7 +67,7 @@ function SairIcon() {
 
 const BASE_ITEMS = [
   { href: "/", label: "Painel", Icon: PainelIcon },
-  { href: "/encontrar", label: "Encontrar meu negócio", Icon: EncontrarIcon },
+  { href: "/encontrar", label: "Encontrar Meu Negócio", Icon: EncontrarIcon },
   { href: "/planos", label: "Meu Plano de Ações", Icon: PlanosIcon },
   { href: "/configuracoes", label: "Configurações", Icon: ConfiguracoesIcon },
 ];
