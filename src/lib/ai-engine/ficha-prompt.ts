@@ -61,6 +61,7 @@ ${AREAS_VALORES.map((v) => `  · ${v}: ${AREAS_ROTULOS[v]}`).join("\n")}
 - distanciaDaEducacao: ${DISTANCIAS.map((d) => d.value).join(", ")} (o quão perto o trabalho está do mundo da educação).
 - dificuldadeParaIniciante: ${DIFICULDADES.map((d) => d.value).join(", ")}.
 - especialidadesRelacionadas: até 4 especialidades profissionais que poderiam ajudar a pessoa a executar esta ideia (ex.: "design gráfico", "contabilidade", "marketing digital"), em termos curtos. Pode ser lista vazia.
+- comoGanha: de 1 a 2 valores, a forma principal primeiro, de como o negócio recebe dinheiro: projeto (trabalho fechado, com começo e fim), mensalidade (cliente paga todo mês por serviço continuado ou assinatura), turmas (cobra de alunos ou equipes por curso, oficina ou matrícula), produto (vende material, ferramenta ou modelo pronto), comissao (ganha percentual ou taxa por intermediar ou indicar), evento (ingressos, inscrições, estandes ou patrocínio). Use o segundo só se os dados mostrarem uma segunda fonte de receita distinta.
 - perfilCompacto: 1 a 2 frases (até 300 caracteres), em português simples, dizendo o que é o negócio, para quem e como começa. Sem jargão, sem promessa de ganho.
 
 Responda apenas com o JSON pedido.`;

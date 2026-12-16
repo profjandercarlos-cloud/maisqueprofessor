@@ -7,6 +7,7 @@ import {
   DISTANCIAS,
   FAMILIAS,
   FORMATOS,
+  GANHOS,
   INVESTIMENTOS,
   NIVEIS,
   type FichaIdeia,
@@ -82,6 +83,18 @@ export function FichaDaIdeiaForm({ ficha, acaoSalvar }: { ficha: FichaIdeia; aca
         <Selecao nome="barreiraTecnica" rotulo="Barreira técnica" opcoes={NIVEIS} valor={ficha.barreiraTecnica} />
         <Selecao nome="dificuldadeParaIniciante" rotulo="Dificuldade para iniciante" opcoes={DIFICULDADES} valor={ficha.dificuldadeParaIniciante} />
         <Selecao nome="investimentoInicial" rotulo="Investimento para o primeiro serviço" opcoes={INVESTIMENTOS} valor={ficha.investimentoInicial} />
+        <Selecao nome="ganha1" rotulo="Como ganha dinheiro (principal)" opcoes={GANHOS} valor={ficha.comoGanha?.[0] ?? "projeto"} />
+        <label className="flex flex-col gap-1 text-[13px]">
+          <span className="font-semibold text-petrol">Como ganha dinheiro (segunda forma, opcional)</span>
+          <select name="ganha2" defaultValue={ficha.comoGanha?.[1] ?? ""} className={campo}>
+            <option value="">Nenhuma</option>
+            {GANHOS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="flex gap-3">
           <label className="flex flex-1 flex-col gap-1 text-[13px]">
             <span className="font-semibold text-petrol">Horas/semana (mín.)</span>

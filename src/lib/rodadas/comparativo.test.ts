@@ -10,7 +10,14 @@ describe("comparativoDoNegocio", () => {
       vender: 3,
       tecnica: 1,
       onde: "Presencial ou online",
+      ganha: null,
     });
+  });
+
+  it("a ideia livre ganha a forma de receber da sua classe comercial", () => {
+    const comparativo = { horasMin: 4, horasMax: 8, investimento: "ATE_300", vender: "media", tecnica: "media", formato: "remoto" };
+    expect(comparativoDoNegocio({ comparativo, mecanismoComercialClasse: "intermediacao" })?.ganha).toBe("Comissão");
+    expect(comparativoDoNegocio({ comparativo, mecanismoComercialClasse: "software_recorrente" })?.ganha).toBe("Mensalidade");
   });
 
   it("sem dados, não inventa", () => {

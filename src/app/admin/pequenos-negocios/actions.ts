@@ -238,6 +238,7 @@ export async function salvarFichaIdeia(returnTo: string, id: string, formData: F
       .map((s) => s.trim())
       .filter(Boolean),
     perfilCompacto: String(formData.get("perfilCompacto") ?? "").trim(),
+    comoGanha: [...new Set([String(formData.get("ganha1") ?? ""), String(formData.get("ganha2") ?? "")].filter(Boolean))],
   };
   const r = fichaSchema.safeParse(candidata);
   if (!r.success) {

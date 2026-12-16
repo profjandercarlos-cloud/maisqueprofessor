@@ -18,6 +18,16 @@ export const FAMILIAS = [
   { value: "eventos_comunidades", label: "Eventos e comunidades" },
 ] as const;
 
+// Como a ideia ganha dinheiro (de 1 a 2, a principal primeiro). Aparece na tabela comparativa.
+export const GANHOS = [
+  { value: "projeto", label: "Por projeto" },
+  { value: "mensalidade", label: "Mensalidade ou assinatura" },
+  { value: "turmas", label: "Cursos e turmas" },
+  { value: "produto", label: "Venda de produto" },
+  { value: "comissao", label: "Comissão ou taxa por intermediar" },
+  { value: "evento", label: "Ingressos, inscrições e patrocínio" },
+] as const;
+
 export const CLIENTES = [
   { value: "empresas", label: "Empresas" },
   { value: "escolas_instituicoes", label: "Escolas e instituições" },
@@ -85,6 +95,8 @@ export const fichaSchema = z.object({
   dificuldadeParaIniciante: z.enum(vals(DIFICULDADES)),
   especialidadesRelacionadas: z.array(z.string().min(1).max(60)).max(4),
   perfilCompacto: z.string().min(20).max(320),
+  // Opcional: as fichas feitas antes deste campo continuam válidas.
+  comoGanha: z.array(z.enum(vals(GANHOS))).min(1).max(2).optional(),
 });
 
 export type FichaIdeia = z.infer<typeof fichaSchema>;

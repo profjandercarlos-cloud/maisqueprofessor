@@ -10,6 +10,7 @@ import {
   FAMILIAS,
   FICHA_VERSAO,
   FORMATOS,
+  GANHOS,
   INVESTIMENTOS,
   NIVEIS,
   fichaSchema,
@@ -45,11 +46,12 @@ const JSON_SCHEMA = {
     dificuldadeParaIniciante: enumDe(DIFICULDADES),
     especialidadesRelacionadas: { type: "array", items: { type: "string" } },
     perfilCompacto: { type: "string" },
+    comoGanha: { type: "array", items: { type: "string", enum: GANHOS.map((g) => g.value) } },
   },
   required: [
     "familia", "clienteTipico", "formatoEntrega", "capacidades", "areasParaAprender", "exigeVender",
     "exigeAparecer", "barreiraTecnica", "investimentoInicial", "horasSemanaInicio", "exigeOutroIdioma",
-    "distanciaDaEducacao", "dificuldadeParaIniciante", "especialidadesRelacionadas", "perfilCompacto",
+    "distanciaDaEducacao", "dificuldadeParaIniciante", "especialidadesRelacionadas", "perfilCompacto", "comoGanha",
   ],
   additionalProperties: false,
 } as const;
