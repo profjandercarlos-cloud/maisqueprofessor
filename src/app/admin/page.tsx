@@ -35,7 +35,7 @@ export default async function AdminDashboardPage({
     plansPaused,
     approvedNoUser,
     recentTransactions,
-    caminhosRendaPendentes,
+    ideiasTotal,
     negociosPendentes,
   ] = await Promise.all([
     db.user.count(),
@@ -58,7 +58,7 @@ export default async function AdminDashboardPage({
       take: 10,
       include: { user: { select: { email: true } } },
     }),
-    db.caminhoRenda.count({ where: { status: "PENDENTE_REVISAO" } }),
+    db.ideiaNegocio.count(),
     db.ideiaNegocio.count({ where: { status: { in: ["PENDENTE_REVISAO", "PROPOSTA"] } } }),
   ]);
 
@@ -115,9 +115,9 @@ export default async function AdminDashboardPage({
             <div className={kpiValueClass}>{plansPaused}</div>
             <div className={kpiLabelClass}>Planos pausados</div>
           </div>
-          <a href="/admin/caminhos-de-renda" className={`${cardClass} transition-colors hover:border-petrol`}>
-            <div className={kpiValueClass}>{caminhosRendaPendentes}</div>
-            <div className={kpiLabelClass}>Caminhos de Renda pendentes →</div>
+          <a href="/admin/pequenos-negocios" className={`${cardClass} transition-colors hover:border-petrol`}>
+            <div className={kpiValueClass}>{ideiasTotal}</div>
+            <div className={kpiLabelClass}>Ideias de negócios no banco →</div>
           </a>
           <a href="/admin/pequenos-negocios" className={`${cardClass} transition-colors hover:border-petrol`}>
             <div className={kpiValueClass}>{negociosPendentes}</div>
