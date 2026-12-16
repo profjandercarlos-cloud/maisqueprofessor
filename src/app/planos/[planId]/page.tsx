@@ -101,14 +101,14 @@ export default async function PlanPage({
       <FaixaDaJornada atual="execucao" />
 
       <a href="/planos" className="mb-4 inline-block text-[13px] font-semibold text-petrol hover:underline">
-        ← Criar minha renda
+        ← Meu Plano de Ações
       </a>
 
       {planoNovo ? (
         <p className="mb-5 rounded-lg bg-gold-soft px-4 py-3 text-[13.5px] leading-[1.55] text-ink">
           <span className="font-semibold">Seu plano está pronto.</span>{" "}
           {novo === "pausado"
-            ? "Ele ficou pausado, porque você já tem outro plano em execução. Para fazer deste o ativo, use \"Tornar este o plano em execução\" em Criar minha renda."
+            ? "Ele ficou pausado, porque você já tem outro plano em execução. Para fazer deste o ativo, use \"Tornar este o plano em execução\" em Meu Plano de Ações."
             : "São três metas. Comece pela primeira."}
         </p>
       ) : null}

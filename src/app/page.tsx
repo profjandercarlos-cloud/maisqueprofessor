@@ -105,7 +105,7 @@ export default async function Home({
         </Bloco>
 
         <Bloco
-          titulo="2. Criar minha renda"
+          titulo="2. Meu Plano de Ações"
           resumo={
             <>
               <p>

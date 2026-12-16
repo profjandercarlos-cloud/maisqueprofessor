@@ -11,7 +11,7 @@ import { activatePlan } from "./actions";
 const botaoPrincipal =
   "inline-block rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90";
 
-// "Criar minha renda": só os planos de ações (até 5, um em execução por vez). Escolher o negócio é
+// "Meu Plano de Ações": só os planos de ações (até 5, um em execução por vez). Escolher o negócio é
 // na outra área, "Encontrar meu negócio".
 export default async function CriarMinhaRendaPage() {
   const user = await requireActiveAccess();
@@ -29,7 +29,7 @@ export default async function CriarMinhaRendaPage() {
       <a href="/" className="mb-4 inline-block text-[13px] font-semibold text-petrol hover:underline">
         ← Voltar ao Painel
       </a>
-      <h1 className="mb-2 font-serif text-2xl font-medium tracking-tight text-petrol">Criar minha renda</h1>
+      <h1 className="mb-2 font-serif text-2xl font-medium tracking-tight text-petrol">Meu Plano de Ações</h1>
       <p className="mb-6 max-w-[60ch] text-[14.5px] leading-[1.6] text-ink-muted">
         Aqui você executa o começo dos negócios que escolheu. Pode ter até {LIMITE_DE_PLANOS} planos de ações, com um em
         execução por vez.

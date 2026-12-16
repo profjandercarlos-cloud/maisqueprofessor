@@ -68,7 +68,7 @@ function SairIcon() {
 const BASE_ITEMS = [
   { href: "/", label: "Painel", Icon: PainelIcon },
   { href: "/encontrar", label: "Encontrar meu negócio", Icon: EncontrarIcon },
-  { href: "/planos", label: "Criar minha renda", Icon: PlanosIcon },
+  { href: "/planos", label: "Meu Plano de Ações", Icon: PlanosIcon },
   { href: "/configuracoes", label: "Configurações", Icon: ConfiguracoesIcon },
 ];
 
@@ -117,7 +117,7 @@ export function AppNavLinks({
   }
 
   // O menu só aparece para quem tem acesso ativo (ver getNavContext). Ordem: Painel, Encontrar meu
-  // negócio, Criar minha renda, Configurações. A lista de presença fica no Painel.
+  // negócio, Meu Plano de Ações, Configurações. A lista de presença fica no Painel.
   const items = isAdmin ? [...BASE_ITEMS, ADMIN_ITEM] : BASE_ITEMS;
 
   if (variant === "mobile") {
