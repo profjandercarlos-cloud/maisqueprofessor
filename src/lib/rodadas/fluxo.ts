@@ -37,6 +37,10 @@ export function paraNegocioDoFluxo(p: { id: string; status: NegocioDoFluxo["stat
 
 const EM_GERACAO = ["PENDENTE", "GERANDO", "VALIDANDO", "CORRIGINDO", "PROCESSANDO"];
 
+// A rodada livre vira "concluída" um pouco antes de a classificação da tabela terminar (alguns
+// segundos). Nessa janela ela ainda conta como em geração, para a pessoa não ver a tabela vazia.
+const JANELA_DA_CLASSIFICACAO_MS = 3 * 60 * 1000;
+
 export async function carregarFluxo(userId: string): Promise<FluxoDaPessoa> {
   const [diagnostic, planosCriados] = await Promise.all([
     db.diagnostic.findFirst({ where: { userId }, orderBy: { createdAt: "desc" } }),
@@ -64,6 +68,11 @@ export async function carregarFluxo(userId: string): Promise<FluxoDaPessoa> {
   const todos: NegocioDaPessoa[] = rounds.flatMap((r) => r.possibilities.map((p) => ({ ...p, roundNumber: r.roundNumber })));
   const rodadas = rounds.map((r) => ({ id: r.id, roundNumber: r.roundNumber, tipo: r.tipo, status: r.status as string, updatedAt: r.updatedAt }));
   const ultima = rodadas.at(-1);
+  const classificando =
+    ultima?.tipo === "LIVRE" &&
+    ultima.status === "CONCLUIDO" &&
+    Date.now() - ultima.updatedAt.getTime() < JANELA_DA_CLASSIFICACAO_MS &&
+    rounds.at(-1)!.possibilities.some((p) => p.status !== "REJEITADA" && p.comparativo === null);
 
   return {
     diagnostic,
@@ -76,7 +85,10 @@ export async function carregarFluxo(userId: string): Promise<FluxoDaPessoa> {
     blocoBRespondido:
       getResumeSlug(diagnostic.intention, diagnostic.answers as Record<string, unknown>, "B") === "concluido",
     podeRefinar: refinoDisponivel(rodadas),
-    rodadaEmGeracao: ultima && EM_GERACAO.includes(ultima.status) ? { id: ultima.id, status: ultima.status, updatedAt: ultima.updatedAt } : null,
+    rodadaEmGeracao:
+      ultima && (EM_GERACAO.includes(ultima.status) || classificando)
+        ? { id: ultima.id, status: classificando ? "PROCESSANDO" : ultima.status, updatedAt: ultima.updatedAt }
+        : null,
     rodadaQueFalhou: ultima?.status === "FALHOU" ? { id: ultima.id, tipo: ultima.tipo } : null,
   };
 }

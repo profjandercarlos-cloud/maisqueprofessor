@@ -44,13 +44,15 @@ export default async function EncontrarMeuNegocioPage({ searchParams }: PageProp
     );
   }
 
-  const comDados = fluxo.visiveis.map((n) => ({ negocio: n, dados: comparativoDoNegocio(n) }));
+  // Os negócios da rodada que ainda está sendo finalizada só aparecem quando a tabela deles estiver completa.
+  const visiveis = fluxo.visiveis.filter((n) => n.roundId !== fluxo.rodadaEmGeracao?.id);
+  const comDados = visiveis.map((n) => ({ negocio: n, dados: comparativoDoNegocio(n) }));
   const grupos = [
     { titulo: "Escolhidos pelo seu diagnóstico", itens: comDados.filter((x) => x.negocio.roundNumber !== RODADA_DE_REFINO) },
     { titulo: "Do refino", itens: comDados.filter((x) => x.negocio.roundNumber === RODADA_DE_REFINO) },
   ].filter((g) => g.itens.length > 0);
   const arquivados = fluxo.arquivados.filter((n) => podeRestaurar(n));
-  const temLista = fluxo.visiveis.length > 0;
+  const temLista = visiveis.length > 0;
 
   return (
     <div className="mx-auto w-full max-w-[860px] flex-1 px-5 pb-20">
