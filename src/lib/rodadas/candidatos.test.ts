@@ -38,13 +38,12 @@ describe("lerCondicoes", () => {
   it("lê orçamento, atendimento, idioma e o que a pessoa não aceita", () => {
     const cond = lerCondicoes({
       blocoPraticas: { investimento: "ATE_300", cidadePresencial: "pequena_online", idiomas: "so_portugues" },
-      blocoD: { preferenciasEstruturais: { vendas: "nao_aceito", exposicaoPublica: "prefiro_evitar" } },
+      blocoD: { preferenciasEstruturais: { exposicaoPublica: "prefiro_evitar" } },
     });
     expect(cond).toEqual({
       investimento: "ATE_300",
       soOnline: true,
       soPortugues: true,
-      naoAceitaVender: true,
       naoAceitaExposicao: false,
       horasMaximas: null,
       foraDaEducacao: false,
@@ -59,7 +58,6 @@ describe("lerCondicoes", () => {
       investimento: null,
       soOnline: false,
       soPortugues: false,
-      naoAceitaVender: false,
       naoAceitaExposicao: false,
       horasMaximas: null,
       foraDaEducacao: false,
@@ -88,10 +86,11 @@ describe("filtrarCandidatos", () => {
     expect(filtrarCandidatos({ ...base, todos, condicoes: cond }).candidatos.map((x) => x.origemId)).toEqual(["remoto"]);
   });
 
-  it("respeita o 'não aceito' em vender e em se expor", () => {
+  it("respeita o 'não aceito' em se expor, e vender não elimina nada", () => {
     const todos = [c("calmo", { exigeVender: "baixa", exigeAparecer: "baixa" }), c("vende", { exigeVender: "alta" }), c("aparece", { exigeAparecer: "alta" })];
     const cond = lerCondicoes({ blocoD: { preferenciasEstruturais: { vendas: "nao_aceito", exposicaoPublica: "nao_aceito" } } });
-    expect(filtrarCandidatos({ ...base, todos, condicoes: cond }).candidatos.map((x) => x.origemId)).toEqual(["calmo"]);
+    // "vendas" de respostas antigas é ignorado; só a exposição elimina.
+    expect(filtrarCandidatos({ ...base, todos, condicoes: cond }).candidatos.map((x) => x.origemId)).toEqual(["calmo", "vende"]);
   });
 
   it("habilidade que a pessoa não tem nunca elimina (só restrições reais)", () => {
@@ -139,10 +138,11 @@ describe("filtrarCandidatos", () => {
 });
 
 describe("filtros novos: horas, distância da educação, formatos e formas de ganhar", () => {
-  it("as horas por semana agora filtram desde o início", () => {
+  it("as horas por semana não eliminam ideias; só o motivo 'exige tempo' passa a usá-las", () => {
     const todos = [c("leve", { horasSemanaInicio: { minimo: 4, maximo: 8 } }), c("pesada", { horasSemanaInicio: { minimo: 12, maximo: 20 } })];
     const condicoes = lerCondicoes({ blocoPraticas: { horasPorSemana: "de_4_a_6" } });
-    expect(filtrarCandidatos({ ...base, todos, condicoes }).candidatos.map((x) => x.origemId)).toEqual(["leve"]);
+    expect(filtrarCandidatos({ ...base, todos, condicoes }).candidatos.map((x) => x.origemId)).toEqual(["leve", "pesada"]);
+    expect(filtrarCandidatos({ ...base, todos, condicoes, motivos: ["EXIGE_TEMPO"] }).candidatos.map((x) => x.origemId)).toEqual(["leve"]);
   });
 
   it('"completamente fora da educação" tira as ideias próximas da educação', () => {
@@ -167,17 +167,17 @@ describe("filtros novos: horas, distância da educação, formatos e formas de g
 
   it("mostra quantas ideias cada condição eliminou, da maior para a menor", () => {
     const todos = [
-      c("a", { exigeVender: "alta", investimentoInicial: "ATE_300" }),
-      c("b", { exigeVender: "alta", investimentoInicial: "SEM_INVESTIMENTO" }),
-      c("c", { exigeVender: "alta", investimentoInicial: "DE_300_A_1000" }),
+      c("a", { exigeAparecer: "alta", investimentoInicial: "ATE_300" }),
+      c("b", { exigeAparecer: "alta", investimentoInicial: "SEM_INVESTIMENTO" }),
+      c("c", { exigeAparecer: "alta", investimentoInicial: "DE_300_A_1000" }),
     ];
     const condicoes = lerCondicoes({
       blocoPraticas: { investimento: "SEM_INVESTIMENTO" },
-      blocoD: { preferenciasEstruturais: { vendas: "nao_aceito" } },
+      blocoD: { preferenciasEstruturais: { exposicaoPublica: "nao_aceito" } },
     });
     const impacto = impactoDosFiltros(todos, condicoes);
     expect(impacto.map((i) => [i.id, i.elimina])).toEqual([
-      ["vender", 3],
+      ["expor", 3],
       ["investimento", 2],
     ]);
   });

@@ -45,11 +45,12 @@ describe("o questionário", () => {
   it("a pergunta de preferências não traz mais as 4 linhas sem uso", () => {
     const st = getStepBySlug("preferencias-estruturais");
     const linhas = st && st.type === "matrix" ? st.rows.map((r) => r.value) : [];
-    expect(linhas).toHaveLength(8);
+    expect(linhas).toHaveLength(7);
     for (const fora of ["atendimentoConstante", "horariosRigidos", "trabalhoSozinho", "rotinaRepetitiva"]) {
       expect(linhas).not.toContain(fora);
     }
-    expect(linhas).toContain("vendas");
+    // Vender é parte de qualquer negócio: não é mais uma preferência que a pessoa possa recusar.
+    expect(linhas).not.toContain("vendas");
     expect(linhas).toContain("exposicaoPublica");
   });
 

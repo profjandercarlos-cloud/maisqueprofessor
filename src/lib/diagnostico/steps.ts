@@ -171,7 +171,6 @@ export const SHARED_STEPS: WizardStep[] = [
       'Classifique apenas preferências duradouras. Condições temporárias, como falta de tempo ou dinheiro hoje, serão tratadas depois. Leia cada linha como "eu não quero isso": "Não me incomoda" quer dizer que pode fazer parte, e "Não aceito" tira essa condição das possibilidades.',
     rows: [
       { value: "exposicaoPublica", label: "Exposição pública frequente." },
-      { value: "vendas", label: "Vendas e prospecção ativa." },
       { value: "rendaVariavel", label: "Renda predominantemente variável." },
       { value: "trabalhoSentado", label: "Trabalho predominantemente sentado." },
       { value: "atividadeFisica", label: "Atividade predominantemente física." },

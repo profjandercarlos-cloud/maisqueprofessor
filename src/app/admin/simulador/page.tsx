@@ -48,7 +48,6 @@ function respostasDoFormulario(p: Params): Record<string, unknown> {
     else if (typeof p[slug] === "string" && p[slug]) answers = deepSet(answers, st.path, p[slug]);
   }
   answers = deepSet(answers, ["blocoD", "preferenciasEstruturais"], {
-    vendas: typeof p.pref_vendas === "string" ? p.pref_vendas : "nao_incomoda",
     exposicaoPublica: typeof p.pref_exposicao === "string" ? p.pref_exposicao : "nao_incomoda",
     rendaVariavel: typeof p.pref_renda === "string" ? p.pref_renda : "nao_incomoda",
   });
@@ -192,16 +191,6 @@ export default async function SimuladorPage({ searchParams }: { searchParams: Pr
           {CAMPOS.map((slug) => (
             <Campo key={slug} slug={slug} answers={answers} />
           ))}
-          <fieldset className="flex flex-col gap-1 text-[13px]">
-            <legend className="mb-1 font-semibold text-petrol">Vendas e prospecção ativa</legend>
-            <select name="pref_vendas" defaultValue={pref.vendas ?? "nao_incomoda"} className={caixa}>
-              {NIVEIS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </fieldset>
           <fieldset className="flex flex-col gap-1 text-[13px]">
             <legend className="mb-1 font-semibold text-petrol">Exposição pública frequente</legend>
             <select name="pref_exposicao" defaultValue={pref.exposicaoPublica ?? "nao_incomoda"} className={caixa}>

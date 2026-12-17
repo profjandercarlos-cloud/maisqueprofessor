@@ -12,7 +12,6 @@ export type Perfil = {
   entrega: string[];
   prioridade: string | null;
   jaCobrou: string | null;
-  evitaVender: boolean;
   evitaSeExpor: boolean;
   /** Grupos de disciplina que a resposta livre "disciplina e etapa" indica. */
   disciplinas: string[];
@@ -32,12 +31,12 @@ export type Pesos = {
   prioridade: number; // por condição atendida
   disciplina: number; // a disciplina da pessoa dá vantagem nesta ideia
   canal: number; // o jeito de chegar ao primeiro cliente é o que a pessoa imagina
-  venderEvitado: number; // desconto quando exige vender muito e a pessoa prefere evitar
   exporEvitado: number;
   rendaVariavelEvitada: number; // desconto quando a receita é avulsa e a pessoa prefere evitar renda variável
   iniciante: number; // desconto quando a pessoa nunca cobrou e a ideia é exigente
   lugar: number; // desconto quando a ideia depende de mercado local e a pessoa mora em cidade pequena
   ritmo: number; // desconto quando o ritmo normal da ideia passa das horas que a pessoa tem
+  horas: number; // desconto quando o piloto da ideia pede mais horas por semana do que a pessoa tem
 };
 
 export const PESOS_PADRAO: Pesos = {
@@ -48,12 +47,12 @@ export const PESOS_PADRAO: Pesos = {
   prioridade: 2,
   disciplina: 2,
   canal: 2,
-  venderEvitado: 3,
   exporEvitado: 2,
   rendaVariavelEvitada: 2,
   iniciante: 2,
   lugar: 2,
   ritmo: 1,
+  horas: 2,
 };
 
 // As 7 áreas que a pessoa vê, traduzidas para as áreas mais finas da ficha.
@@ -99,7 +98,6 @@ export function lerPerfil(answers: Record<string, unknown> | null | undefined): 
     entrega: lista(deepGet(answers, ["blocoRefino", "entrega"])),
     prioridade: typeof prioridade === "string" ? prioridade : null,
     jaCobrou: typeof jaCobrou === "string" ? jaCobrou : null,
-    evitaVender: pref.vendas === "prefiro_evitar",
     evitaSeExpor: pref.exposicaoPublica === "prefiro_evitar",
     disciplinas: gruposDeDisciplina(deepGet(answers, ["blocoPraticas", "disciplinaEtapa"])),
     canais: lista(deepGet(answers, ["blocoPraticas", "primeirosClientes"])),
@@ -165,7 +163,6 @@ export function pontuar(
   }
   porCriterio.prioridade = prioridade * pesos.prioridade;
 
-  porCriterio.vender = p.evitaVender ? (f.exigeVender === "alta" ? -pesos.venderEvitado : f.exigeVender === "media" ? -pesos.venderEvitado / 3 : 0) : 0;
   porCriterio.expor = p.evitaSeExpor ? (f.exigeAparecer === "alta" ? -pesos.exporEvitado : f.exigeAparecer === "media" ? -pesos.exporEvitado / 2 : 0) : 0;
   porCriterio.rendaVariavel = p.evitaRendaVariavel ? (f.recorrencia === "avulsa" ? -pesos.rendaVariavelEvitada : f.recorrencia === "mista" ? -pesos.rendaVariavelEvitada / 2 : 0) : 0;
   porCriterio.iniciante = p.jaCobrou === "nunca" && f.dificuldadeParaIniciante === "exigente" ? -pesos.iniciante : 0;
@@ -177,6 +174,8 @@ export function pontuar(
           ? -pesos.lugar / 2
           : 0
       : 0;
+  // As horas não eliminam: o plano começa por um experimento pequeno. Quem tem menos tempo que o piloto da ideia só perde um pouco de pontos.
+  porCriterio.horas = p.horasMaximas !== null && f.horasSemanaInicio.minimo > p.horasMaximas ? -pesos.horas : 0;
   porCriterio.ritmo = p.horasMaximas !== null && f.horasRitmoNormal.minimo > p.horasMaximas ? -pesos.ritmo : 0;
 
   return { total: Object.values(porCriterio).reduce((a, b) => a + b, 0), porCriterio };

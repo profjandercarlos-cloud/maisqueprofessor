@@ -23,7 +23,6 @@ export type CondicoesDaPessoa = {
   investimento: "SEM_INVESTIMENTO" | "ATE_300" | "DE_300_A_1000" | "ACIMA_DE_1000" | null;
   soOnline: boolean;
   soPortugues: boolean;
-  naoAceitaVender: boolean;
   naoAceitaExposicao: boolean;
   /** Máximo de horas por semana que a pessoa disse ter; null se não respondeu. */
   horasMaximas: number | null;
@@ -69,7 +68,6 @@ export function lerCondicoes(answers: Record<string, unknown> | null | undefined
     investimento: typeof inv === "string" && nivel(inv) >= 0 ? (inv as CondicoesDaPessoa["investimento"]) : null,
     soOnline: typeof cidade === "string" && cidade.endsWith("_online"),
     soPortugues: idiomas === "so_portugues",
-    naoAceitaVender: pref.vendas === "nao_aceito",
     naoAceitaExposicao: pref.exposicaoPublica === "nao_aceito",
     naoAceitaRendaVariavel: pref.rendaVariavel === "nao_aceito",
   };
@@ -88,13 +86,10 @@ export function regrasReaisNomeadas(cond: CondicoesDaPessoa): RegraNomeada[] {
   }
   if (cond.soOnline) regras.push({ id: "online", rotulo: "atender só online", regra: (c) => c.ficha.formatoEntrega !== "presencial" });
   if (cond.soPortugues) regras.push({ id: "idioma", rotulo: "falar só português", regra: (c) => !c.ficha.exigeOutroIdioma });
-  if (cond.naoAceitaVender) regras.push({ id: "vender", rotulo: "não aceitar vender", regra: (c) => c.ficha.exigeVender !== "alta" });
   if (cond.naoAceitaRendaVariavel) regras.push({ id: "renda", rotulo: "não aceitar renda variável", regra: (c) => c.ficha.recorrencia !== "avulsa" });
   if (cond.naoAceitaExposicao) regras.push({ id: "expor", rotulo: "não aceitar se expor", regra: (c) => c.ficha.exigeAparecer !== "alta" });
-  if (cond.horasMaximas !== null) {
-    const horas = cond.horasMaximas;
-    regras.push({ id: "horas", rotulo: "as horas por semana que você tem", regra: (c) => c.ficha.horasSemanaInicio.minimo <= horas });
-  }
+  // As horas por semana não eliminam ideia: o plano começa por um experimento pequeno, que cabe no tempo da pessoa.
+  // Elas entram como desconto na pontuação (ver pontuacao.ts) e como informação para o plano.
   if (cond.foraDaEducacao) {
     regras.push({ id: "educacao", rotulo: "querer ideias fora da educação", regra: (c) => c.ficha.distanciaDaEducacao !== "proxima" });
   }
@@ -132,7 +127,11 @@ function regrasDeMotivo(motivos: MotivoDeDispensa[], condicoes: CondicoesDaPesso
   const regras: Regra[] = [];
   for (const m of motivos) {
     if (m === "RETORNO_BAIXO" && pisoDeRetorno !== null) regras.push((c) => (c.remuneracaoEstimada ?? 0) > pisoDeRetorno);
-    if (m === "EXIGE_TEMPO" && condicoes.horasMaximas === null) regras.push((c) => c.ficha.horasSemanaInicio.minimo <= 8);
+    // Quem dispensou uma ideia por exigir tempo passa a ter o limite de horas que declarou (ou 8 h, se não declarou).
+    if (m === "EXIGE_TEMPO") {
+      const limite = condicoes.horasMaximas ?? 8;
+      regras.push((c) => c.ficha.horasSemanaInicio.minimo <= limite);
+    }
     if (m === "PERTO_DEMAIS_DA_SALA") regras.push((c) => c.ficha.distanciaDaEducacao !== "proxima");
     if (m === "TECNICO_DEMAIS") regras.push((c) => c.ficha.barreiraTecnica !== "alta");
     if (m === "DEPENDE_DE_VENDER_PARA_EMPRESAS") regras.push((c) => c.ficha.exigeVender !== "alta");

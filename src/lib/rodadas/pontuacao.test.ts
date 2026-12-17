@@ -40,7 +40,7 @@ describe("lerPerfil", () => {
       blocoC: { areasParaAprender: ["dados"] },
       blocoRefino: { publico: ["escolas_professores"], entrega: ["ensinar_orientar"], prioridade: "comecar_rapido" },
       blocoPraticas: { jaCobrou: "nunca" },
-      blocoD: { preferenciasEstruturais: { vendas: "prefiro_evitar", exposicaoPublica: "prefiro_evitar" } },
+      blocoD: { preferenciasEstruturais: { exposicaoPublica: "prefiro_evitar" } },
     });
     expect(p).toMatchObject({
       capacidades: ["organizar"],
@@ -49,13 +49,12 @@ describe("lerPerfil", () => {
       entrega: ["ensinar_orientar"],
       prioridade: "comecar_rapido",
       jaCobrou: "nunca",
-      evitaVender: true,
       evitaSeExpor: true,
     });
   });
 
   it("sem respostas, o perfil é vazio", () => {
-    expect(lerPerfil(null)).toMatchObject({ capacidades: [], areas: [], prioridade: null, evitaVender: false });
+    expect(lerPerfil(null)).toMatchObject({ capacidades: [], areas: [], prioridade: null });
   });
 });
 
@@ -78,10 +77,11 @@ describe("pontuar", () => {
     expect(escola.total).toBeGreaterThan(igual.total);
   });
 
-  it("desconta quando exige vender e a pessoa prefere evitar, e quando nunca cobrou e a ideia é exigente", () => {
+  it("desconta quando a pessoa nunca cobrou e a ideia é exigente; vender não desconta nada", () => {
     const p = lerPerfil({ blocoD: { preferenciasEstruturais: { vendas: "prefiro_evitar" } }, blocoPraticas: { jaCobrou: "nunca" } });
+    // Resposta antiga sobre vendas é ignorada.
     const dura = pontuar(c("d", { exigeVender: "alta", dificuldadeParaIniciante: "exigente" }), p);
-    expect(dura.porCriterio.vender).toBe(-PESOS_PADRAO.venderEvitado);
+    expect(dura.porCriterio.vender).toBeUndefined();
     expect(dura.porCriterio.iniciante).toBe(-PESOS_PADRAO.iniciante);
     expect(pontuar(c("e", { exigeVender: "baixa" }), p).total).toBe(0);
   });
@@ -117,6 +117,16 @@ describe("preSelecionar", () => {
     ];
     const familias = new Set(preSelecionar(todos, perfil, 3).map((x) => x.candidato.ficha.familia));
     expect(familias.size).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("horas por semana", () => {
+  it("o piloto que pede mais horas do que a pessoa tem só desconta pontos, nunca elimina", () => {
+    const p = lerPerfil({ blocoPraticas: { horasPorSemana: "ate_3" } });
+    const pesada = pontuar(c("a", { horasSemanaInicio: { minimo: 8, maximo: 12 } }), p);
+    const leve = pontuar(c("b", { horasSemanaInicio: { minimo: 2, maximo: 3 } }), p);
+    expect(pesada.porCriterio.horas).toBe(-PESOS_PADRAO.horas);
+    expect(leve.porCriterio.horas).toBe(0);
   });
 });
 
