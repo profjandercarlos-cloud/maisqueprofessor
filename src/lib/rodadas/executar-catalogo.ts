@@ -10,6 +10,7 @@ import {
   escolherNoCatalogoOpenAI,
   validarEscolhas,
   type EscolhaDoCatalogo,
+  type FioCondutor,
 } from "@/lib/ai-engine/selecao-catalogo-openai";
 import {
   colunasDoCartao,
@@ -25,11 +26,14 @@ import { deepGet } from "@/lib/wizard/deep-set";
 import { filtrarCandidatos, lerCondicoes, type CandidatoDoCatalogo } from "./candidatos";
 import { lerMotivos, motivoValido, type MotivoDeDispensa } from "./regras";
 import { lerPerfil, preSelecionar } from "./pontuacao";
+import { garantirVariedade } from "./variedade";
 
 // Quantas ideias precisam sobrar depois dos filtros para a IA ter o que escolher.
 const MINIMO_DE_CANDIDATOS = 12;
-// Quantas ideias, depois dos filtros, a IA lê para escolher.
-const PRE_SELECAO = 25;
+// Enquanto o catálogo é pequeno, a IA lê TODAS as ideias que passaram nos filtros (cerca de 50 tokens cada).
+// Só quando passa deste limite entra o corte por pontos, com cota por família (ver pontuacao.ts).
+export const LIMITE_DE_IDEIAS_PARA_A_IA = 200;
+const TAMANHO_DO_CORTE = 100;
 
 export async function carregarCatalogoAprovado(): Promise<(CandidatoDoCatalogo & { conteudo: NonNullable<ReturnType<typeof lerConteudo>> })[]> {
   const ideias = await db.ideiaNegocio.findMany({
@@ -43,7 +47,7 @@ export async function carregarCatalogoAprovado(): Promise<(CandidatoDoCatalogo &
     const conteudo = lerConteudo(i.conteudo);
     if (ficha && conteudo) {
       const remuneracaoEstimada = conteudo.cincoAnos.simulacao.remuneracaoDono;
-      out.push({ origemId: i.origemId, ideiaId: i.id, nome: i.nome, ficha, conteudo, remuneracaoEstimada });
+      out.push({ origemId: i.origemId, ideiaId: i.id, nome: i.nome, resumo: conteudo.resumo, ficha, conteudo, remuneracaoEstimada });
     }
   }
   return out;
@@ -110,28 +114,34 @@ export async function executarRodadaDoCatalogo(roundId: string): Promise<void> {
     // As ideias que a pessoa manteve: as novas devem ser diferentes ou complementares a elas.
     const mantidas = jaMostrados.filter((p) => p.status !== "REJEITADA").map((p) => p.titulo);
 
-    // Das que passaram nos filtros, só as de mais pontos vão para a leitura da IA (que ainda escolhe e escreve).
-    const preSelecionados = preSelecionar(candidatos, lerPerfil(answers), PRE_SELECAO).map((x) => x.candidato);
+    // Das que passaram nos filtros, a IA lê todas enquanto o catálogo é pequeno; passando do limite, só as de mais pontos.
+    const emOrdemDePontos = preSelecionar(candidatos, lerPerfil(answers), candidatos.length).map((x) => x.candidato);
+    const lidasPelaIA = candidatos.length <= LIMITE_DE_IDEIAS_PARA_A_IA ? candidatos : preSelecionar(candidatos, lerPerfil(answers), TAMANHO_DO_CORTE).map((x) => x.candidato);
 
-    let escolhas = validarEscolhas(
-      await escolherNoCatalogoOpenAI({
-        perfilDaPessoa: formatDiagnosticInput(diagnostic),
-        candidatos: preSelecionados,
-        quantidade,
-        guardados: mantidas,
-        motivos,
-        textosDosMotivos,
-        afrouxouRestricoes,
-      }),
-      preSelecionados,
+    // O fio condutor é identificado na primeira rodada e vale para as seguintes (a troca de ideias não o muda).
+    const fioAnterior = rodadasDoDiagnostico
+      .filter((r) => r.id !== roundId && r.macroNicho)
+      .map((r) => r.macroNicho as unknown as FioCondutor)
+      .find((f) => f && typeof f.nome === "string") ?? null;
+
+    const selecao = await escolherNoCatalogoOpenAI({
+      perfilDaPessoa: formatDiagnosticInput(diagnostic),
+      candidatos: lidasPelaIA,
       quantidade,
-    );
+      guardados: mantidas,
+      motivos,
+      textosDosMotivos,
+      afrouxouRestricoes,
+      fioJaIdentificado: fioAnterior,
+    });
+    const fioCondutor = selecao.fio;
+    let escolhas = validarEscolhas(selecao.escolhas, lidasPelaIA, quantidade);
 
     if (escolhas.length < quantidade) {
       const usados = new Set(escolhas.map((e) => e.id));
       const extras = completarPorCapacidades(
         quantidade - escolhas.length,
-        preSelecionados.filter((c) => !usados.has(c.origemId)),
+        lidasPelaIA.filter((c) => !usados.has(c.origemId)),
         answers,
       );
       escolhas = [...escolhas, ...extras];
@@ -139,6 +149,22 @@ export async function executarRodadaDoCatalogo(roundId: string): Promise<void> {
     }
 
     const porOrigem = new Map(catalogo.map((c) => [c.origemId, c]));
+
+    // O código confere a variedade da lista final; se a IA falhou, troca pela reserva ou pela ideia de mais pontos.
+    const familiasMantidas = jaMostrados
+      .filter((p) => p.status !== "REJEITADA" && p.ideiaId)
+      .map((p) => catalogo.find((c) => c.ideiaId === p.ideiaId)?.ficha.familia)
+      .filter((f): f is NonNullable<typeof f> => !!f);
+    const variedade = garantirVariedade({
+      escolhas,
+      candidatos: lidasPelaIA,
+      reservas: selecao.reservas,
+      restantes: emOrdemDePontos.filter((c) => lidasPelaIA.some((l) => l.origemId === c.origemId)),
+      vagas: quantidade,
+      familiasMantidas,
+    });
+    escolhas = variedade.escolhas;
+    if (variedade.trocas.length > 0) console.info("executar-catalogo: trocas por variedade", JSON.stringify(variedade.trocas));
 
     // Segunda etapa: os textos dos cartões, lendo a ficha completa só dos escolhidos.
     const paraEscrever = escolhas.flatMap((e) => {
@@ -157,7 +183,7 @@ export async function executarRodadaDoCatalogo(roundId: string): Promise<void> {
       // Garante que só quem ainda está PENDENTE grava (outra execução concorrente encontra count 0).
       const marcou = await tx.generationRound.updateMany({
         where: { id: roundId, status: "PENDENTE" },
-        data: { status: "CONCLUIDO", versaoMotor: "catalogo_v1", claimedAt: null },
+        data: { status: "CONCLUIDO", versaoMotor: "catalogo_v2_fio", claimedAt: null, macroNicho: fioCondutor as unknown as Prisma.InputJsonValue },
       });
       if (marcou.count !== 1) return;
       for (const [i, e] of escolhas.entries()) {

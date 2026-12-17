@@ -3,7 +3,7 @@ import { escolherNoCatalogoOpenAI, validarEscolhas } from "@/lib/ai-engine/selec
 import { formatDiagnosticInput } from "@/lib/ai-engine/format-diagnostic-input";
 import { getStepBySlug } from "@/lib/diagnostico/steps";
 import { filtrarCandidatos, impactoDosFiltros, lerCondicoes } from "@/lib/rodadas/candidatos";
-import { carregarCatalogoAprovado } from "@/lib/rodadas/executar-catalogo";
+import { LIMITE_DE_IDEIAS_PARA_A_IA, carregarCatalogoAprovado } from "@/lib/rodadas/executar-catalogo";
 import { PESOS_PADRAO, lerPerfil, preSelecionar, type Pesos } from "@/lib/rodadas/pontuacao";
 import { deepGet, deepSet } from "@/lib/wizard/deep-set";
 
@@ -133,24 +133,24 @@ export default async function SimuladorPage({ searchParams }: { searchParams: Pr
   const ranking = preSelecionar(candidatos, perfil, 25, pesos);
   const pref = (deepGet(answers, ["blocoD", "preferenciasEstruturais"]) ?? {}) as Record<string, string>;
 
-  // A IA só roda quando o administrador pede (custa cerca de US$ 0,25 por clique).
+  // A IA só roda quando o administrador pede (custa cerca de US$ 0,15 por clique).
   let escolhidas: { titulo: string; base: string; melhor: boolean }[] | null = null;
+  let fioDaIA: { nome: string; explicacao: string; nichoSecundario: string | null } | null = null;
   let erroDaIA: string | null = null;
   if (p.ia === "1" && submetido) {
     try {
-      const preSelecionados = ranking.map((x) => x.candidato);
-      const escolhas = validarEscolhas(
-        await escolherNoCatalogoOpenAI({
-          perfilDaPessoa: formatDiagnosticInput({ answers: answers as never }),
-          candidatos: preSelecionados,
-          quantidade: Math.min(5, preSelecionados.length),
-          guardados: [],
-          motivos: [],
-          afrouxouRestricoes,
-        }),
-        preSelecionados,
-        5,
-      );
+      // Como no app: a IA lê todas as ideias que passaram nos filtros (até o limite) e acha o fio condutor.
+      const lidas = candidatos.length <= LIMITE_DE_IDEIAS_PARA_A_IA ? candidatos : ranking.map((x) => x.candidato);
+      const selecao = await escolherNoCatalogoOpenAI({
+        perfilDaPessoa: formatDiagnosticInput({ answers: answers as never }),
+        candidatos: lidas,
+        quantidade: Math.min(5, lidas.length),
+        guardados: [],
+        motivos: [],
+        afrouxouRestricoes,
+      });
+      fioDaIA = selecao.fio;
+      const escolhas = validarEscolhas(selecao.escolhas, lidas, 5);
       const porOrigem = new Map(catalogo.map((c) => [c.origemId, c.nome]));
       escolhidas = escolhas.map((e) => ({ titulo: porOrigem.get(e.id) ?? e.id, base: e.baseNoHistorico, melhor: e.melhorCombinacao }));
     } catch (err) {
@@ -164,7 +164,7 @@ export default async function SimuladorPage({ searchParams }: { searchParams: Pr
         <h1 className="mb-1 font-serif text-2xl font-medium tracking-tight text-petrol">Simulador da seleção de ideias</h1>
         <p className="max-w-[75ch] text-[13.5px] leading-[1.55] text-ink-muted">
           Escolha as respostas de um perfil e veja quantas ideias cada condição elimina e o ranking por pontos. Os pesos podem ser
-          alterados. Nada aqui grava dados. Só o botão &quot;Rodar a IA&quot; tem custo (cerca de US$ 0,25 a cada clique).
+          alterados. Nada aqui grava dados. Só o botão &quot;Rodar a IA&quot; tem custo (cerca de US$ 0,15 a cada clique).
         </p>
       </section>
 
@@ -315,6 +315,13 @@ export default async function SimuladorPage({ searchParams }: { searchParams: Pr
       {escolhidas || erroDaIA ? (
         <section>
           <h2 className="mb-2 font-serif text-lg font-medium tracking-tight text-petrol">3. O que a IA escolheu</h2>
+          {fioDaIA ? (
+            <div className="mb-3 rounded-lg border border-gold bg-gold-soft px-4 py-3 text-[13.5px] leading-[1.55] text-ink">
+              <p className="font-semibold text-petrol">Fio condutor: {fioDaIA.nome}</p>
+              <p>{fioDaIA.explicacao}</p>
+              {fioDaIA.nichoSecundario ? <p className="text-ink-muted">Também: {fioDaIA.nichoSecundario}</p> : null}
+            </div>
+          ) : null}
           {erroDaIA ? (
             <p className="text-[13.5px] text-role-3">{erroDaIA}</p>
           ) : (

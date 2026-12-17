@@ -28,6 +28,8 @@ export type FluxoDaPessoa = {
   rodadaEmGeracao: { id: string; status: string; updatedAt: Date } | null;
   /** A rodada mais recente falhou por erro técnico. */
   rodadaQueFalhou: { id: string } | null;
+  /** O fio condutor da pessoa (identificado na primeira rodada); null em rodadas antigas. */
+  fioCondutor: { nome: string; explicacao: string; nichoSecundario: string | null } | null;
 };
 
 export function paraNegocioDoFluxo(p: { id: string; status: NegocioDoFluxo["status"]; plan: unknown }): NegocioDoFluxo {
@@ -51,6 +53,7 @@ export async function carregarFluxo(userId: string): Promise<FluxoDaPessoa> {
     podeTrocar: false,
     rodadaEmGeracao: null,
     rodadaQueFalhou: null,
+    fioCondutor: null,
   };
   if (!diagnostic) return { ...vazio, diagnostic: null, diagnosticoConcluido: false };
 
@@ -63,6 +66,9 @@ export async function carregarFluxo(userId: string): Promise<FluxoDaPessoa> {
   const todos: NegocioDaPessoa[] = rounds.flatMap((r) => r.possibilities.map((p) => ({ ...p, roundNumber: r.roundNumber })));
   const rodadas = rounds.map((r) => ({ id: r.id, roundNumber: r.roundNumber, tipo: r.tipo as string, status: r.status as string, updatedAt: r.updatedAt }));
   const ultima = rodadas.at(-1);
+  const fioCondutor = rounds
+    .map((r) => r.macroNicho as { nome?: unknown; explicacao?: unknown; nichoSecundario?: unknown } | null)
+    .find((f) => f && typeof f.nome === "string" && typeof f.explicacao === "string");
   return {
     diagnostic,
     diagnosticoConcluido: diagnostic.status === "CONCLUIDO",
@@ -74,5 +80,8 @@ export async function carregarFluxo(userId: string): Promise<FluxoDaPessoa> {
     podeTrocar: trocaDisponivel(rodadas),
     rodadaEmGeracao: ultima && EM_GERACAO.includes(ultima.status) ? { id: ultima.id, status: ultima.status, updatedAt: ultima.updatedAt } : null,
     rodadaQueFalhou: ultima?.status === "FALHOU" ? { id: ultima.id } : null,
+    fioCondutor: fioCondutor
+      ? { nome: fioCondutor.nome as string, explicacao: fioCondutor.explicacao as string, nichoSecundario: typeof fioCondutor.nichoSecundario === "string" ? fioCondutor.nichoSecundario : null }
+      : null,
   };
 }

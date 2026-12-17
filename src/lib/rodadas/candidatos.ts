@@ -14,6 +14,8 @@ export type CandidatoDoCatalogo = {
   /** Id da ideia no banco. */
   ideiaId: string;
   nome: string;
+  /** Descrição curta da ideia, para a IA ler junto com o nome. */
+  resumo?: string;
   ficha: FichaIdeia;
   /** Remuneração mensal do dono no cenário de 5 anos do catálogo (simulação, não promessa). */
   remuneracaoEstimada?: number;

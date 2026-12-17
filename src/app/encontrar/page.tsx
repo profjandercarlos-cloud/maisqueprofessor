@@ -1,5 +1,6 @@
 import { AppHeader } from "@/components/app-header";
 import { ComparacaoDeNegocios } from "@/components/comparacao-de-negocios";
+import { FioCondutorDaPessoa } from "@/components/fio-condutor";
 import { IntroDoDiagnostico } from "@/components/intro-do-diagnostico";
 import { SubmitButton } from "@/components/submit-button";
 import { PollingWait } from "@/app/diagnostico/possibilidades/[roundId]/polling-wait";
@@ -89,6 +90,8 @@ export default async function EncontrarMeuNegocioPage({ searchParams }: PageProp
           </a>
         </section>
       ) : null}
+
+      {temLista ? <FioCondutorDaPessoa fio={fluxo.fioCondutor} /> : null}
 
       {temLista ? <ComparacaoDeNegocios grupos={[{ titulo: "", itens: comDados }]} /> : null}
 

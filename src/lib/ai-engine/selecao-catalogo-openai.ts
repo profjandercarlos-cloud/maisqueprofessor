@@ -2,58 +2,28 @@ import { z } from "zod";
 import { openai } from "./openai-client";
 import { SELECAO_SYSTEM_PROMPT } from "./selecao-catalogo-prompt";
 import { logAiUsage } from "./log-ai-usage";
-import {
-  CLIENTES,
-  DEPENDENCIAS_DE_LUGAR,
-  DIFICULDADES,
-  DISTANCIAS,
-  EVIDENCIAS,
-  FAMILIAS,
-  FORMALIZACOES,
-  FORMATOS,
-  INVESTIMENTOS,
-  NIVEIS,
-  PRAZOS_PRIMEIRA_RECEITA,
-  RECORRENCIAS,
-} from "@/lib/ideias/ficha";
+import { CLIENTES, FAMILIAS, RECORRENCIAS } from "@/lib/ideias/ficha";
 import type { CandidatoDoCatalogo } from "@/lib/rodadas/candidatos";
 import { MOTIVOS_DE_DISPENSA, type MotivoDeDispensa } from "@/lib/rodadas/regras";
 
-// Escolher e justificar entre ~100 opções pede julgamento: o modelo forte. Roda poucas vezes por
-// pessoa (no máximo duas rodadas do catálogo), e é uma única chamada por rodada.
+// Achar o fio condutor e escolher entre dezenas de opções pede julgamento: o modelo forte. Roda poucas
+// vezes por pessoa (no máximo duas rodadas do catálogo), e é uma única chamada por rodada.
 export const MODELO_DA_SELECAO = "gpt-5.6-sol";
 
 const rotulo = (lista: readonly { value: string; label: string }[], v: string) => lista.find((x) => x.value === v)?.label ?? v;
 
-// Uma linha por ideia, com o que a IA precisa para casar com a pessoa (as fichas do catálogo).
+// Uma linha por ideia: o nome, a descrição curta e as etiquetas que a IA precisa para respeitar o que a
+// pessoa disse. Curta de propósito (cerca de 50 tokens): assim o catálogo inteiro cabe numa leitura.
 export function linhaDoCandidato(c: CandidatoDoCatalogo): string {
   const f = c.ficha;
-  const h = f.horasSemanaInicio;
   return [
-    `[${c.origemId}] ${c.nome}`,
+    `[${c.origemId}] ${c.nome}${c.resumo ? ` — ${c.resumo}` : ""}`,
     `família: ${rotulo(FAMILIAS, f.familia)}`,
     `cliente: ${rotulo(CLIENTES, f.clienteTipico)}`,
-    `formato: ${rotulo(FORMATOS, f.formatoEntrega)}`,
-    `vender: ${rotulo(NIVEIS, f.exigeVender)}`,
-    `se expor: ${rotulo(NIVEIS, f.exigeAparecer)}`,
-    `técnica: ${rotulo(NIVEIS, f.barreiraTecnica)}`,
-    `investimento inicial: ${rotulo(INVESTIMENTOS, f.investimentoInicial)}`,
-    `horas/semana no piloto: ${h.minimo}-${h.maximo}`,
-    `horas/semana no ritmo normal: ${f.horasRitmoNormal.minimo}-${f.horasRitmoNormal.maximo}`,
-    `receita: ${rotulo(RECORRENCIAS, f.recorrencia)}`,
-    `tempo até a primeira receita: ${rotulo(PRAZOS_PRIMEIRA_RECEITA, f.semanasAtePrimeiraReceita)}`,
-    `primeiro cliente costuma vir de: ${f.canaisDoPrimeiroCliente.join(", ")}`,
-    `disciplinas que ajudam: ${f.disciplinasQueAjudam.length ? f.disciplinasQueAjudam.join(", ") : "qualquer uma"}`,
-    `formalização: ${rotulo(FORMALIZACOES, f.formalizacao)}`,
-    `lugar: ${rotulo(DEPENDENCIAS_DE_LUGAR, f.dependenciaDeLugar)}`,
-    `evidência de demanda: ${rotulo(EVIDENCIAS, f.evidenciaDeDemanda)}`,
-    `outro idioma: ${f.exigeOutroIdioma ? "sim" : "não"}`,
-    `distância da educação: ${rotulo(DISTANCIAS, f.distanciaDaEducacao)}`,
-    `para iniciante: ${rotulo(DIFICULDADES, f.dificuldadeParaIniciante)}`,
-    `remuneração mensal estimada do dono em 5 anos (simulação): R$ ${Math.round(c.remuneracaoEstimada ?? 0)}`,
-    `capacidades: ${f.capacidades.join(", ")}`,
-    `áreas: ${f.areasParaAprender.join(", ")}`,
-    `perfil: ${f.perfilCompacto}`,
+    `receita: ${rotulo(RECORRENCIAS, f.recorrencia).split(" (")[0].toLowerCase()}`,
+    `aparecer: ${f.exigeAparecer}`,
+    `piloto: ${f.horasSemanaInicio.minimo} h/sem`,
+    `remuneração estimada em 5 anos (simulação): R$ ${Math.round(c.remuneracaoEstimada ?? 0)}`,
   ].join(" | ");
 }
 
@@ -64,14 +34,45 @@ const escolhaSchema = z.object({
   melhorCombinacao: z.boolean(),
   baseNoHistorico: z.enum(BASES),
 });
-const respostaSchema = z.object({ escolhas: z.array(escolhaSchema) });
-
 export type EscolhaDoCatalogo = z.infer<typeof escolhaSchema>;
+
+export type FioCondutor = {
+  nome: string;
+  explicacao: string;
+  evidencias: string[];
+  /** O segundo fio, quando há mais de um com peso parecido; null se não houver. */
+  nichoSecundario: string | null;
+};
+
+const fioSchema = z.object({
+  nome: z.string().min(1),
+  explicacao: z.string().min(1),
+  evidencias: z.array(z.string()),
+  fioSecundario: z.string(),
+});
+
+const respostaSchema = z.object({
+  fioCondutor: fioSchema,
+  primeiroFunil: z.array(z.object({ id: z.string() }).passthrough()),
+  segundoFunil: z.array(z.string()),
+  escolhas: z.array(escolhaSchema.extend({ comoOFioAparece: z.string().optional(), emQueSeDiferencia: z.string().optional() })),
+});
 
 const str = { type: "string" } as const;
 const JSON_SCHEMA = {
   type: "object",
   properties: {
+    fioCondutor: {
+      type: "object",
+      properties: { nome: str, explicacao: str, evidencias: { type: "array", items: str }, fioSecundario: str },
+      required: ["nome", "explicacao", "evidencias", "fioSecundario"],
+      additionalProperties: false,
+    },
+    primeiroFunil: {
+      type: "array",
+      items: { type: "object", properties: { id: str, comoOFioAparece: str }, required: ["id", "comoOFioAparece"], additionalProperties: false },
+    },
+    segundoFunil: { type: "array", items: str },
     escolhas: {
       type: "array",
       items: {
@@ -80,31 +81,55 @@ const JSON_SCHEMA = {
           id: str,
           melhorCombinacao: { type: "boolean" },
           baseNoHistorico: { type: "string", enum: [...BASES] },
+          comoOFioAparece: str,
+          emQueSeDiferencia: str,
         },
-        required: ["id", "melhorCombinacao", "baseNoHistorico"],
+        required: ["id", "melhorCombinacao", "baseNoHistorico", "comoOFioAparece", "emQueSeDiferencia"],
         additionalProperties: false,
       },
     },
   },
-  required: ["escolhas"],
+  required: ["fioCondutor", "primeiroFunil", "segundoFunil", "escolhas"],
   additionalProperties: false,
 } as const;
 
 export type EntradaDaSelecao = {
-  perfilDaPessoa: string; // formatDiagnosticInput(diagnostic, "A")
+  perfilDaPessoa: string; // formatDiagnosticInput(diagnostic)
   candidatos: CandidatoDoCatalogo[];
   quantidade: number;
   guardados: string[]; // nomes dos negócios que ela já guardou
   motivos: MotivoDeDispensa[];
   textosDosMotivos?: string[]; // o que a pessoa escreveu em "Outro motivo"
   afrouxouRestricoes: boolean;
+  /** O fio da primeira rodada: na troca de ideias ele não muda. */
+  fioJaIdentificado?: FioCondutor | null;
 };
 
-export async function escolherNoCatalogoOpenAI(entrada: EntradaDaSelecao): Promise<EscolhaDoCatalogo[]> {
+export type ResultadoDaSelecao = {
+  escolhas: EscolhaDoCatalogo[];
+  fio: FioCondutor;
+  /** Os ids que a IA deixou no segundo funil sem escolher: reservas para o código trocar, se precisar. */
+  reservas: string[];
+};
+
+// Tamanhos dos funis: 15, 10 e 5 para cinco vagas; proporcionais para menos vagas.
+export function tamanhosDosFunis(quantidade: number, disponiveis: number): { primeiro: number; segundo: number } {
+  const segundo = Math.min(Math.max(quantidade * 2, quantidade), 10, disponiveis);
+  const primeiro = Math.min(Math.max(quantidade * 3, segundo), 15, disponiveis);
+  return { primeiro, segundo };
+}
+
+export async function escolherNoCatalogoOpenAI(entrada: EntradaDaSelecao): Promise<ResultadoDaSelecao> {
+  const { primeiro, segundo } = tamanhosDosFunis(entrada.quantidade, entrada.candidatos.length);
   const partes = [
     `PERFIL DA PESSOA (respostas do diagnóstico)\n${entrada.perfilDaPessoa}`,
-    `QUANTIDADE A ESCOLHER: ${entrada.quantidade}`,
+    `QUANTIDADE PEDIDA: ${entrada.quantidade}\nPRIMEIRO FUNIL: ${primeiro} negócios\nSEGUNDO FUNIL: ${segundo} negócios`,
   ];
+  if (entrada.fioJaIdentificado) {
+    partes.push(
+      `FIO CONDUTOR JÁ IDENTIFICADO (use este; não procure outro)\nNome: ${entrada.fioJaIdentificado.nome}\nExplicação: ${entrada.fioJaIdentificado.explicacao}`,
+    );
+  }
   if (entrada.guardados.length > 0) {
     partes.push(`NEGÓCIOS QUE A PESSOA JÁ GUARDOU (escolha algo diferente ou complementar):\n- ${entrada.guardados.join("\n- ")}`);
   }
@@ -120,14 +145,14 @@ export async function escolherNoCatalogoOpenAI(entrada: EntradaDaSelecao): Promi
   }
   if (entrada.afrouxouRestricoes) {
     partes.push(
-      "ATENÇÃO: sobraram poucas opções dentro das condições da pessoa. Alguns negócios abaixo podem exigir um pouco mais (investimento, presença, idioma). Se escolher um assim, diga isso com clareza no pontoDeAtencao.",
+      "ATENÇÃO: sobraram poucas opções dentro das condições da pessoa. Alguns negócios abaixo podem exigir um pouco mais (investimento, presença, idioma). Se escolher um assim, diga isso com clareza no emQueSeDiferencia.",
     );
   }
   partes.push(`CATÁLOGO (${entrada.candidatos.length} negócios)\n${entrada.candidatos.map(linhaDoCandidato).join("\n")}`);
 
   const completion = await openai.chat.completions.create({
     model: MODELO_DA_SELECAO,
-    max_completion_tokens: 8000,
+    max_completion_tokens: 14000,
     messages: [
       { role: "system", content: SELECAO_SYSTEM_PROMPT },
       { role: "user", content: partes.join("\n\n") },
@@ -138,7 +163,20 @@ export async function escolherNoCatalogoOpenAI(entrada: EntradaDaSelecao): Promi
 
   const content = completion.choices[0]?.message?.content;
   if (!content) throw new Error("Resposta da OpenAI (seleção do catálogo) não contém texto.");
-  return respostaSchema.parse(JSON.parse(content)).escolhas;
+  const r = respostaSchema.parse(JSON.parse(content));
+
+  const fio: FioCondutor = entrada.fioJaIdentificado ?? {
+    nome: r.fioCondutor.nome.trim(),
+    explicacao: r.fioCondutor.explicacao.trim(),
+    evidencias: r.fioCondutor.evidencias.map((e) => e.trim()).filter(Boolean),
+    nichoSecundario: r.fioCondutor.fioSecundario.trim() || null,
+  };
+  const escolhidos = new Set(r.escolhas.map((e) => e.id));
+  return {
+    escolhas: r.escolhas.map((e) => ({ id: e.id, melhorCombinacao: e.melhorCombinacao, baseNoHistorico: e.baseNoHistorico })),
+    fio,
+    reservas: r.segundoFunil.filter((id) => !escolhidos.has(id)),
+  };
 }
 
 // Valida o que a IA devolveu: só ids do catálogo oferecido, sem repetir, no máximo a quantidade
