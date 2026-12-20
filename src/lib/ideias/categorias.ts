@@ -1,5 +1,6 @@
 // As categorias (áreas) das ideias de negócios para professores. cat_01 a cat_07 vêm do arquivo importado;
-// cat_08 e cat_09 foram acrescentadas depois (escolas e famílias). Fixas, por isso ficam no código
+// cat_08 a cat_14 foram acrescentadas depois (escolas, famílias, meio ambiente, terceiro setor,
+// serviços locais, artes e bem-estar, educação especial e primeira infância). Fixas, por isso ficam no código
 // e não numa tabela. `curto` aparece nos chips; `descricao` é a linha que
 // explica a categoria escolhida, porque os nomes não são óbvios para quem chega.
 export type CategoriaIdeia = {
@@ -72,6 +73,41 @@ export const CATEGORIAS_IDEIAS: CategoriaIdeia[] = [
     curto: "Estudantes e famílias",
     descricao:
       "Empresas que atendem estudantes e famílias: organização de estudos, orientação de carreira, bolsas e financiamento, orçamento familiar e intercâmbio.",
+  },
+  {
+    id: "cat_10",
+    nome: "Meio ambiente, sustentabilidade e campo",
+    curto: "Meio ambiente",
+    descricao:
+      "Serviços de sustentabilidade e de campo, sem produto físico: educação ambiental, gestão de resíduos, hortas, apoio a pequenos produtores e a empresas com metas ambientais.",
+  },
+  {
+    id: "cat_11",
+    nome: "Terceiro setor e projetos sociais",
+    curto: "Terceiro setor",
+    descricao:
+      "Serviços para ONGs, associações, fundações e prefeituras: captação de recursos, projetos para leis de incentivo, gestão de voluntariado e apoio a conselhos.",
+  },
+  {
+    id: "cat_12",
+    nome: "Serviços para pessoas e comunidades locais",
+    curto: "Pessoas e comunidades",
+    descricao:
+      "Serviços para pessoas e para o comércio da própria cidade, presenciais, híbridos ou online: idiomas, escrita acadêmica, oficinas para pais e apoio a pequenos comércios.",
+  },
+  {
+    id: "cat_13",
+    nome: "Artes, esporte e bem-estar",
+    curto: "Artes e bem-estar",
+    descricao:
+      "Oficinas, programas e experiências de artes, música, recreação e bem-estar que não dependem de registro profissional nem de atividade clínica.",
+  },
+  {
+    id: "cat_14",
+    nome: "Educação especial e primeira infância",
+    curto: "Inclusão e infância",
+    descricao:
+      "Formação de famílias e equipes, materiais adaptados e oficinas para pais de crianças pequenas, sem diagnóstico nem terapia.",
   },
 ];
 

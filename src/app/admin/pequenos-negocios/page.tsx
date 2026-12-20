@@ -4,7 +4,15 @@ import { CATEGORIAS_IDEIAS, categoriaValida } from "@/lib/ideias/categorias";
 import { textoDoGanho } from "@/lib/rodadas/comparativo";
 import { lerFicha } from "@/lib/ideias/ficha";
 import type { CaminhoRendaStatus } from "@/generated/prisma/client";
-import { desenvolverIdeias, desenvolverUmaIdeia, gerarFichasFaltantes, gerarNovasIdeias, revisarIdeia } from "./actions";
+import {
+  desenvolverIdeias,
+  desenvolverUmaIdeia,
+  excluirIdeiaRejeitada,
+  excluirTodasAsRejeitadas,
+  gerarFichasFaltantes,
+  gerarNovasIdeias,
+  revisarIdeia,
+} from "./actions";
 
 // Desenvolver ideias e gerar propostas chamam a IA (até alguns minutos).
 export const maxDuration = 300;
@@ -204,6 +212,18 @@ export default async function IdeiasAdminPage({ searchParams }: { searchParams: 
               Gerar as {semFicha} fichas que faltam ou estão desatualizadas
             </SubmitButton>
           ) : null}
+          {status === "REJEITADO" && ideias.some((i) => i.status === "REJEITADO") ? (
+            <details className="rounded-lg border border-role-3/50 bg-white/60 px-3 py-1.5 text-[12.5px]">
+              <summary className="cursor-pointer font-semibold text-role-3">Excluir todas as rejeitadas desta lista…</summary>
+              <p className="mt-2 max-w-[60ch] leading-[1.5] text-ink">
+                Isso apaga de vez as ideias rejeitadas, sem como desfazer. Ideias que já foram oferecidas a professores ficam guardadas. O
+                gerador de ideias usa os nomes que existem no banco para não repetir sugestões: depois de excluir, ele pode voltar a propor ideias parecidas.
+              </p>
+              <SubmitButton pendingText="Excluindo..." formAction={excluirTodasAsRejeitadas.bind(null, RETORNO)} className={`${botao} mt-2 bg-role-3 text-paper hover:opacity-90`}>
+                Sim, excluir todas as rejeitadas
+              </SubmitButton>
+            </details>
+          ) : null}
           <span className="text-[12.5px] text-ink-muted">{ideias.length} ideia(s) nesta lista</span>
         </div>
 
@@ -285,6 +305,17 @@ export default async function IdeiasAdminPage({ searchParams }: { searchParams: 
                           <SubmitButton pendingText="..." formAction={revisarIdeia.bind(null, RETORNO, i.id, "PENDENTE_REVISAO")} className={`${botao} border border-line text-ink hover:border-petrol`}>
                             Deixar pendente
                           </SubmitButton>
+                        ) : null}
+                        {i.status === "REJEITADO" ? (
+                          <details className="w-full basis-full text-right text-[12.5px] sm:w-auto sm:basis-auto">
+                            <summary className="cursor-pointer font-semibold text-role-3 hover:underline">Excluir definitivamente</summary>
+                            <div className="mt-1.5 rounded-lg border border-role-3/50 bg-white/80 p-2 text-left">
+                              <p className="mb-1.5 max-w-[34ch] leading-[1.45] text-ink">Apaga esta ideia do banco, sem como desfazer.</p>
+                              <SubmitButton pendingText="Excluindo..." formAction={excluirIdeiaRejeitada.bind(null, RETORNO, i.id)} className={`${botao} bg-role-3 text-paper hover:opacity-90`}>
+                                Sim, excluir
+                              </SubmitButton>
+                            </div>
+                          </details>
                         ) : null}
                         {i.status === "REJEITADO" && semConteudo ? (
                           <SubmitButton pendingText="..." formAction={revisarIdeia.bind(null, RETORNO, i.id, "PROPOSTA")} className={`${botao} border border-line text-ink hover:border-petrol`}>

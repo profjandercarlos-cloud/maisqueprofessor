@@ -350,3 +350,47 @@ export async function desenvolverUmaIdeia(returnTo: string, id: string) {
   atualizarTelas(returnTo);
   comMsg(returnTo, "Ideia desenvolvida: agora está pendente de revisão.");
 }
+
+// ---------------------------------------------------------------------------
+// Excluir de vez as ideias rejeitadas
+// ---------------------------------------------------------------------------
+
+// Uma ideia que já foi oferecida a algum professor ou favoritada NÃO pode ser apagada: o negócio dele (e o
+// plano, se houver) está ligado a ela e seria apagado junto. Essas ficam como rejeitadas.
+async function idsComHistorico(ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const [ofertas, favoritos] = await Promise.all([
+    db.possibility.findMany({ where: { ideiaId: { in: ids } }, select: { ideiaId: true } }),
+    db.ideiaFavorita.findMany({ where: { ideiaId: { in: ids } }, select: { ideiaId: true } }),
+  ]);
+  return new Set([...ofertas, ...favoritos].flatMap((x) => (x.ideiaId ? [x.ideiaId] : [])));
+}
+
+export async function excluirIdeiaRejeitada(returnTo: string, id: string) {
+  await requireAdmin();
+  const ideia = await db.ideiaNegocio.findUnique({ where: { id }, select: { nome: true, status: true } });
+  if (!ideia) comErro(returnTo, "Essa ideia não existe mais.");
+  if (ideia!.status !== "REJEITADO") comErro(returnTo, "Só dá para excluir ideias rejeitadas. Rejeite a ideia primeiro.");
+  if ((await idsComHistorico([id])).has(id)) {
+    comErro(returnTo, "Esta ideia já foi oferecida ou favoritada por professores e não pode ser excluída. Deixe-a como rejeitada.");
+  }
+  await db.ideiaNegocio.delete({ where: { id } });
+  atualizarTelas(returnTo);
+  comMsg(returnTo, `"${ideia!.nome}" foi excluída de vez.`);
+}
+
+export async function excluirTodasAsRejeitadas(returnTo: string) {
+  await requireAdmin();
+  const rejeitadas = await db.ideiaNegocio.findMany({ where: { status: "REJEITADO" }, select: { id: true } });
+  const comHistorico = await idsComHistorico(rejeitadas.map((r) => r.id));
+  const apagaveis = rejeitadas.map((r) => r.id).filter((id) => !comHistorico.has(id));
+  // Só apaga o que ainda está rejeitado no momento da exclusão (outra aba pode ter mudado o status).
+  const r = apagaveis.length > 0 ? await db.ideiaNegocio.deleteMany({ where: { id: { in: apagaveis }, status: "REJEITADO" } }) : { count: 0 };
+  atualizarTelas(returnTo);
+  comMsg(
+    returnTo,
+    r.count === 0 && comHistorico.size === 0
+      ? "Não havia ideias rejeitadas para excluir."
+      : `${r.count} ideia(s) rejeitada(s) excluída(s) de vez.${comHistorico.size > 0 ? ` ${comHistorico.size} ficaram porque já foram oferecidas a professores.` : ""}`,
+  );
+}
