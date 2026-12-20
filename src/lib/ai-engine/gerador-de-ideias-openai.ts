@@ -11,6 +11,15 @@ const SYSTEM = `Você propõe ideias de negócios de SERVIÇO que um professor p
 Uma empresa de serviço, com forma de empresa: o nome começa por um tipo de empresa e segue com o foco (3 a 8 palavras), como "Consultoria de organização de estudos", "Central de correção de provas e redações", "Escola de improvisação para equipes". Nunca o nome de uma tarefa ("Corrigir redações") nem de um documento.
 - resumo: uma frase de 8 a 22 palavras dizendo o que a empresa faz e para quem.
 - motivo: uma frase dizendo a lacuna do banco ou o tipo de professor que essa ideia atende.
+- demanda: uma ou duas frases dizendo quem paga, qual problema o faz pagar agora e por que um professor teria boa chance de conseguir esse cliente.
+
+## Demanda e chance de ganhar (critério principal de escolha)
+- Antes de responder, pense em bem mais candidatas do que o pedido e fique com as de maior demanda e maior probabilidade de o professor ganhar dinheiro. Na dúvida entre duas, escolha sempre essa.
+- Sinais de boa demanda: o cliente já paga por algo parecido hoje; o problema é frequente, urgente ou obrigatório; há muitos compradores possíveis; o serviço pode ser contratado de novo.
+- Sinais de boa chance de ganho: o professor alcança o comprador pelos próprios contatos ou pela cidade; a primeira venda pode sair em poucas semanas; a experiência de professor pesa a favor; a concorrência não se resume a disputar o menor preço.
+- Descarte ideias interessantes mas difíceis de vender, mesmo que preencham uma lacuna.
+- Entregue a lista da maior para a menor demanda.
+- Você não pesquisa o mercado: julgue pelo que sabe e não apresente a estimativa como fato comprovado.
 
 ## Regras
 - SÓ serviços. Nada de produto físico, estoque, revenda, franquia ou loja.
@@ -26,7 +35,7 @@ Responda só com o JSON pedido.`;
 
 const texto = z.string().min(3);
 const respostaSchema = z.object({
-  ideias: z.array(z.object({ nome: texto.max(110), resumo: texto.max(400), motivo: texto.max(300), categoria: z.string() })),
+  ideias: z.array(z.object({ nome: texto.max(110), resumo: texto.max(400), motivo: texto.max(300), demanda: texto.max(500), categoria: z.string() })),
 });
 
 export type IdeiaProposta = { nome: string; resumo: string; motivo: string; categoria: string };
@@ -56,7 +65,7 @@ export async function proporIdeiasOpenAI(args: {
 
   const completion = await openai.chat.completions.create({
     model: OPENAI_GENERATION_MODEL,
-    max_completion_tokens: 6000,
+    max_completion_tokens: 10000,
     messages: [
       { role: "system", content: SYSTEM },
       { role: "user", content: partes.join("\n\n") },
@@ -77,9 +86,10 @@ export async function proporIdeiasOpenAI(args: {
                   nome: { type: "string" },
                   resumo: { type: "string" },
                   motivo: { type: "string" },
+                  demanda: { type: "string" },
                   categoria: { type: "string", enum: areas.map((c) => c.id) },
                 },
-                required: ["nome", "resumo", "motivo", "categoria"],
+                required: ["nome", "resumo", "motivo", "demanda", "categoria"],
                 additionalProperties: false,
               },
             },
@@ -97,5 +107,10 @@ export async function proporIdeiasOpenAI(args: {
   return respostaSchema
     .parse(JSON.parse(content))
     .ideias.filter((i) => ids.includes(i.categoria))
-    .map((i) => ({ ...i, nome: i.nome.trim(), resumo: i.resumo.trim(), motivo: i.motivo.trim() }));
+    .map((i) => ({
+      categoria: i.categoria,
+      nome: i.nome.trim(),
+      resumo: i.resumo.trim(),
+      motivo: `${i.motivo.trim()} Demanda (estimativa da IA, sem pesquisa de mercado): ${i.demanda.trim()}`,
+    }));
 }
