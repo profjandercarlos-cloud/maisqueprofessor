@@ -6,8 +6,8 @@ import { db } from "@/lib/db";
 import { desenvolverIdeiaOpenAI } from "@/lib/ai-engine/desenvolver-ideia-openai";
 import { gerarFichaOpenAI } from "@/lib/ai-engine/ficha-openai";
 import { proporIdeiasOpenAI, type IdeiaProposta } from "@/lib/ai-engine/gerador-de-ideias-openai";
-import { categoriaDaIdeia } from "./categorias";
-import { resumoDaCobertura } from "./cobertura";
+import { CATEGORIAS_IDEIAS, categoriaDaIdeia } from "./categorias";
+import { resumoDaCobertura, resumoPorArea } from "./cobertura";
 import { conteudoDoOriginal, conteudoSchema, lerConteudo } from "./conteudo";
 import { montarNegocioOriginal, NOTAS_PADRAO, simulacaoFecha, type NotasDaSimulacao } from "./desenvolver";
 import { lerFicha } from "./ficha";
@@ -126,7 +126,8 @@ export async function gerarPropostasComIA(args: {
   foco: string;
   priorizarLacunas: boolean;
 }): Promise<{ criadas: number; repetidas: number }> {
-  const todas = await db.ideiaNegocio.findMany({ select: { nome: true, status: true, ficha: true } });
+  const todas = await db.ideiaNegocio.findMany({ select: { nome: true, status: true, ficha: true, categoria: true } });
+  const areasEmUso = CATEGORIAS_IDEIAS.filter((c) => todas.some((i) => i.categoria === c.id));
   const fichas = todas.filter((i) => i.status === "APROVADO").flatMap((i) => (lerFicha(i.ficha) ? [lerFicha(i.ficha)!] : []));
   const existentes = todas.map((i) => i.nome);
 
@@ -134,9 +135,10 @@ export async function gerarPropostasComIA(args: {
   const propostas = await proporIdeiasOpenAI({
     quantidade: Math.min(args.quantidade + 2, 12),
     categoria: args.categoria,
+    areasDisponiveis: areasEmUso.map((c) => c.id),
     foco: args.foco,
     existentes,
-    lacunas: args.priorizarLacunas ? resumoDaCobertura(fichas) : "",
+    lacunas: args.priorizarLacunas ? `${resumoPorArea(todas, areasEmUso)}\n${resumoDaCobertura(fichas)}` : "",
   });
   const recebidas = semRepetidas(propostas, existentes);
   return criarPropostas(recebidas.slice(0, args.quantidade), "gerador");

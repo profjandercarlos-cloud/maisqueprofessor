@@ -10,6 +10,15 @@ const conta = (valores: string[]) => {
 const fmt = (m: Map<string, number>) =>
   [...m.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}: ${n}`).join("; ");
 
+// Quantas aprovadas há em cada área em uso, da mais vazia para a mais cheia: a IA puxa para as fracas.
+export function resumoPorArea(ideias: { categoria: string; status: string }[], areas: { id: string; nome: string }[]): string {
+  const linhas = areas
+    .map((a) => ({ ...a, n: ideias.filter((i) => i.categoria === a.id && i.status === "APROVADO").length }))
+    .sort((a, b) => a.n - b.n)
+    .map((a) => `${a.id} ${a.nome}: ${a.n}`);
+  return `Ideias aprovadas por área (priorize as que têm menos): ${linhas.join("; ")}.`;
+}
+
 export function resumoDaCobertura(fichas: FichaIdeia[]): string {
   const total = fichas.length;
   if (total === 0) return "O banco ainda não tem ideias aprovadas com ficha.";
@@ -22,7 +31,6 @@ export function resumoDaCobertura(fichas: FichaIdeia[]): string {
   return [
     `Ideias aprovadas com ficha: ${total}.`,
     `Cliente típico: ${fmt(conta(fichas.map((f) => f.clienteTipico)))}.`,
-    `Quanto exige vender: ${fmt(conta(fichas.map((f) => f.exigeVender)))}.`,
     `Dificuldade para iniciante: ${fmt(conta(fichas.map((f) => f.dificuldadeParaIniciante)))}.`,
     `Como ganha dinheiro (forma principal): ${fmt(conta(fichas.map((f) => f.comoGanha?.[0] ?? "sem dado")))}.`,
     `Ideias que começam com 6 horas por semana ou menos: ${fichas.filter((f) => f.horasSemanaInicio.minimo <= 6).length}.`,

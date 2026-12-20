@@ -95,6 +95,9 @@ export default async function IdeiasAdminPage({ searchParams }: { searchParams: 
     porStatus.set(i.status, (porStatus.get(i.status) ?? 0) + 1);
     porCategoria.set(i.categoria, (porCategoria.get(i.categoria) ?? 0) + 1);
   }
+  // Só as áreas que já têm alguma ideia no banco: a mesma lista nos filtros e no gerador.
+  const areasComIdeias = CATEGORIAS_IDEIAS.filter((c) => porCategoria.has(c.id));
+  const aprovadasNaArea = (id: string) => todas.filter((i) => i.categoria === id && i.status === "APROVADO").length;
   // Sem ficha ou com ficha no formato antigo (que o sistema não lê mais): as duas precisam ser geradas de novo.
   const semFicha = todas.filter((i) => i.status !== "PROPOSTA" && !lerFicha(i.ficha)).length;
 
@@ -123,9 +126,9 @@ export default async function IdeiasAdminPage({ searchParams }: { searchParams: 
               <span className="font-semibold text-petrol">Área</span>
               <select name="area" defaultValue="" className={campo}>
                 <option value="">Qualquer área (a IA escolhe)</option>
-                {CATEGORIAS_IDEIAS.map((c) => (
+                {areasComIdeias.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.nome}
+                    {c.nome} ({aprovadasNaArea(c.id)} aprovada{aprovadasNaArea(c.id) === 1 ? "" : "s"})
                   </option>
                 ))}
               </select>
@@ -176,7 +179,7 @@ export default async function IdeiasAdminPage({ searchParams }: { searchParams: 
           <a href={href(status ? FILTRO_DO_STATUS[status] : undefined, undefined, q)} className={chip(!categoria)}>
             Todas as áreas
           </a>
-          {CATEGORIAS_IDEIAS.map((c) => (
+          {areasComIdeias.map((c) => (
             <a key={c.id} href={href(status ? FILTRO_DO_STATUS[status] : undefined, c.id, q)} className={chip(categoria === c.id)}>
               {c.curto} ({porCategoria.get(c.id) ?? 0})
             </a>

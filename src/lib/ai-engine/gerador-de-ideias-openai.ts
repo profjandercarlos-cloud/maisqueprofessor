@@ -18,7 +18,7 @@ Uma empresa de serviço, com forma de empresa: o nome começa por um tipo de emp
 - Nada de emprego, CLT ou cargo. É um negócio do professor.
 - Precisa dar para testar com uma primeira entrega pequena, vendida a um comprador identificado, com pouco ou nenhum investimento.
 - Não repita nem faça variação das ideias que já existem (a lista vem na mensagem). Ideias diferentes entre si: varie cliente, forma de ganhar e habilidade usada.
-- Quando a mensagem trouxer LACUNAS do banco, priorize ideias que preencham essas lacunas: clientes que faltam (escolas, famílias), pouca necessidade de vender, poucas horas por semana, entrada fácil para quem nunca teve negócio, capacidades e áreas pouco atendidas, formas de ganhar além de projeto.
+- Quando a mensagem trouxer LACUNAS do banco, priorize ideias que preencham essas lacunas: clientes que faltam (escolas, famílias), poucas horas por semana, entrada fácil para quem nunca teve negócio, capacidades e áreas pouco atendidas, formas de ganhar além de projeto.
 - Não invente dados de mercado, preço, empresa ou lei.
 - Português do Brasil simples, sem travessões.
 
@@ -35,12 +35,16 @@ export async function proporIdeiasOpenAI(args: {
   quantidade: number;
   /** Se informada, todas as ideias são desta área. */
   categoria: string | null;
+  /** As áreas que já têm ideias no banco: as únicas em que a IA pode propor. */
+  areasDisponiveis: string[];
   foco: string;
   existentes: string[];
   lacunas: string;
 }): Promise<IdeiaProposta[]> {
-  const ids = CATEGORIAS_IDEIAS.map((c) => c.id);
-  const areas = args.categoria ? CATEGORIAS_IDEIAS.filter((c) => c.id === args.categoria) : CATEGORIAS_IDEIAS;
+  const emUso = CATEGORIAS_IDEIAS.filter((c) => args.areasDisponiveis.includes(c.id));
+  const areas = args.categoria ? emUso.filter((c) => c.id === args.categoria) : emUso;
+  if (areas.length === 0) throw new Error("Não há área disponível para propor ideias.");
+  const ids = areas.map((c) => c.id);
 
   const partes = [
     `QUANTIDADE: ${args.quantidade} ideias novas.`,

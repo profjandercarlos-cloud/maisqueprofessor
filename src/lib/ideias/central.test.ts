@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CAMPOS_DO_FORMATO_2 } from "@/lib/ideias/ficha-exemplo";
 import { conteudoDoOriginal, conteudoSchema } from "./conteudo";
-import { resumoDaCobertura } from "./cobertura";
+import { resumoDaCobertura, resumoPorArea } from "./cobertura";
 import { montarNegocioOriginal, simulacaoFecha, type IdeiaDesenvolvida } from "./desenvolver";
 import type { FichaIdeia } from "./ficha";
 import { ehRepetida, origemIdDaOrdem, semRepetidas, slugDoNome, slugUnico } from "./proposta";
@@ -114,5 +114,15 @@ describe("cobertura do banco", () => {
 
   it("sem ideias, avisa", () => {
     expect(resumoDaCobertura([])).toContain("ainda não tem");
+  });
+});
+
+describe("resumoPorArea", () => {
+  it("conta só as aprovadas e lista a área mais vazia primeiro", () => {
+    const texto = resumoPorArea(
+      [{ categoria: "cat_01", status: "APROVADO" }, { categoria: "cat_11", status: "REJEITADO" }],
+      [{ id: "cat_01", nome: "Ensino" }, { id: "cat_11", nome: "Terceiro setor" }],
+    );
+    expect(texto).toContain("cat_11 Terceiro setor: 0; cat_01 Ensino: 1");
   });
 });
