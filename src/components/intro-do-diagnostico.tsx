@@ -2,7 +2,7 @@ const PASSOS: { titulo: string; texto: string }[] = [
   {
     titulo: "Diagnóstico",
     texto:
-      "São 23 perguntas sobre a sua experiência, as suas habilidades e competências, o que você quer e o seu momento de vida. A maioria é objetiva, de marcar, e dá para parar e continuar depois: tudo fica salvo. São essas respostas que norteiam a escolha dos negócios. Um aviso honesto: em qualquer negócio o dinheiro vem de alguma venda, por isso o caminho começa conversando com pessoas reais.",
+      "São 22 perguntas sobre a sua experiência, as suas habilidades e competências, o que você quer e o seu momento de vida. A maioria é objetiva, de marcar, e dá para parar e continuar depois: tudo fica salvo. São essas respostas que norteiam a escolha dos negócios. Um aviso honesto: em qualquer negócio o dinheiro vem de alguma venda, por isso o caminho começa conversando com pessoas reais.",
   },
   {
     titulo: "Ideias de negócio",

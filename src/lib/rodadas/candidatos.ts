@@ -26,8 +26,6 @@ export type CondicoesDaPessoa = {
   soOnline: boolean;
   soPortugues: boolean;
   naoAceitaExposicao: boolean;
-  /** Máximo de horas por semana que a pessoa disse ter; null se não respondeu. */
-  horasMaximas: number | null;
   /** Quer ideias completamente fora da educação. */
   foraDaEducacao: boolean;
   /** Aceita trabalho remoto e não marcou presencial nem híbrido. */
@@ -47,7 +45,6 @@ const GANHO_EVITADO: Record<string, string> = {
   comissao_indicacao: "comissao",
 };
 
-const HORAS_MAXIMAS: Record<string, number> = { ate_3: 3, de_4_a_6: 6, de_7_a_10: 10, de_11_a_15: 15, mais_de_15: 60 };
 
 const ORDEM_DE_INVESTIMENTO = ["SEM_INVESTIMENTO", "ATE_300", "DE_300_A_1000", "ACIMA_DE_1000"] as const;
 const nivel = (v: string) => ORDEM_DE_INVESTIMENTO.indexOf(v as (typeof ORDEM_DE_INVESTIMENTO)[number]);
@@ -57,7 +54,6 @@ export function lerCondicoes(answers: Record<string, unknown> | null | undefined
   const cidade = deepGet(answers, ["blocoPraticas", "cidadePresencial"]);
   const idiomas = deepGet(answers, ["blocoPraticas", "idiomas"]);
   const pref = (deepGet(answers, ["blocoD", "preferenciasEstruturais"]) ?? {}) as Record<string, string>;
-  const horas = deepGet(answers, ["blocoPraticas", "horasPorSemana"]);
   const distancia = deepGet(answers, ["blocoA", "distanciaEducacao"]);
   const formatos = deepGet(answers, ["blocoD", "formatosAceitos"]);
   const evitadas = deepGet(answers, ["blocoRota", "formasDeReceitaEvitadas"]);
@@ -66,7 +62,6 @@ export function lerCondicoes(answers: Record<string, unknown> | null | undefined
     foraDaEducacao: distancia === "completamente_fora",
     soRemoto: marcados.includes("remoto") && !marcados.includes("presencial") && !marcados.includes("hibrido"),
     evitaGanhos: (Array.isArray(evitadas) ? (evitadas as string[]) : []).map((v) => GANHO_EVITADO[v]).filter(Boolean),
-    horasMaximas: typeof horas === "string" ? (HORAS_MAXIMAS[horas] ?? null) : null,
     investimento: typeof inv === "string" && nivel(inv) >= 0 ? (inv as CondicoesDaPessoa["investimento"]) : null,
     soOnline: typeof cidade === "string" && cidade.endsWith("_online"),
     soPortugues: idiomas === "so_portugues",
@@ -90,7 +85,6 @@ export function regrasReaisNomeadas(cond: CondicoesDaPessoa): RegraNomeada[] {
   if (cond.soPortugues) regras.push({ id: "idioma", rotulo: "falar só português", regra: (c) => !c.ficha.exigeOutroIdioma });
   if (cond.naoAceitaRendaVariavel) regras.push({ id: "renda", rotulo: "não aceitar renda variável", regra: (c) => c.ficha.recorrencia !== "avulsa" });
   if (cond.naoAceitaExposicao) regras.push({ id: "expor", rotulo: "não aceitar se expor", regra: (c) => c.ficha.exigeAparecer !== "alta" });
-  // As horas por semana não eliminam ideia: o plano começa por um experimento pequeno, que cabe no tempo da pessoa.
   // Elas entram como desconto na pontuação (ver pontuacao.ts) e como informação para o plano.
   if (cond.foraDaEducacao) {
     regras.push({ id: "educacao", rotulo: "querer ideias fora da educação", regra: (c) => c.ficha.distanciaDaEducacao !== "proxima" });
@@ -129,11 +123,6 @@ function regrasDeMotivo(motivos: MotivoDeDispensa[], condicoes: CondicoesDaPesso
   const regras: Regra[] = [];
   for (const m of motivos) {
     if (m === "RETORNO_BAIXO" && pisoDeRetorno !== null) regras.push((c) => (c.remuneracaoEstimada ?? 0) > pisoDeRetorno);
-    // Quem dispensou uma ideia por exigir tempo passa a ter o limite de horas que declarou (ou 8 h, se não declarou).
-    if (m === "EXIGE_TEMPO") {
-      const limite = condicoes.horasMaximas ?? 8;
-      regras.push((c) => c.ficha.horasSemanaInicio.minimo <= limite);
-    }
     if (m === "PERTO_DEMAIS_DA_SALA") regras.push((c) => c.ficha.distanciaDaEducacao !== "proxima");
     if (m === "TECNICO_DEMAIS") regras.push((c) => c.ficha.barreiraTecnica !== "alta");
     if (m === "DEPENDE_DE_VENDER_PARA_EMPRESAS") regras.push((c) => c.ficha.exigeVender !== "alta");

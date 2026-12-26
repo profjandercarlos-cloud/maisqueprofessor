@@ -33,7 +33,6 @@ export function resumoDaCobertura(fichas: FichaIdeia[]): string {
     `Cliente típico: ${fmt(conta(fichas.map((f) => f.clienteTipico)))}.`,
     `Dificuldade para iniciante: ${fmt(conta(fichas.map((f) => f.dificuldadeParaIniciante)))}.`,
     `Como ganha dinheiro (forma principal): ${fmt(conta(fichas.map((f) => f.comoGanha?.[0] ?? "sem dado")))}.`,
-    `Ideias que começam com 6 horas por semana ou menos: ${fichas.filter((f) => f.horasSemanaInicio.minimo <= 6).length}.`,
     `Capacidades pouco atendidas: ${raras(fichas.flatMap((f) => f.capacidades), capacidades).join(", ") || "nenhuma"}.`,
     `Áreas para aprender pouco atendidas: ${raras(fichas.flatMap((f) => f.areasParaAprender), areas).join(", ") || "nenhuma"}.`,
   ].join("\n");

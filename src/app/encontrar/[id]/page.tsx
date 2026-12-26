@@ -17,7 +17,7 @@ export default async function NegocioPage({ params }: PageProps<"/encontrar/[id]
 
   return (
     <div className="mx-auto w-full max-w-[760px] flex-1 px-5 pb-20">
-      <AppHeader progressLabel="ENCONTRAR MEU NEGÓCIO" />
+      <AppHeader progressLabel="MEUS CAMINHOS" />
       <a href="/encontrar" className="mb-4 inline-block text-[13px] font-semibold text-petrol hover:underline">
         ← Voltar à comparação
       </a>

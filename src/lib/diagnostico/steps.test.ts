@@ -11,8 +11,8 @@ import {
 } from "./steps";
 
 describe("o questionário", () => {
-  it("tem 23 perguntas, com slug e caminho únicos", () => {
-    expect(getTotalSteps()).toBe(23);
+  it("tem 22 perguntas, com slug e caminho únicos", () => {
+    expect(getTotalSteps()).toBe(22);
     const todas = getSteps();
     const slugs = todas.map((s) => s.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
@@ -72,7 +72,7 @@ describe("navegação entre perguntas", () => {
     let slug: string | null = getSteps()[0].slug;
     let passos = 1;
     while ((slug = getNextSlug(slug))) passos++;
-    expect(passos).toBe(23);
+    expect(passos).toBe(22);
   });
 
   it("não há pergunta anterior à primeira", () => {

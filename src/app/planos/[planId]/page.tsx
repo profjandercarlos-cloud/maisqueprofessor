@@ -6,7 +6,6 @@ import { MedalhasDoPlano } from "@/components/medalhas-do-plano";
 import { ProgressoPlano, SeloStatusAcao } from "@/components/progresso-plano";
 import { db } from "@/lib/db";
 import { requireActiveAccess } from "@/lib/auth/require-active-access";
-import { getStepBySlug } from "@/lib/diagnostico/steps";
 import { INVESTIMENTO_LABELS } from "@/lib/plano/investimento-labels";
 import {
   ESCOLHAS,
@@ -21,7 +20,6 @@ import {
   type Meta,
 } from "@/lib/plano/metas";
 import { prazoPorExtenso } from "@/lib/plano/prazos";
-import { deepGet } from "@/lib/wizard/deep-set";
 import { definirPrazo, escolherCaminho } from "../actions";
 
 const relatorioSchema = z.object({
@@ -72,7 +70,7 @@ export default async function PlanPage({
   const plan = await db.plan.findUnique({
     where: { id: planId },
     include: {
-      possibility: { select: { titulo: true, round: { select: { diagnostic: { select: { answers: true } } } } } },
+      possibility: { select: { titulo: true } },
       acoes: { orderBy: { sequencia: "asc" } },
     },
   });
@@ -82,12 +80,6 @@ export default async function PlanPage({
 
   const trilha = lerTrilha(plan.trilha);
   const passo = proximoPasso(plan.acoes, trilha);
-  const respostas = plan.possibility.round?.diagnostic.answers as Record<string, unknown> | undefined;
-  const horasStep = getStepBySlug("horas-por-semana");
-  const horas =
-    respostas && horasStep?.type === "single-select"
-      ? horasStep.options.find((o) => o.value === deepGet(respostas, horasStep.path))?.label
-      : undefined;
 
   // O que cada meta concluída deixou: a informação sobre a suposição e a decisão, separadas da conclusão.
   const resultado = (meta: Meta) => {
@@ -134,8 +126,8 @@ export default async function PlanPage({
         <div>
           <dt className="font-semibold text-petrol">Seus limites</dt>
           <dd>
-            {horas ? `${horas} por semana. ` : ""}Investimento: {INVESTIMENTO_LABELS[plan.investimentoFaixa]}. Pare ou
-            reveja quando a tentativa passar do seu tempo, exigir dinheiro ou pedir algo que você não sabe fazer.
+            Investimento: {INVESTIMENTO_LABELS[plan.investimentoFaixa]}. Pare ou
+            reveja quando a tentativa exigir dinheiro ou pedir algo que você não sabe fazer.
           </dd>
         </div>
       </dl>

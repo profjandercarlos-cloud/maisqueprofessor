@@ -27,7 +27,7 @@ Uma empresa de serviço, com forma de empresa: o nome começa por um tipo de emp
 - Nada de emprego, CLT ou cargo. É um negócio do professor.
 - Precisa dar para testar com uma primeira entrega pequena, vendida a um comprador identificado, com pouco ou nenhum investimento.
 - Não repita nem faça variação das ideias que já existem (a lista vem na mensagem). Ideias diferentes entre si: varie cliente, forma de ganhar e habilidade usada.
-- Quando a mensagem trouxer LACUNAS do banco, priorize ideias que preencham essas lacunas: clientes que faltam (escolas, famílias), poucas horas por semana, entrada fácil para quem nunca teve negócio, capacidades e áreas pouco atendidas, formas de ganhar além de projeto.
+- Quando a mensagem trouxer LACUNAS do banco, priorize ideias que preencham essas lacunas: clientes que faltam (escolas, famílias), entrada fácil para quem nunca teve negócio, capacidades e áreas pouco atendidas, formas de ganhar além de projeto.
 - Não invente dados de mercado, preço, empresa ou lei.
 - Português do Brasil simples, sem travessões.
 

@@ -29,10 +29,10 @@ export default async function DiagnosticoConcluidoPage({
     orderBy: { createdAt: "desc" },
   });
 
-  // Sem diagnóstico concluído ainda: a tela "Encontrar meu negócio" convida a começar ou continuar.
+  // Sem diagnóstico concluído ainda: a tela "Meus Caminhos" convida a começar ou continuar.
   if (!diagnostic) redirect("/encontrar");
 
-  // Já existe uma rodada de negócios para este diagnóstico: eles ficam em "Encontrar meu negócio".
+  // Já existe uma rodada de negócios para este diagnóstico: eles ficam em "Meus Caminhos".
   // Reoferecer a geração criaria uma rodada duplicada sem a pessoa perceber.
   const rodadas = await db.generationRound.findMany({
     where: { diagnosticId: diagnostic.id },

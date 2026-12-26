@@ -1,7 +1,7 @@
 // Conteúdo transcrito de Questionario_Descoberta_Unificado_MaisQueProfessor.docx
 // — não alterar a redação das perguntas/opções sem revisar o documento fonte.
 //
-// Questionário único de 23 perguntas: casa a pessoa com 5 ideias do catálogo e adapta o plano.
+// Questionário único de 22 perguntas: casa a pessoa com 5 ideias do catálogo e adapta o plano.
 // O produto trata só de criação de negócio: não há pergunta de rota nem trilhas de carreira.
 
 import type { StepOption, WizardStep } from "@/lib/wizard/step-types";
@@ -251,21 +251,6 @@ export const PRATICAS_STEPS: WizardStep[] = [
     path: ["blocoPraticas", "disciplinaEtapa"],
   },
   {
-    slug: "horas-por-semana",
-    block: 7,
-    type: "single-select",
-    question: "Quantas horas por semana você consegue dedicar a uma nova atividade, de forma realista?",
-    helper: "Pense na sua rotina de hoje, não na ideal.",
-    options: [
-      { value: "ate_3", label: "Até 3 horas" },
-      { value: "de_4_a_6", label: "De 4 a 6 horas" },
-      { value: "de_7_a_10", label: "De 7 a 10 horas" },
-      { value: "de_11_a_15", label: "De 11 a 15 horas" },
-      { value: "mais_de_15", label: "Mais de 15 horas" },
-    ],
-    path: ["blocoPraticas", "horasPorSemana"],
-  },
-  {
     slug: "investimento-inicial",
     block: 7,
     type: "single-select",
@@ -423,7 +408,7 @@ export const PERFIL_STEPS: WizardStep[] = [
 ];
 
 // ===== O questionário =====
-// 23 perguntas, na ordem em que a pessoa responde. Cada uma casa com algo no banco de ideias ou orienta a
+// 22 perguntas, na ordem em que a pessoa responde. Cada uma casa com algo no banco de ideias ou orienta a
 // IA que escolhe e personaliza (ver docs na auditoria das perguntas).
 const TODAS: WizardStep[] = [...SHARED_STEPS, ...CRIACAO_STEPS, ...PRATICAS_STEPS, ...ECONOMIC_STEPS, ...PERFIL_STEPS];
 const PORSLUG = new Map(TODAS.map((st) => [st.slug, st]));
@@ -443,7 +428,6 @@ const SLUGS = [
   "preferencias-estruturais",
   "criacao-modelos-receita",
   "prioridade-agora",
-  "horas-por-semana",
   "investimento-inicial",
   "ferramentas-digitais",
   "idiomas",

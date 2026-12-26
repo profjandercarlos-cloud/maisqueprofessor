@@ -67,7 +67,7 @@ function SairIcon() {
 
 const BASE_ITEMS = [
   { href: "/", label: "Painel", Icon: PainelIcon },
-  { href: "/encontrar", label: "Encontrar Meu Negócio", Icon: EncontrarIcon },
+  { href: "/encontrar", label: "Meus Caminhos", Icon: EncontrarIcon },
   { href: "/planos", label: "Meu Plano de Ações", Icon: PlanosIcon },
   { href: "/configuracoes", label: "Configurações", Icon: ConfiguracoesIcon },
 ];
@@ -76,7 +76,7 @@ const ADMIN_ITEM = { href: "/admin", label: "Administração", Icon: Administrac
 
 function isActiveHref(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
-  // "Encontrar meu negócio" cobre também o diagnóstico (questionário e conferência), que faz parte dele.
+  // "Meus Caminhos" cobre também o diagnóstico (questionário e conferência), que faz parte dele.
   // As respostas do diagnóstico (/diagnostico/respostas) não acendem item nenhum.
   if (href === "/encontrar") {
     return pathname.startsWith("/encontrar") || (pathname.startsWith("/diagnostico") && !pathname.startsWith("/diagnostico/respostas"));

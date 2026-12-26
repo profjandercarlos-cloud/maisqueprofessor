@@ -22,7 +22,7 @@ function NumerosDaIdeia({ numeros }: { numeros: NonNullable<ReturnType<typeof nu
         </thead>
         <tbody>
           {[
-            ["Horas por semana", numeros.comeco.horas, numeros.cincoAnos.horas],
+            ["Horas por semana", "no seu ritmo", numeros.cincoAnos.horas],
             ["Faturamento por mês", "o 1º cliente", numeros.cincoAnos.faturamento],
             ["Sobra para você", "a descobrir", numeros.cincoAnos.sobra],
           ].map(([rotulo, comeco, depois]) => (
@@ -65,7 +65,7 @@ function CorpoDoCaminho({ negocio: n, numeros }: { negocio: NegocioDaPessoa; num
           </p>
           {numeros ? (
             <p className="mt-2 text-[12.5px] text-ink-muted">
-              No começo: {numeros.comeco.horas} por semana. Investimento: {numeros.comeco.investimento}.
+              Investimento para começar: {numeros.comeco.investimento}. Com menos tempo, só leva mais semanas.
             </p>
           ) : null}
         </div>

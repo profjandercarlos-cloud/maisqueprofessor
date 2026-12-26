@@ -32,7 +32,7 @@ export default async function EncontrarMeuNegocioPage({ searchParams }: PageProp
     const retomar = getResumeSlug(respostas);
     return (
       <div className="mx-auto w-full max-w-[680px] flex-1 px-5 pb-20">
-        <AppHeader progressLabel="ENCONTRAR MEU NEGÓCIO" />
+        <AppHeader progressLabel="MEUS CAMINHOS" />
         <IntroDoDiagnostico
           comecarHref={
             !comecou
@@ -52,12 +52,12 @@ export default async function EncontrarMeuNegocioPage({ searchParams }: PageProp
 
   return (
     <div className="mx-auto w-full max-w-[860px] flex-1 px-5 pb-20">
-      <AppHeader progressLabel="ENCONTRAR MEU NEGÓCIO" />
+      <AppHeader progressLabel="MEUS CAMINHOS" />
       <a href="/" className="mb-4 inline-block text-[13px] font-semibold text-petrol hover:underline">
         ← Voltar ao Painel
       </a>
       <h1 className="mb-2 font-serif text-2xl font-medium tracking-tight text-petrol">
-        {temLista ? "Caminhos para você começar" : "Encontrar meu negócio"}
+        {temLista ? "Caminhos para você começar" : "Meus Caminhos"}
       </h1>
       <p className="mb-6 max-w-[62ch] text-[14.5px] leading-[1.6] text-ink-muted">
         Você não está escolhendo sua profissão, só o primeiro teste. Qual você topa testar? Dá para criar até{" "}
@@ -85,10 +85,10 @@ export default async function EncontrarMeuNegocioPage({ searchParams }: PageProp
             Suas respostas estão salvas.
           </h2>
           <p className="mb-5 max-w-[52ch] text-[15px] leading-[1.6] text-ink">
-            Confira como entendemos o que você contou e veja as ideias de negócio mais adequadas para você.
+            Confira como entendemos o que você contou e veja por onde você pode começar.
           </p>
           <a href="/diagnostico/concluido" className={botaoPrincipal}>
-            Conferir e ver minhas ideias de negócio →
+            Conferir e ver meus caminhos →
           </a>
         </section>
       ) : null}

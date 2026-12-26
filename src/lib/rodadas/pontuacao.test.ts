@@ -120,16 +120,6 @@ describe("preSelecionar", () => {
   });
 });
 
-describe("horas por semana", () => {
-  it("o piloto que pede mais horas do que a pessoa tem só desconta pontos, nunca elimina", () => {
-    const p = lerPerfil({ blocoPraticas: { horasPorSemana: "ate_3" } });
-    const pesada = pontuar(c("a", { horasSemanaInicio: { minimo: 8, maximo: 12 } }), p);
-    const leve = pontuar(c("b", { horasSemanaInicio: { minimo: 2, maximo: 3 } }), p);
-    expect(pesada.porCriterio.horas).toBe(-PESOS_PADRAO.horas);
-    expect(leve.porCriterio.horas).toBe(0);
-  });
-});
-
 describe("campos do formato 2 da ficha", () => {
   it("a disciplina da pessoa dá ponto quando ajuda na ideia", () => {
     const p = lerPerfil({ blocoPraticas: { disciplinaEtapa: "Matemática no ensino médio" } });
@@ -157,12 +147,6 @@ describe("campos do formato 2 da ficha", () => {
     const p = lerPerfil({ blocoPraticas: { cidadePresencial: "pequena_presencial" } });
     expect(pontuar(c("a", { formatoEntrega: "presencial", dependenciaDeLugar: "cidade_grande" }), p).porCriterio.lugar).toBe(-PESOS_PADRAO.lugar);
     expect(pontuar(c("b", { formatoEntrega: "remoto", dependenciaDeLugar: "cidade_grande" }), p).porCriterio.lugar).toBe(0);
-  });
-
-  it("o ritmo normal acima das horas da pessoa desconta um pouco", () => {
-    const p = lerPerfil({ blocoPraticas: { horasPorSemana: "de_4_a_6" } });
-    expect(pontuar(c("a", { horasRitmoNormal: { minimo: 12, maximo: 20 } }), p).porCriterio.ritmo).toBe(-PESOS_PADRAO.ritmo);
-    expect(pontuar(c("b", { horasRitmoNormal: { minimo: 5, maximo: 8 } }), p).porCriterio.ritmo).toBe(0);
   });
 
   it("começar rápido favorece quem chega à primeira receita em até 4 semanas", () => {

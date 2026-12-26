@@ -22,7 +22,6 @@ export function linhaDoCandidato(c: CandidatoDoCatalogo): string {
     `cliente: ${rotulo(CLIENTES, f.clienteTipico)}`,
     `receita: ${rotulo(RECORRENCIAS, f.recorrencia).split(" (")[0].toLowerCase()}`,
     `aparecer: ${f.exigeAparecer}`,
-    `piloto: ${f.horasSemanaInicio.minimo} h/sem`,
     `remuneração estimada em 5 anos (simulação): R$ ${Math.round(c.remuneracaoEstimada ?? 0)}`,
   ].join(" | ");
 }
@@ -40,6 +39,8 @@ export type FioCondutor = {
   nome: string;
   explicacao: string;
   evidencias: string[];
+  /** O que a pessoa consegue fazer com este fio (ausente em rodadas antigas). */
+  habilidades?: string[];
   /** O segundo fio, quando há mais de um com peso parecido; null se não houver. */
   nichoSecundario: string | null;
 };
@@ -48,6 +49,7 @@ const fioSchema = z.object({
   nome: z.string().min(1),
   explicacao: z.string().min(1),
   evidencias: z.array(z.string()),
+  habilidades: z.array(z.string()),
   fioSecundario: z.string(),
 });
 
@@ -64,8 +66,8 @@ const JSON_SCHEMA = {
   properties: {
     fioCondutor: {
       type: "object",
-      properties: { nome: str, explicacao: str, evidencias: { type: "array", items: str }, fioSecundario: str },
-      required: ["nome", "explicacao", "evidencias", "fioSecundario"],
+      properties: { nome: str, explicacao: str, habilidades: { type: "array", items: str }, evidencias: { type: "array", items: str }, fioSecundario: str },
+      required: ["nome", "explicacao", "habilidades", "evidencias", "fioSecundario"],
       additionalProperties: false,
     },
     primeiroFunil: {
@@ -168,6 +170,7 @@ export async function escolherNoCatalogoOpenAI(entrada: EntradaDaSelecao): Promi
   const fio: FioCondutor = entrada.fioJaIdentificado ?? {
     nome: r.fioCondutor.nome.trim(),
     explicacao: r.fioCondutor.explicacao.trim(),
+    habilidades: r.fioCondutor.habilidades.map((h) => h.trim()).filter(Boolean).slice(0, 5),
     evidencias: r.fioCondutor.evidencias.map((e) => e.trim()).filter(Boolean),
     nichoSecundario: r.fioCondutor.fioSecundario.trim() || null,
   };

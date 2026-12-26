@@ -12,7 +12,7 @@ const botaoPrincipal =
   "inline-block rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-paper transition-colors hover:opacity-90";
 
 // "Meu Plano de Ações": só os planos de ações (até 5, um em execução por vez). Escolher o negócio é
-// na outra área, "Encontrar meu negócio".
+// na outra área, "Meus Caminhos".
 export default async function CriarMinhaRendaPage() {
   const user = await requireActiveAccess();
   const planos = await db.plan.findMany({
@@ -39,7 +39,7 @@ export default async function CriarMinhaRendaPage() {
         <section className="rounded-[var(--radius-app)] border border-gold bg-gold-soft p-6">
           <h2 className="mb-2 font-serif text-[21px] font-medium tracking-tight text-petrol">Você ainda não criou um plano.</h2>
           <p className="mb-5 max-w-[52ch] text-[15px] leading-[1.6] text-ink">
-            Escolha uma ideia de negócio em &quot;Encontrar meu negócio&quot; e toque em &quot;Começar com esta ideia&quot;. O plano de
+            Escolha um caminho em &quot;Meus Caminhos&quot; e toque em &quot;Quero testar este&quot;. O plano de
             ações aparece aqui.
           </p>
           <a href="/encontrar" className={botaoPrincipal}>

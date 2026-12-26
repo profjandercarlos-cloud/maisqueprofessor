@@ -18,7 +18,6 @@ const CAMPOS = [
   "investimento-inicial",
   "cidade-presencial",
   "idiomas",
-  "horas-por-semana",
   "distancia-educacao",
   "formatos-aceitos",
   "criacao-modelos-receita",

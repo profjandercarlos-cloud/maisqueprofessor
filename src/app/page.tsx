@@ -69,7 +69,7 @@ export default async function Home({
 
   // O que a pessoa já fez para encontrar o negócio, e o botão que leva ao próximo passo.
   const encontrar = !diagnostic
-    ? { texto: "Responda o diagnóstico para receber as ideias de negócio mais adequadas a você.", botao: "Começar", href: "/encontrar" }
+    ? { texto: "Responda o diagnóstico para ver por onde você pode começar.", botao: "Começar", href: "/encontrar" }
     : !fluxo.diagnosticoConcluido
       ? {
           texto: "O diagnóstico está em andamento. Suas respostas estão salvas.",
@@ -77,12 +77,12 @@ export default async function Home({
           href: `/diagnostico/${getResumeSlug(diagnostic.answers as Record<string, unknown>)}`,
         }
       : fluxo.rodadas.length === 0
-        ? { texto: "Diagnóstico concluído. Falta conferir e ver as suas ideias de negócio.", botao: "Conferir e ver", href: "/diagnostico/concluido" }
+        ? { texto: "Diagnóstico concluído. Falta conferir e ver os seus caminhos.", botao: "Conferir e ver", href: "/diagnostico/concluido" }
         : {
-            texto: `Você tem ${ideias} ideias de negócio para comparar.${
-              fluxo.podeTrocar ? " Se alguma não servir, dá para trocá-la uma vez." : ""
+            texto: `Você tem ${ideias} caminhos para comparar.${
+              fluxo.podeTrocar ? " Se algum não servir, dá para trocá-lo uma vez." : ""
             }`,
-            botao: "Ver as minhas ideias de negócio",
+            botao: "Ver meus caminhos",
             href: "/encontrar",
           };
 
@@ -94,11 +94,11 @@ export default async function Home({
         Olá, {primeiroNome}.
       </h1>
       <p className="mb-7 max-w-[56ch] text-[15px] leading-[1.6] text-ink-muted">
-        Que bom ter você aqui. Primeiro você encontra o negócio; depois cria a sua renda, um passo de cada vez.
+        Que bom ter você aqui. Primeiro você vê por onde começar; depois dá um passo de cada vez.
       </p>
 
       <div className="flex flex-col gap-4">
-        <Bloco titulo="1. Encontrar meu negócio" resumo={encontrar.texto}>
+        <Bloco titulo="1. Meus Caminhos" resumo={encontrar.texto}>
           <a href={encontrar.href} className={planoAtivo ? botaoSimples : botaoPrincipal}>
             {encontrar.botao} →
           </a>

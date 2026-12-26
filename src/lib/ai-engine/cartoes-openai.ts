@@ -44,7 +44,7 @@ export type NegocioParaEscrever = { id: string; nome: string; conteudo: Conteudo
 
 export async function escreverCartoesOpenAI(args: {
   perfilDaPessoa: string;
-  fio: { nome: string; explicacao: string } | null;
+  fio: { nome: string; explicacao: string; habilidades?: string[] } | null;
   /** Textos de habilidade dos cartões que a pessoa manteve, para os novos não repetirem. */
   habilidadesJaUsadas: string[];
   negocios: NegocioParaEscrever[];
@@ -59,10 +59,10 @@ export async function escreverCartoesOpenAI(args: {
     primeiroServico: `${c.primeiroServico.oferta} ${c.primeiroServico.plano}`,
     exigeVender: ficha.exigeVender,
     barreiraTecnica: ficha.barreiraTecnica,
-    horasPorSemanaNoComeco: ficha.horasSemanaInicio,
   }));
 
-  const fio = args.fio ? `FIO CONDUTOR\n${args.fio.nome}. ${args.fio.explicacao}\n\n` : "";
+  const habilidades = args.fio?.habilidades?.length ? `\nHABILIDADES DO FIO\n${args.fio.habilidades.map((h) => `- ${h}`).join("\n")}` : "";
+  const fio = args.fio ? `FIO CONDUTOR\n${args.fio.nome}. ${args.fio.explicacao}${habilidades}\n\n` : "";
   const usadas = args.habilidadesJaUsadas.length
     ? `HABILIDADES JÁ USADAS EM OUTROS CARTÕES\n${args.habilidadesJaUsadas.map((h) => `- ${h}`).join("\n")}\n\n`
     : "";

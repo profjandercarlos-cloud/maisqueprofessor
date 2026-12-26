@@ -53,6 +53,6 @@ describe("linhaDoCandidato", () => {
     expect(l).toContain("[neg_001] Escritório de teste — Faz uma coisa útil.");
     expect(l).toContain("receita: avulsa");
     expect(l).toContain("aparecer: baixa");
-    expect(l).toContain("piloto: 6 h/sem");
+    expect(l).not.toContain("h/sem");
   });
 });

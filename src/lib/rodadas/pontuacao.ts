@@ -20,7 +20,6 @@ export type Perfil = {
   evitaRendaVariavel: boolean;
   /** Mora em cidade média ou pequena e aceita atender pessoalmente. */
   cidadePequenaPresencial: boolean;
-  horasMaximas: number | null;
 };
 
 export type Pesos = {
@@ -35,8 +34,6 @@ export type Pesos = {
   rendaVariavelEvitada: number; // desconto quando a receita é avulsa e a pessoa prefere evitar renda variável
   iniciante: number; // desconto quando a pessoa nunca cobrou e a ideia é exigente
   lugar: number; // desconto quando a ideia depende de mercado local e a pessoa mora em cidade pequena
-  ritmo: number; // desconto quando o ritmo normal da ideia passa das horas que a pessoa tem
-  horas: number; // desconto quando o piloto da ideia pede mais horas por semana do que a pessoa tem
 };
 
 export const PESOS_PADRAO: Pesos = {
@@ -51,8 +48,6 @@ export const PESOS_PADRAO: Pesos = {
   rendaVariavelEvitada: 2,
   iniciante: 2,
   lugar: 2,
-  ritmo: 1,
-  horas: 2,
 };
 
 // As 7 áreas que a pessoa vê, traduzidas para as áreas mais finas da ficha.
@@ -103,7 +98,6 @@ export function lerPerfil(answers: Record<string, unknown> | null | undefined): 
     canais: lista(deepGet(answers, ["blocoPraticas", "primeirosClientes"])),
     evitaRendaVariavel: pref.rendaVariavel === "prefiro_evitar",
     cidadePequenaPresencial: deepGet(answers, ["blocoPraticas", "cidadePresencial"]) === "pequena_presencial",
-    horasMaximas: lerCondicoes(answers).horasMaximas,
   };
 }
 
@@ -155,7 +149,6 @@ export function pontuar(
   if (p.prioridade === "comecar_rapido") {
     if (f.dificuldadeParaIniciante !== "exigente") prioridade += 1;
     if (ORDEM_INVESTIMENTO.indexOf(f.investimentoInicial) <= 1) prioridade += 1;
-    if (f.horasSemanaInicio.minimo <= 8) prioridade += 1;
     if (f.semanasAtePrimeiraReceita === "ate_4") prioridade += 2;
     else if (f.semanasAtePrimeiraReceita === "de_5_a_8") prioridade += 1;
   } else if (p.prioridade === "crescer_mais" && (c.remuneracaoEstimada ?? 0) >= 12000) {
@@ -174,9 +167,6 @@ export function pontuar(
           ? -pesos.lugar / 2
           : 0
       : 0;
-  // As horas não eliminam: o plano começa por um experimento pequeno. Quem tem menos tempo que o piloto da ideia só perde um pouco de pontos.
-  porCriterio.horas = p.horasMaximas !== null && f.horasSemanaInicio.minimo > p.horasMaximas ? -pesos.horas : 0;
-  porCriterio.ritmo = p.horasMaximas !== null && f.horasRitmoNormal.minimo > p.horasMaximas ? -pesos.ritmo : 0;
 
   return { total: Object.values(porCriterio).reduce((a, b) => a + b, 0), porCriterio };
 }

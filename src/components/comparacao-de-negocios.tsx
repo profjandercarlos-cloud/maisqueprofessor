@@ -39,8 +39,7 @@ export function ComparacaoDeNegocios({ grupos }: { grupos: GrupoDeComparacao[] }
       <table className="hidden w-full table-fixed border-collapse text-left text-[13px] sm:table">
         <thead>
           <tr className="align-bottom text-ink-muted">
-            <th className="w-[21%] pr-2 pb-2 font-normal">Caminho para começar</th>
-            <th className="w-[9%] pb-2 font-normal">Horas por semana</th>
+            <th className="w-[30%] pr-2 pb-2 font-normal">Caminho para começar</th>
             <th className="w-[10%] pb-2 font-normal">Para começar</th>
             <th className="w-[8%] pb-2 font-normal">Precisa vender</th>
             <th className="w-[8%] pb-2 font-normal">Parte técnica</th>
@@ -52,7 +51,7 @@ export function ComparacaoDeNegocios({ grupos }: { grupos: GrupoDeComparacao[] }
           <tbody key={g.titulo}>
             {g.titulo ? (
               <tr>
-                <td colSpan={7} className="pt-3 pb-1 font-mono text-[10.5px] tracking-[0.06em] text-gold uppercase">
+                <td colSpan={6} className="pt-3 pb-1 font-mono text-[10.5px] tracking-[0.06em] text-gold uppercase">
                   {g.titulo}
                 </td>
               </tr>
@@ -66,7 +65,6 @@ export function ComparacaoDeNegocios({ grupos }: { grupos: GrupoDeComparacao[] }
                   {selo(n)}
                   {podeVirar(n)}
                 </td>
-                <td className="py-2.5 text-ink">{c ? c.horas : vazio}</td>
                 <td className="py-2.5 text-ink">{c ? c.investimento : vazio}</td>
                 <td className="py-2.5">{c ? <Nivel valor={c.vender} nome="Precisa vender" /> : vazio}</td>
                 <td className="py-2.5">{c ? <Nivel valor={c.tecnica} nome="Parte técnica" /> : vazio}</td>
@@ -91,10 +89,6 @@ export function ComparacaoDeNegocios({ grupos }: { grupos: GrupoDeComparacao[] }
                 {podeVirar(n)}
                 {c ? (
                   <span className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[12.5px] text-ink">
-                    <span>
-                      <span className="text-ink-muted">Horas: </span>
-                      {c.horas}
-                    </span>
                     <span>
                       <span className="text-ink-muted">Começar: </span>
                       {c.investimento}
@@ -126,7 +120,7 @@ export function ComparacaoDeNegocios({ grupos }: { grupos: GrupoDeComparacao[] }
       </div>
 
       <p className="mt-3 text-[12px] text-ink-muted">
-        Mais bolinhas cheias significa que a ideia exige mais. Toque no caminho para ver o cartão completo e testar.
+        Mais bolinhas cheias significa que a ideia exige mais. Com menos tempo, cada teste só leva mais semanas. Toque no caminho para ver o cartão completo e testar.
       </p>
     </section>
   );

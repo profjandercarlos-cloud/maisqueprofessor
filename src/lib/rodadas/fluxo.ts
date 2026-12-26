@@ -33,7 +33,7 @@ export type FluxoDaPessoa = {
   /** A rodada mais recente falhou por erro técnico. */
   rodadaQueFalhou: { id: string } | null;
   /** O fio condutor da pessoa (identificado na primeira rodada); null em rodadas antigas. */
-  fioCondutor: { nome: string; explicacao: string; nichoSecundario: string | null } | null;
+  fioCondutor: { nome: string; explicacao: string; habilidades: string[] } | null;
 };
 
 export function paraNegocioDoFluxo(p: { id: string; status: NegocioDoFluxo["status"]; plan: unknown }): NegocioDoFluxo {
@@ -71,7 +71,7 @@ export async function carregarFluxo(userId: string): Promise<FluxoDaPessoa> {
   const rodadas = rounds.map((r) => ({ id: r.id, roundNumber: r.roundNumber, tipo: r.tipo as string, status: r.status as string, updatedAt: r.updatedAt }));
   const ultima = rodadas.at(-1);
   const fioCondutor = rounds
-    .map((r) => r.macroNicho as { nome?: unknown; explicacao?: unknown; nichoSecundario?: unknown } | null)
+    .map((r) => r.macroNicho as { nome?: unknown; explicacao?: unknown; habilidades?: unknown } | null)
     .find((f) => f && typeof f.nome === "string" && typeof f.explicacao === "string");
   return {
     diagnostic,
@@ -85,7 +85,11 @@ export async function carregarFluxo(userId: string): Promise<FluxoDaPessoa> {
     rodadaEmGeracao: ultima && EM_GERACAO.includes(ultima.status) ? { id: ultima.id, status: ultima.status, updatedAt: ultima.updatedAt } : null,
     rodadaQueFalhou: ultima?.status === "FALHOU" ? { id: ultima.id } : null,
     fioCondutor: fioCondutor
-      ? { nome: fioCondutor.nome as string, explicacao: fioCondutor.explicacao as string, nichoSecundario: typeof fioCondutor.nichoSecundario === "string" ? fioCondutor.nichoSecundario : null }
+      ? {
+          nome: fioCondutor.nome as string,
+          explicacao: fioCondutor.explicacao as string,
+          habilidades: Array.isArray(fioCondutor.habilidades) ? (fioCondutor.habilidades as string[]) : [],
+        }
       : null,
   };
 }

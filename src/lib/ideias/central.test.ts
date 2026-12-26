@@ -108,7 +108,6 @@ describe("cobertura do banco", () => {
     expect(texto).toContain("Ideias aprovadas com ficha: 2");
     expect(texto).toContain("empresas: 1");
     expect(texto).toContain("escolas_instituicoes: 1");
-    expect(texto).toContain("6 horas por semana ou menos: 1");
     expect(texto).toContain("improvisar");
   });
 

@@ -19,7 +19,6 @@ export const MOTIVOS_DE_DISPENSA = [
   { value: "RETORNO_DEMORADO", grupo: "Sobre o retorno", label: "Vai demorar demais para dar dinheiro" },
   { value: "TECNICO_DEMAIS", grupo: "Sobre o que exige", label: "Exige conhecimento técnico demais" },
   { value: "EXIGE_INVESTIMENTO", grupo: "Sobre o que exige", label: "Exige mais investimento do que posso fazer" },
-  { value: "EXIGE_TEMPO", grupo: "Sobre o que exige", label: "Exige mais tempo do que tenho" },
   { value: "DEPENDE_DE_VENDER_PARA_EMPRESAS", grupo: "Sobre o que exige", label: "Depende muito de vender e conquistar clientes" },
   { value: "NAO_ME_VEJO", grupo: "Sobre você", label: "Não me vejo fazendo isso" },
   { value: "LONGE_DA_EDUCACAO", grupo: "Sobre você", label: "É longe demais da educação" },

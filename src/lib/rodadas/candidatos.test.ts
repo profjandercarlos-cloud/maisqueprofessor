@@ -45,7 +45,6 @@ describe("lerCondicoes", () => {
       soOnline: true,
       soPortugues: true,
       naoAceitaExposicao: false,
-      horasMaximas: null,
       foraDaEducacao: false,
       soRemoto: false,
       evitaGanhos: [],
@@ -59,7 +58,6 @@ describe("lerCondicoes", () => {
       soOnline: false,
       soPortugues: false,
       naoAceitaExposicao: false,
-      horasMaximas: null,
       foraDaEducacao: false,
       soRemoto: false,
       evitaGanhos: [],
@@ -118,15 +116,10 @@ describe("filtrarCandidatos", () => {
     expect(r.candidatos.map((x) => x.origemId)).toEqual(["maior"]);
   });
 
-  it("'exige tempo' respeita as horas que a pessoa tem; 'perto demais da sala' tira as próximas da educação", () => {
-    const todos = [
-      c("leve", { horasSemanaInicio: { minimo: 4, maximo: 8 } }),
-      c("pesada", { horasSemanaInicio: { minimo: 12, maximo: 20 } }),
-      c("escolar", { distanciaDaEducacao: "proxima" }),
-    ];
-    const condicoes = lerCondicoes({ blocoPraticas: { horasPorSemana: "de_4_a_6" } });
-    const r = filtrarCandidatos({ ...base, todos, condicoes, motivos: ["EXIGE_TEMPO", "PERTO_DEMAIS_DA_SALA"] });
-    expect(r.candidatos.map((x) => x.origemId)).toEqual(["leve"]);
+  it("'perto demais da sala' tira as ideias próximas da educação", () => {
+    const todos = [c("longe", { distanciaDaEducacao: "distante" }), c("escolar", { distanciaDaEducacao: "proxima" })];
+    const r = filtrarCandidatos({ ...base, todos, condicoes: lerCondicoes({}), motivos: ["PERTO_DEMAIS_DA_SALA"] });
+    expect(r.candidatos.map((x) => x.origemId)).toEqual(["longe"]);
   });
 
   it("só afrouxa as condições reais em último caso, e avisa que afrouxou", () => {
@@ -137,14 +130,7 @@ describe("filtrarCandidatos", () => {
   });
 });
 
-describe("filtros novos: horas, distância da educação, formatos e formas de ganhar", () => {
-  it("as horas por semana não eliminam ideias; só o motivo 'exige tempo' passa a usá-las", () => {
-    const todos = [c("leve", { horasSemanaInicio: { minimo: 4, maximo: 8 } }), c("pesada", { horasSemanaInicio: { minimo: 12, maximo: 20 } })];
-    const condicoes = lerCondicoes({ blocoPraticas: { horasPorSemana: "de_4_a_6" } });
-    expect(filtrarCandidatos({ ...base, todos, condicoes }).candidatos.map((x) => x.origemId)).toEqual(["leve", "pesada"]);
-    expect(filtrarCandidatos({ ...base, todos, condicoes, motivos: ["EXIGE_TEMPO"] }).candidatos.map((x) => x.origemId)).toEqual(["leve"]);
-  });
-
+describe("filtros novos: distância da educação, formatos e formas de ganhar", () => {
   it('"completamente fora da educação" tira as ideias próximas da educação', () => {
     const todos = [c("perto", { distanciaDaEducacao: "proxima" }), c("longe", { distanciaDaEducacao: "distante" })];
     const condicoes = lerCondicoes({ blocoA: { distanciaEducacao: "completamente_fora" } });

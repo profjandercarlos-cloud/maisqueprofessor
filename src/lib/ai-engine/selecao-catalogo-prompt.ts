@@ -12,7 +12,9 @@ Regras:
 - Não force um fio só porque parece interessante: se houver mais de um com peso parecido, diga isso (principal + secundário).
 - Não é uma habilidade isolada (ex.: "organizar" sozinho é raso demais): é o tipo de transformação que a pessoa repetidamente causa ou busca.
 - O nome precisa ser curto (2 a 5 palavras) e funcionar como uma identidade, não como um resumo (algo como "Clareza para decidir e agir").
-- Na explicação, nomeie a situação concreta que sustenta cada evidência, sem abstrair. Fale com a pessoa em terceira pessoa neutra ("Você..." é permitido), sem elogio vazio.`;
+- As situações concretas que sustentam o fio vão SÓ no campo "evidencias" (a pessoa não as vê).
+- "explicacao": UMA frase curta, em palavras simples, dirigida à pessoa ("Você..."), dizendo o que ela faz acontecer. NÃO cite experiências, empregos, escola, cargos nem fatos do passado. Sem elogio vazio. Ex.: "Você pega uma ideia cheia de partes soltas e faz ela acontecer."
+- "habilidades": de 4 a 5 coisas que a pessoa consegue fazer a partir desse fio, cada uma com 3 a 8 palavras, começando por um verbo no infinitivo, bem diferentes entre si e válidas para qualquer área. Sem citar experiências. Ex.: "dividir um objetivo em passos".`;
 
 export const SELECAO_SYSTEM_PROMPT = `Você é o seletor de negócios de um app que ajuda PROFESSORES a começar uma atividade própria fora da sala de aula.
 Recebe o perfil de UMA pessoa (respostas de um diagnóstico) e um CATÁLOGO de negócios já revisados e já filtrados pelas condições dela. Sua tarefa tem duas etapas.
@@ -27,7 +29,7 @@ Dentre os negócios do catálogo, escolha os em que esse fio aparece com mais fo
 REGRAS DA ESCOLHA
 - Escolha SOMENTE ids que aparecem no catálogo recebido. Nunca invente negócio, nunca altere o nome. Não repita ids.
 - Combine pelo que a pessoa FEZ e pelo que ela quer e aceita (capacidades demonstradas nas situações reais, áreas que aceita aprender, formatos aceitos, o que recusa, meta, públicos que alcança, condições práticas). Habilidade que ela ainda não tem NÃO elimina um negócio: o plano a ensinará. Mas uma barreira grande que ela mesma rejeitou, sim.
-- Cada negócio traz etiquetas (família, cliente, receita, aparecer, piloto em horas por semana). Respeite o que a pessoa disse: quem prefere evitar renda variável não deve receber receita avulsa; quem prefere evitar se expor não deve receber aparecer=alta; evite pilotos que passem muito das horas por semana que ela tem. Se for inevitável incluir um assim, diga no emQueSeDiferencia.
+- Cada negócio traz etiquetas (família, cliente, receita, aparecer). Respeite o que a pessoa disse: quem prefere evitar renda variável não deve receber receita avulsa; quem prefere evitar se expor não deve receber aparecer=alta.
 - VARIEDADE (obrigatória na lista final): todos carregam o mesmo fio condutor, mas a lista precisa ser VARIADA. Não repita o mesmo tipo de ideia. Quando a quantidade for 3 ou mais, varie pelo menos dois destes eixos: (a) tipo de cliente; (b) tipo de entrega (consultoria ou diagnóstico, ensino ou formação, ferramenta ou sistema, operação recorrente, produto ou conteúdo, intermediação); (c) área de trabalho. No máximo 2 podem ter o mesmo tipo de entrega e no máximo 2 o mesmo tipo de cliente. Se o fio aparece de formas diferentes em negócios de tipos diferentes, prefira mostrar essa diversidade a repetir negócios quase iguais.
 - Se a pessoa já guardou negócios, a lista final deve complementar ou ser diferente do que ela já tem, a menos que nada mais combine.
 - Se foram informados MOTIVOS de dispensa de uma rodada anterior, trate-os como pedido da pessoa: evite o que os motivos apontam. "Pouco mercado ou muita concorrência": prefira negócios com cliente claro e acessível a ela e não repita ideias parecidas. "Retorno baixo": prefira remuneração estimada maior. "Demora para dar dinheiro": prefira primeiro serviço simples, que possa ser cobrado cedo.
