@@ -21,6 +21,11 @@ function selo(n: NegocioDaPessoa) {
   );
 }
 
+// No formato de caminho, o que aparece primeiro é o que a pessoa vai fazer; o nome do negócio vem abaixo.
+const chamada = (n: NegocioDaPessoa) => (n.emCaminho && n.subtitulo ? n.subtitulo : n.titulo);
+const podeVirar = (n: NegocioDaPessoa) =>
+  chamada(n) === n.titulo ? null : <span className="mt-1 block text-[12px] font-normal text-ink-muted">Pode virar: {n.titulo}</span>;
+
 const vazio = <span className="text-ink-muted">sem dado</span>;
 
 // Comparação sem nota e sem ranking: as mesmas informações, sempre no mesmo lugar. Tabela no
@@ -29,12 +34,12 @@ export function ComparacaoDeNegocios({ grupos }: { grupos: GrupoDeComparacao[] }
   return (
     <section
       className="rounded-[var(--radius-app)] border border-line bg-paper-raised p-4 shadow-[var(--shadow)]"
-      aria-label="Suas ideias de negócio"
+      aria-label="Seus caminhos para começar"
     >
       <table className="hidden w-full table-fixed border-collapse text-left text-[13px] sm:table">
         <thead>
           <tr className="align-bottom text-ink-muted">
-            <th className="w-[21%] pr-2 pb-2 font-normal">Ideia de negócio</th>
+            <th className="w-[21%] pr-2 pb-2 font-normal">Caminho para começar</th>
             <th className="w-[9%] pb-2 font-normal">Horas por semana</th>
             <th className="w-[10%] pb-2 font-normal">Para começar</th>
             <th className="w-[8%] pb-2 font-normal">Precisa vender</th>
@@ -56,9 +61,10 @@ export function ComparacaoDeNegocios({ grupos }: { grupos: GrupoDeComparacao[] }
               <tr key={n.id} className="border-t border-line align-top">
                 <td className="py-2.5 pr-2">
                   <a href={`/encontrar/${n.id}`} className="font-semibold text-petrol underline underline-offset-2">
-                    {n.titulo}
+                    {chamada(n)}
                   </a>
                   {selo(n)}
+                  {podeVirar(n)}
                 </td>
                 <td className="py-2.5 text-ink">{c ? c.horas : vazio}</td>
                 <td className="py-2.5 text-ink">{c ? c.investimento : vazio}</td>
@@ -79,9 +85,10 @@ export function ComparacaoDeNegocios({ grupos }: { grupos: GrupoDeComparacao[] }
             {g.itens.map(({ negocio: n, dados: c }) => (
               <a key={n.id} href={`/encontrar/${n.id}`} className="block rounded-lg border border-line bg-paper p-3">
                 <span className="block text-[14.5px] font-semibold text-petrol">
-                  {n.titulo}
+                  {chamada(n)}
                   {selo(n)}
                 </span>
+                {podeVirar(n)}
                 {c ? (
                   <span className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[12.5px] text-ink">
                     <span>
@@ -119,7 +126,7 @@ export function ComparacaoDeNegocios({ grupos }: { grupos: GrupoDeComparacao[] }
       </div>
 
       <p className="mt-3 text-[12px] text-ink-muted">
-        Mais bolinhas cheias significa que a ideia exige mais. Toque no nome para ver o cartão completo e começar.
+        Mais bolinhas cheias significa que a ideia exige mais. Toque no caminho para ver o cartão completo e testar.
       </p>
     </section>
   );

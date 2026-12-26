@@ -11,8 +11,9 @@ export const MODELO_DOS_CARTOES = "gpt-5.6-sol";
 
 const textosSchema = z.object({
   id: z.string(),
+  titulo: z.string().min(10),
+  habilidade: z.string().min(10),
   explicacao: z.string().min(40),
-  aFavor: z.string().min(10),
   comoGanhaDinheiro: z.string().min(20),
   seuComeco: z.string().min(30),
   desafios: z.string().min(15),
@@ -29,8 +30,8 @@ const JSON_SCHEMA = {
       type: "array",
       items: {
         type: "object",
-        properties: { id: str, explicacao: str, aFavor: str, comoGanhaDinheiro: str, seuComeco: str, desafios: str },
-        required: ["id", "explicacao", "aFavor", "comoGanhaDinheiro", "seuComeco", "desafios"],
+        properties: { id: str, titulo: str, habilidade: str, explicacao: str, comoGanhaDinheiro: str, seuComeco: str, desafios: str },
+        required: ["id", "titulo", "habilidade", "explicacao", "comoGanhaDinheiro", "seuComeco", "desafios"],
         additionalProperties: false,
       },
     },
@@ -43,6 +44,9 @@ export type NegocioParaEscrever = { id: string; nome: string; conteudo: Conteudo
 
 export async function escreverCartoesOpenAI(args: {
   perfilDaPessoa: string;
+  fio: { nome: string; explicacao: string } | null;
+  /** Textos de habilidade dos cartões que a pessoa manteve, para os novos não repetirem. */
+  habilidadesJaUsadas: string[];
   negocios: NegocioParaEscrever[];
 }): Promise<TextosDoCartao[]> {
   const negocios = args.negocios.map(({ id, nome, conteudo: c, ficha }) => ({
@@ -58,12 +62,16 @@ export async function escreverCartoesOpenAI(args: {
     horasPorSemanaNoComeco: ficha.horasSemanaInicio,
   }));
 
+  const fio = args.fio ? `FIO CONDUTOR\n${args.fio.nome}. ${args.fio.explicacao}\n\n` : "";
+  const usadas = args.habilidadesJaUsadas.length
+    ? `HABILIDADES JÁ USADAS EM OUTROS CARTÕES\n${args.habilidadesJaUsadas.map((h) => `- ${h}`).join("\n")}\n\n`
+    : "";
   const completion = await openai.chat.completions.create({
     model: MODELO_DOS_CARTOES,
     max_completion_tokens: 10000,
     messages: [
       { role: "system", content: CARTOES_SYSTEM_PROMPT },
-      { role: "user", content: `PERFIL DA PESSOA\n${args.perfilDaPessoa}\n\nNEGÓCIOS\n${JSON.stringify(negocios, null, 1)}` },
+      { role: "user", content: `${fio}${usadas}PERFIL DA PESSOA\n${args.perfilDaPessoa}\n\nNEGÓCIOS\n${JSON.stringify(negocios, null, 1)}` },
     ],
     response_format: { type: "json_schema", json_schema: { name: "cartoes", strict: true, schema: JSON_SCHEMA } },
   });
@@ -79,8 +87,9 @@ export function textosDoCatalogo(n: NegocioParaEscrever): TextosDoCartao {
   const c = n.conteudo;
   return {
     id: n.id,
+    titulo: "",
+    habilidade: "",
     explicacao: `${c.empresaFaz.descricao} Por exemplo: ${c.empresaFaz.exemplo}`,
-    aFavor: "",
     comoGanhaDinheiro: c.empresaFaz.focoLucratividade,
     seuComeco: c.primeiroServico.oferta,
     desafios:
@@ -93,8 +102,10 @@ export function textosDoCatalogo(n: NegocioParaEscrever): TextosDoCartao {
 // Os textos vão para colunas que o motor de plano já lê.
 export function colunasDoCartao(t: TextosDoCartao) {
   return {
+    // O título em forma de ação fica em "subtitulo"; vazio, o cartão mostra o nome do negócio.
+    subtitulo: t.titulo,
     comoFunciona: t.explicacao,
-    porQueCombinaComVoce: t.aFavor,
+    porQueCombinaComVoce: t.habilidade,
     comoGerarReceita: t.comoGanhaDinheiro,
     primeiraValidacao: t.seuComeco,
     pontoDeAtencao: t.desafios,

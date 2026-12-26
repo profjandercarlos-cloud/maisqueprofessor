@@ -2,14 +2,18 @@
 // um) e o que ela pode fazer. Só consulta; quem altera são as ações.
 import { db } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
-import { trocaDisponivel, type NegocioDoFluxo } from "./regras";
+import { VERSAO_CAMINHOS, trocaDisponivel, type NegocioDoFluxo } from "./regras";
 
 const incluir = {
   plan: { select: { id: true, status: true, acoes: { select: { status: true } } } },
   ideia: { select: { ficha: true, conteudo: true } },
 } satisfies Prisma.PossibilityInclude;
 
-export type NegocioDaPessoa = Prisma.PossibilityGetPayload<{ include: typeof incluir }> & { roundNumber: number };
+export type NegocioDaPessoa = Prisma.PossibilityGetPayload<{ include: typeof incluir }> & {
+  roundNumber: number;
+  /** Cartão no formato de caminho (rodadas novas). */
+  emCaminho: boolean;
+};
 
 export type FluxoDaPessoa = {
   diagnostic: Prisma.DiagnosticGetPayload<object> | null;
@@ -63,7 +67,7 @@ export async function carregarFluxo(userId: string): Promise<FluxoDaPessoa> {
     include: { possibilities: { include: incluir, orderBy: { ordemNaRodada: "asc" } } },
   });
 
-  const todos: NegocioDaPessoa[] = rounds.flatMap((r) => r.possibilities.map((p) => ({ ...p, roundNumber: r.roundNumber })));
+  const todos: NegocioDaPessoa[] = rounds.flatMap((r) => r.possibilities.map((p) => ({ ...p, roundNumber: r.roundNumber, emCaminho: r.versaoMotor === VERSAO_CAMINHOS })));
   const rodadas = rounds.map((r) => ({ id: r.id, roundNumber: r.roundNumber, tipo: r.tipo as string, status: r.status as string, updatedAt: r.updatedAt }));
   const ultima = rodadas.at(-1);
   const fioCondutor = rounds

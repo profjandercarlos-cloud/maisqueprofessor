@@ -56,9 +56,11 @@ export default async function EncontrarMeuNegocioPage({ searchParams }: PageProp
       <a href="/" className="mb-4 inline-block text-[13px] font-semibold text-petrol hover:underline">
         ← Voltar ao Painel
       </a>
-      <h1 className="mb-2 font-serif text-2xl font-medium tracking-tight text-petrol">Encontrar meu negócio</h1>
+      <h1 className="mb-2 font-serif text-2xl font-medium tracking-tight text-petrol">
+        {temLista ? "Caminhos para você começar" : "Encontrar meu negócio"}
+      </h1>
       <p className="mb-6 max-w-[62ch] text-[14.5px] leading-[1.6] text-ink-muted">
-        Compare as ideias de negócio encontradas a partir das suas respostas e escolha por qual começar. Dá para criar até{" "}
+        Você não está escolhendo sua profissão, só o primeiro teste. Qual você topa testar? Dá para criar até{" "}
         {LIMITE_DE_PLANOS} planos de ações, com um em execução por vez.
       </p>
 

@@ -16,7 +16,7 @@ export function FioCondutorDaPessoa({ fio }: { fio: Pick<FioCondutor, "nome" | "
         </p>
       ) : null}
       <p className="mt-3 border-t border-gold/30 pt-3 text-[12.5px] leading-[1.5] text-ink-muted">
-        As ideias abaixo foram escolhidas porque carregam esse fio de formas diferentes.
+        Os caminhos abaixo são formas diferentes de colocar isso em prática. Não se reconheceu em algum? Você pode trocar.
       </p>
     </section>
   );

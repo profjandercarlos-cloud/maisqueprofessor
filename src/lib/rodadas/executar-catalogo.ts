@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { Prisma } from "@/generated/prisma/client";
 import { formatDiagnosticInput } from "@/lib/ai-engine/format-diagnostic-input";
 import { claimPhase } from "./fase";
+import { VERSAO_CAMINHOS } from "./regras";
 import {
   escolherNoCatalogoOpenAI,
   validarEscolhas,
@@ -83,7 +84,7 @@ export async function executarRodadaDoCatalogo(roundId: string): Promise<void> {
 
     const rodadasDoDiagnostico = await db.generationRound.findMany({
       where: { diagnosticId: diagnostic.id },
-      include: { possibilities: { select: { ideiaId: true, titulo: true, status: true, motivoDispensa: true } } },
+      include: { possibilities: { select: { ideiaId: true, titulo: true, status: true, motivoDispensa: true, porQueCombinaComVoce: true } } },
     });
     const jaMostrados = rodadasDoDiagnostico.flatMap((r) => r.possibilities);
     const idsJaMostrados = new Set(jaMostrados.map((p) => p.ideiaId).filter((x): x is string => !!x));
@@ -173,7 +174,12 @@ export async function executarRodadaDoCatalogo(roundId: string): Promise<void> {
     });
     let textos: TextosDoCartao[] = [];
     try {
-      textos = await escreverCartoesOpenAI({ perfilDaPessoa: formatDiagnosticInput(diagnostic), negocios: paraEscrever });
+      textos = await escreverCartoesOpenAI({
+        perfilDaPessoa: formatDiagnosticInput(diagnostic),
+        fio: fioCondutor,
+        habilidadesJaUsadas: jaMostrados.filter((p) => p.status !== "REJEITADA").map((p) => p.porQueCombinaComVoce).filter(Boolean),
+        negocios: paraEscrever,
+      });
     } catch (err) {
       // A escolha já foi feita: sem os textos pessoais, os cartões saem com o texto do catálogo.
       await logDebugError("executar-catalogo:cartoes", err);
@@ -183,7 +189,7 @@ export async function executarRodadaDoCatalogo(roundId: string): Promise<void> {
       // Garante que só quem ainda está PENDENTE grava (outra execução concorrente encontra count 0).
       const marcou = await tx.generationRound.updateMany({
         where: { id: roundId, status: "PENDENTE" },
-        data: { status: "CONCLUIDO", versaoMotor: "catalogo_v2_fio", claimedAt: null, macroNicho: fioCondutor as unknown as Prisma.InputJsonValue },
+        data: { status: "CONCLUIDO", versaoMotor: VERSAO_CAMINHOS, claimedAt: null, macroNicho: fioCondutor as unknown as Prisma.InputJsonValue },
       });
       if (marcou.count !== 1) return;
       for (const [i, e] of escolhas.entries()) {

@@ -88,3 +88,6 @@ export function motivosDasTrocas(negocios: { status: StatusDoNegocio; motivoDisp
   }
   return [...motivos];
 }
+
+// Rodadas com esta versão têm os cartões no formato de caminho (título em ação e habilidade tirada do fio).
+export const VERSAO_CAMINHOS = "catalogo_v3_caminhos";
